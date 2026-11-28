@@ -36,4 +36,9 @@ export interface AgentResponse {
   libelleMinistere?: string; // ← libellé du ministère pour affichage
   sigleMinistere?: string;   // ← sigle du ministère pour affichage compact (header)
   email?: string;            // ← optionnel, sert aux notifications par email
+  /** DGI : compte révoqué définitivement (ne peut plus être réactivé) */
+  revoque?: boolean;
+  /** Motif de la dernière suspension ou révocation */
+  motifStatut?: string;
+  dateStatut?: string;
 }

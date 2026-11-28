@@ -1,157 +1,120 @@
-<app-main-layout
-  [menuItems]="menuItems"
-  activeMenu="Plan de Mitigation"
-  searchPlaceholder="Rechercher..."
-  organizationName="Ministère de l'Économie et des Finances"
-  userInitials="AD">
+<app-main-layout [menuItems]="menuItems" activeMenu="Plans de mitigation" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
 
-  <div class="p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
+      <!-- En-tête : identité de l'élément et toutes les actions -->
+      <app-page-header subtitle="Mitigation · Plan de mitigation" [title]="plan?.libelle || 'Détails du plan de mitigation'"
+        [description]="plan ? 'Code ' + plan.code + ' · créé le ' + formatDate(plan.dateCreation) : undefined">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+        </svg>
+        <button actions type="button" (click)="goBack()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="plan" type="button" (click)="editPlan()" [class]="btn.principal">Régénérer</button>
+      </app-page-header>
 
-      <!-- En-tête page -->
-      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div>
-          <p class="text-sm text-gray-500">Gestion des risques</p>
-          <h1 class="text-2xl font-semibold text-slate-900">Détails du plan de mitigation</h1>
-        </div>
-        <button
-          (click)="goBack()"
-          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-        >
-          Retour
-        </button>
-      </div>
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
 
-      <!-- Erreur -->
-      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {{ error }}
-      </div>
+      <div *ngIf="!loading && plan" class="grid gap-6 lg:grid-cols-3">
 
-      <!-- Loader -->
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des données...</span>
-      </div>
+        <!-- Contenu -->
+        <div class="space-y-6 lg:col-span-2">
+          <app-detail-section titre="Description">
+            <p *ngIf="plan.description; else vide" class="whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ plan.description }}</p>
+          </app-detail-section>
 
-      <!-- Contenu -->
-      <div *ngIf="!loading && plan" class="rounded-3xl bg-white p-6 shadow-sm space-y-6">
-
-        <!-- En-tête carte : code + statut + libellé -->
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-6 border-b border-slate-200">
-          <div>
-            <div class="flex items-center gap-3 mb-2">
-              <span class="inline-block rounded-md bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700">
-                {{ plan.code }}
-              </span>
-              <span [class]="'inline-block rounded-full px-3 py-1 text-sm font-medium ' + getStatutBadgeClass(plan.statut)">
-                <i [class]="'fas ' + getStatutIcon(plan.statut)"></i> {{ plan.statut }}
-              </span>
-            </div>
-            <!-- ✅ Libellé affiché comme titre principal -->
-            <h2 class="text-xl font-semibold text-slate-900">{{ plan.libelle }}</h2>
-          </div>
-          <button
-            (click)="editPlan()"
-            class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600"
-          >
-            Modifier
-          </button>
-        </div>
-
-        <!-- ✅ Libellé (section dédiée) -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Libellé</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p class="text-slate-700 font-medium">{{ plan.libelle }}</p>
-          </div>
-        </div>
-
-        <!-- Description -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Description</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p class="text-slate-700">{{ plan.description || 'Aucune description' }}</p>
-          </div>
-        </div>
-
-        <!-- Informations -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Risques associés</h3>
-            <div class="rounded-xl bg-slate-50 p-4 space-y-1">
-              <p *ngFor="let code of plan.codesRisques; let i = index" class="text-slate-700 font-medium">
-                {{ code }} - {{ plan.libellesRisques[i] }}
-              </p>
-              <p *ngIf="!plan.codesRisques.length" class="text-slate-400">Aucun risque associé</p>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Date de création</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-slate-700 font-medium">{{ formatDate(plan.dateCreation) }}</p>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Statut -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Statut</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <span [class]="'inline-block rounded-full px-4 py-2 text-sm font-medium ' + getStatutBadgeClass(plan.statut)">
-              <i [class]="'fas ' + getStatutIcon(plan.statut)"></i> {{ plan.statut }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Actions associées -->
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Actions associées</h3>
-            <span class="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
-              {{ actions.length }} action(s)
-            </span>
-          </div>
-
-          <div *ngIf="loadingActions" class="rounded-xl bg-slate-50 p-4 text-center">
-            <span class="text-sm text-slate-500">Chargement des actions...</span>
-          </div>
-
-          <div *ngIf="!loadingActions && actions.length === 0" class="rounded-xl bg-slate-50 p-4 text-center">
-            <span class="text-sm text-slate-500">Aucune action associée à ce plan</span>
-          </div>
-
-          <div *ngIf="!loadingActions && actions.length > 0" class="space-y-3">
-            <div *ngFor="let action of actions" class="rounded-xl bg-slate-50 p-4 border border-slate-200">
-              <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
-                <div class="flex-1">
-                  <div class="flex items-center gap-2 mb-2">
-                    <span class="inline-block rounded-md bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">
-                      {{ action.code }}
-                    </span>
-                    <span [class]="'inline-block rounded-full px-2 py-1 text-xs font-medium ' + getActionStatutBadgeClass(action.statut)">
-                      {{ action.statut }}
-                    </span>
+          <!-- Actions -->
+          <app-detail-section titre="Actions du plan" [compteur]="actions.length">
+            <p *ngIf="loadingActions" class="text-sm text-slate-500">Chargement des actions...</p>
+            <p *ngIf="!loadingActions && actions.length === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Aucune action associée à ce plan.</p>
+            <div *ngIf="!loadingActions && actions.length > 0" class="divide-y divide-slate-100 rounded-2xl border border-slate-200">
+              <a *ngFor="let action of actions" [routerLink]="['/actions', action.code]"
+                class="flex flex-col gap-2 p-4 transition hover:bg-slate-50 sm:flex-row sm:items-start sm:justify-between">
+                <div class="min-w-0 flex-1">
+                  <div class="mb-1 flex flex-wrap items-center gap-2">
+                    <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">{{ action.code }}</span>
+                    <span [class]="'rounded-full px-2 py-0.5 text-xs font-medium ' + getActionStatutBadgeClass(action.statut)">{{ action.statut }}</span>
                   </div>
-                  <div class="space-y-1">
-                    <p *ngFor="let libelle of action.libelles" class="text-sm font-medium text-slate-900">
-                      {{ libelle }}
-                    </p>
-                  </div>
-                  <div class="mt-2 text-xs text-slate-500">
-                    <span>Responsable: {{ action.nomResponsable || 'Non assigné' }}</span>
-                    <span class="mx-2">|</span>
-                    <span>{{ formatDate(action.dateDebut) }} - {{ formatDate(action.dateFin) }}</span>
-                  </div>
+                  <p *ngFor="let libelle of action.libelles" class="text-sm font-medium text-slate-900">{{ libelle }}</p>
                 </div>
-              </div>
+                <div class="flex-shrink-0 text-xs text-slate-500 sm:text-right">
+                  <p>{{ action.nomResponsable || 'Non assigné' }}</p>
+                  <p>{{ formatDate(action.dateDebut) }} – {{ formatDate(action.dateFin) }}</p>
+                </div>
+              </a>
             </div>
-          </div>
+          </app-detail-section>
+
+          <!-- Indicateurs -->
+          <app-detail-section titre="Indicateurs" [compteur]="indicateurs.length">
+            <p *ngIf="loadingIndicateurs" class="text-sm text-slate-500">Chargement des indicateurs...</p>
+            <p *ngIf="!loadingIndicateurs && indicateurs.length === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Aucun indicateur associé à ce plan.</p>
+            <div *ngIf="!loadingIndicateurs && indicateurs.length > 0" class="grid gap-3 sm:grid-cols-2">
+              <a *ngFor="let ind of indicateurs" [routerLink]="['/indicateurs', ind.code]"
+                class="rounded-2xl border border-slate-200 p-4 transition hover:border-emerald-300 hover:bg-emerald-50/40">
+                <div class="mb-1 flex flex-wrap items-center gap-2">
+                  <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">{{ ind.code }}</span>
+                  <span *ngIf="ind.statut" class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{{ ind.statut }}</span>
+                </div>
+                <p class="text-sm font-medium text-slate-900">{{ ind.libelle }}</p>
+                <p class="mt-2 text-xs text-slate-500">
+                  Cible {{ ind.valeurCible || '—' }} · Obtenue {{ ind.valeurObtenue || '—' }}<span *ngIf="ind.codeAction"> · Action {{ ind.codeAction }}</span>
+                </p>
+              </a>
+            </div>
+          </app-detail-section>
+
+          <app-detail-section titre="Preuves de mise en œuvre">
+            <app-preuves-contexte [codePlan]="plan.code" [masquerTitre]="true"></app-preuves-contexte>
+          </app-detail-section>
         </div>
 
+        <!-- Colonne latérale -->
+        <aside class="space-y-6">
+          <app-detail-section titre="Informations clés">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Statut">
+                <span [class]="'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ' + getStatutBadgeClass(plan.statut)">
+                  <i [class]="'fas ' + getStatutIcon(plan.statut)"></i> {{ plan.statut }}
+                </span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Date de création">{{ formatDate(plan.dateCreation) }}</app-detail-champ>
+            </div>
+          </app-detail-section>
+
+          <app-circuit-validation [compact]="true" type="PLAN_MITIGATION" [code]="plan.code" [etat]="plan"
+            (changed)="plan = $event"></app-circuit-validation>
+
+          <app-detail-section titre="Périmètre">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Risques couverts">
+                <ng-container *ngIf="plan.codesRisques.length; else aucun">
+                  <a *ngFor="let code of plan.codesRisques; let i = index" [routerLink]="['/risques', code]" class="block py-0.5 hover:text-emerald-700">
+                    <span class="font-semibold">{{ code }}</span> · {{ plan.libellesRisques[i] }}
+                  </a>
+                </ng-container>
+              </app-detail-champ>
+              <app-detail-champ libelle="Processus">
+                <ng-container *ngIf="plan.codesProcessus?.length; else aucun">
+                  <a *ngFor="let code of plan.codesProcessus || []; let i = index" [routerLink]="['/processus', code]" class="block py-0.5 hover:text-emerald-700">
+                    <span class="font-semibold">{{ code }}</span> · {{ plan.libellesProcessus?.[i] }}
+                  </a>
+                </ng-container>
+              </app-detail-champ>
+              <app-detail-champ libelle="Unités administratives">
+                <ng-container *ngIf="plan.codesUnites?.length; else aucun">
+                  <p *ngFor="let code of plan.codesUnites || []; let i = index" class="py-0.5">
+                    <span class="font-semibold">{{ code }}</span> · {{ plan.libellesUnites?.[i] }}
+                  </p>
+                </ng-container>
+              </app-detail-champ>
+            </div>
+          </app-detail-section>
+        </aside>
       </div>
     </div>
   </div>
-
 </app-main-layout>
+
+<ng-template #vide><span class="text-sm italic text-slate-400">Aucune description</span></ng-template>
+<ng-template #aucun><span class="text-sm italic text-slate-400">Aucun</span></ng-template>

@@ -1,290 +1,168 @@
-<app-main-layout
-  [menuItems]="menuItems"
-  activeMenu="Évaluations"
-  searchPlaceholder="Rechercher..."
-  organizationName="Ministère de l'Économie et des Finances"
-  userInitials="AD">
+<app-main-layout [menuItems]="menuItems" activeMenu="Évaluations" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
 
-  <div class="p-6">
-    <div class="max-w-5xl mx-auto space-y-6">
+      <!-- En-tête : identité de l'élément et toutes les actions -->
+      <app-page-header subtitle="Évaluations · Évaluation du risque" [title]="evaluation ? getRiskLabel() : 'Détails de l\'évaluation'"
+        [description]="evaluation ? 'Évaluation ' + evaluation.code + ' · du ' + formatDate(evaluation.dateDebut) + ' au ' + formatDate(evaluation.dateFin) : undefined">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <button actions type="button" (click)="goBack()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="evaluation" type="button" (click)="editEvaluation()" [class]="btn.principal">Modifier</button>
+      </app-page-header>
 
-      <!-- En-tête -->
-      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div>
-          <p class="text-sm text-gray-500">Gestion des évaluations</p>
-          <h1 class="text-2xl font-semibold text-slate-900">Détails de l'évaluation</h1>
-        </div>
-        <button (click)="goBack()"
-          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-          Retour
-        </button>
-      </div>
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
 
-      <!-- Erreur -->
-      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {{ error }}
-      </div>
+      <div *ngIf="!loading && evaluation" class="grid gap-6 lg:grid-cols-3">
 
-      <!-- Loader -->
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des données...</span>
-      </div>
+        <!-- Contenu -->
+        <div class="space-y-6 lg:col-span-2">
 
-      <div *ngIf="!loading && evaluation" class="rounded-3xl bg-white p-6 shadow-sm space-y-6">
-
-        <!-- En-tête évaluation -->
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-6 border-b border-slate-200">
-          <div>
-            <div class="flex flex-wrap items-center gap-3 mb-2">
-              <span class="inline-block rounded-md bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700">
-                {{ evaluation.code }}
-              </span>
-              <span [class]="'inline-block rounded-full px-3 py-1 text-sm font-medium ' + getScoreBadgeClass(evaluation.scoreInherent)">
-                Inhérent: {{ evaluation.scoreInherent }} — {{ getScoreLabel(evaluation.scoreInherent) }}
-              </span>
-              <span [class]="'inline-block rounded-full px-3 py-1 text-sm font-medium ' + getScoreBadgeClass(evaluation.scoreResiduel)">
-                Résiduel: {{ evaluation.scoreResiduel }} — {{ getScoreLabel(evaluation.scoreResiduel) }}
-              </span>
-            </div>
-            <h2 class="text-xl font-semibold text-slate-900">{{ getRiskLabel() }}</h2>
-          </div>
-          <button (click)="editEvaluation()"
-            class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600">
-            Modifier
-          </button>
-        </div>
-
-        <!-- Période -->
-        <div class="space-y-3">
-          <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Période d'évaluation</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-xs text-slate-500 mb-1">Date de début</p>
-              <p class="text-slate-700 font-medium">{{ formatDate(evaluation.dateDebut) }}</p>
-            </div>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-xs text-slate-500 mb-1">Date de fin</p>
-              <p class="text-slate-700 font-medium">{{ formatDate(evaluation.dateFin) }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Évaluateur & Rang de priorité -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="space-y-2">
-            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Évaluateur</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-slate-700 font-medium">{{ getAgentLabel() }}</p>
-            </div>
-          </div>
-          <div class="space-y-2">
-            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Rang de priorité</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <div class="flex items-center gap-3">
-                <p class="text-3xl font-bold text-slate-900">{{ evaluation.rangPriorite }}/3</p>
-                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full rounded-full"
-                       [class.bg-red-600]="evaluation.rangPriorite === 1"
-                       [class.bg-yellow-500]="evaluation.rangPriorite === 2"
-                       [class.bg-green-600]="evaluation.rangPriorite === 3"
-                       [style.width]="(evaluation.rangPriorite / 3) * 100 + '%'"></div>
-                </div>
+          <!-- Synthèse des scores -->
+          <app-detail-section titre="Synthèse des scores">
+            <div class="grid gap-4 sm:grid-cols-3">
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Score inhérent</p>
+                <p class="mt-1 text-3xl font-bold text-slate-900">{{ evaluation.scoreInherent }}<span class="text-base font-medium text-slate-400"> / 25</span></p>
+                <span [class]="'mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ' + getScoreBadgeClass(evaluation.scoreInherent)">{{ getScoreLabel(evaluation.scoreInherent) }}</span>
               </div>
-              <p class="text-xs text-slate-500 mt-2">{{ evaluation.libellePriorite }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Risque inhérent -->
-        <div class="space-y-3">
-          <h3 class="text-sm font-semibold text-slate-700">Risque inhérent</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="space-y-2">
-              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Impact inhérent</p>
-              <div class="rounded-xl bg-slate-50 p-4">
-                <div class="flex items-center justify-between">
-                  <p class="text-3xl font-bold text-slate-900">{{ evaluation.impactInherent }}/5</p>
-                  <span [class]="'inline-block rounded-full px-2 py-1 text-xs font-medium ' + getNiveauColor(evaluation.impactInherent)">
-                    {{ getNiveauLabel(evaluation.impactInherent) }}
-                  </span>
-                </div>
-                <div class="mt-2 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-green-500 to-red-500 rounded-full" 
-                       [style.width]="(evaluation.impactInherent / 5) * 100 + '%'"></div>
-                </div>
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Score résiduel</p>
+                <p class="mt-1 text-3xl font-bold text-slate-900">{{ evaluation.scoreResiduel }}<span class="text-base font-medium text-slate-400"> / 25</span></p>
+                <span [class]="'mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ' + getScoreBadgeClass(evaluation.scoreResiduel)">{{ getScoreLabel(evaluation.scoreResiduel) }}</span>
               </div>
-            </div>
-            <div class="space-y-2">
-              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Probabilité inhérente</p>
-              <div class="rounded-xl bg-slate-50 p-4">
-                <div class="flex items-center justify-between">
-                  <p class="text-3xl font-bold text-slate-900">{{ evaluation.probabiliteInherente }}/5</p>
-                  <span [class]="'inline-block rounded-full px-2 py-1 text-xs font-medium ' + getNiveauColor(evaluation.probabiliteInherente)">
-                    {{ getNiveauLabel(evaluation.probabiliteInherente) }}
-                  </span>
-                </div>
-                <div class="mt-2 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-green-500 to-red-500 rounded-full" 
-                       [style.width]="(evaluation.probabiliteInherente / 5) * 100 + '%'"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Contrôles -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-slate-700">Contrôles existants</h3>
-            <div class="text-right">
-              <p class="text-xs text-slate-500">Taux de maîtrise</p>
-              <p class="text-lg font-bold" [class]="getMaitriseColor(calculateMaitrisePourcentage())">
-                {{ calculateMaitrisePourcentage() }}%
-              </p>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="space-y-2">
-              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Protection</p>
-              <div class="rounded-xl bg-slate-50 p-4">
-                <div class="flex items-center justify-between">
-                  <p class="text-3xl font-bold text-slate-900">{{ evaluation.protection }}/3</p>
-                  <span [class]="'inline-block rounded-full px-2 py-1 text-xs font-medium ' + getNiveauColor(evaluation.protection)">
-                    {{ getNiveauLabel(evaluation.protection) }}
-                  </span>
-                </div>
-                <div class="mt-2 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-red-500 to-green-500 rounded-full" 
-                       [style.width]="(evaluation.protection / 5) * 100 + '%'"></div>
-                </div>
-              </div>
-            </div>
-            <div class="space-y-2">
-              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Prévention</p>
-              <div class="rounded-xl bg-slate-50 p-4">
-                <div class="flex items-center justify-between">
-                  <p class="text-3xl font-bold text-slate-900">{{ evaluation.prevention }}/3</p>
-                  <span [class]="'inline-block rounded-full px-2 py-1 text-xs font-medium ' + getNiveauColor(evaluation.prevention)">
-                    {{ getNiveauLabel(evaluation.prevention) }}
-                  </span>
-                </div>
-                <div class="mt-2 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-red-500 to-green-500 rounded-full" 
-                       [style.width]="(evaluation.prevention / 5) * 100 + '%'"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Contrôles supplémentaires -->
-        <div class="space-y-4">
-          <div class="space-y-2">
-            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Contrôles existants</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-slate-700 whitespace-pre-wrap">{{ getControlesExistants() }}</p>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Contrôles inexistants / À mettre en place</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-slate-700 whitespace-pre-wrap">{{ getControlesInexistants() }}</p>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Déjà survenu</h3>
-            <div class="rounded-xl p-4" [class.bg-red-50]="evaluation.dejaSurvenu" [class.bg-slate-50]="!evaluation.dejaSurvenu">
-              <div class="flex items-center gap-2">
-                <span [class]="evaluation.dejaSurvenu ? 'text-red-700' : 'text-slate-700'">
-                  {{ getDejaSurvenuLabel() }}
-                </span>
-                <span *ngIf="evaluation.dejaSurvenu" class="text-xs text-red-600">
-                  ⚠️ Ce risque a déjà été observé par le passé
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Scores comparatifs -->
-        <div class="space-y-3">
-          <h3 class="text-sm font-semibold text-slate-700">Analyse des scores</h3>
-          <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p class="text-xs text-slate-500 mb-1">Score inhérent</p>
-                <p class="text-2xl font-bold" [class]="getScoreBadgeClass(evaluation.scoreInherent)">
-                  {{ evaluation.scoreInherent }} / 25
-                </p>
-                <p class="text-xs text-slate-500 mt-1">Risque {{ getScoreLabel(evaluation.scoreInherent) }}</p>
-              </div>
-              <div>
-                <p class="text-xs text-slate-500 mb-1">Score résiduel</p>
-                <p class="text-2xl font-bold" [class]="getScoreBadgeClass(evaluation.scoreResiduel)">
-                  {{ evaluation.scoreResiduel }} / 25
-                </p>
-                <p class="text-xs text-slate-500 mt-1">Risque {{ getScoreLabel(evaluation.scoreResiduel) }}</p>
-              </div>
-            </div>
-            <div class="mt-3 pt-3 border-t border-blue-200">
-              <div class="flex justify-between items-center">
-                <p class="text-xs text-slate-600">Réduction du risque</p>
-                <p class="text-sm font-bold text-green-600">
-                  -{{ evaluation.scoreInherent - evaluation.scoreResiduel }} points
-                  ({{ Math.round(((evaluation.scoreInherent - evaluation.scoreResiduel) / evaluation.scoreInherent) * 100) }}%)
+              <div class="rounded-2xl bg-green-50 p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-green-700">Réduction du risque</p>
+                <p class="mt-1 text-3xl font-bold text-green-700">−{{ evaluation.scoreInherent - evaluation.scoreResiduel }}</p>
+                <p class="mt-2 text-xs font-semibold text-green-700">
+                  {{ evaluation.scoreInherent ? Math.round(((evaluation.scoreInherent - evaluation.scoreResiduel) / evaluation.scoreInherent) * 100) : 0 }} % du score inhérent
                 </p>
               </div>
-              <div class="mt-2 h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full bg-green-500 rounded-full" 
-                     [style.width]="((evaluation.scoreInherent - evaluation.scoreResiduel) / evaluation.scoreInherent) * 100 + '%'"></div>
+            </div>
+          </app-detail-section>
+
+          <!-- Risque inhérent -->
+          <app-detail-section titre="Risque inhérent">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Impact</p>
+                  <span [class]="'rounded-full px-2 py-0.5 text-xs font-medium ' + getNiveauColor(evaluation.impactInherent)">{{ getNiveauLabel(evaluation.impactInherent) }}</span>
+                </div>
+                <p class="mt-1 text-3xl font-bold text-slate-900">{{ evaluation.impactInherent }}<span class="text-base font-medium text-slate-400"> / 5</span></p>
+                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                  <div class="h-full rounded-full bg-gradient-to-r from-green-500 to-red-500" [style.width]="(evaluation.impactInherent / 5) * 100 + '%'"></div>
+                </div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Probabilité</p>
+                  <span [class]="'rounded-full px-2 py-0.5 text-xs font-medium ' + getNiveauColor(evaluation.probabiliteInherente)">{{ getNiveauLabel(evaluation.probabiliteInherente) }}</span>
+                </div>
+                <p class="mt-1 text-3xl font-bold text-slate-900">{{ evaluation.probabiliteInherente }}<span class="text-base font-medium text-slate-400"> / 5</span></p>
+                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                  <div class="h-full rounded-full bg-gradient-to-r from-green-500 to-red-500" [style.width]="(evaluation.probabiliteInherente / 5) * 100 + '%'"></div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+          </app-detail-section>
 
-        <!-- Amélioration potentielle -->
-        <div class="space-y-3">
-          <h3 class="text-sm font-semibold text-slate-700">Potentiel d'amélioration</h3>
-          <div class="rounded-xl bg-amber-50 p-4 border border-amber-200">
-            <div class="flex items-center justify-between mb-2">
-              <p class="text-sm text-amber-800">Marge de progression</p>
-              <p class="text-2xl font-bold text-amber-700">{{ getAmeliorationPotentielle() }} / 25</p>
-            </div>
-            <div class="h-2 bg-amber-200 rounded-full overflow-hidden">
-              <div class="h-full bg-amber-500 rounded-full" 
-                   [style.width]="getAmeliorationPourcentage() + '%'"></div>
-            </div>
-            <p class="text-xs text-amber-700 mt-2">
-              En optimisant les contrôles de protection et de prévention, le score résiduel peut être réduit jusqu'à {{ getAmeliorationPotentielle() }} points.
+          <!-- Maîtrise -->
+          <app-detail-section titre="Maîtrise du risque">
+            <p actions class="text-sm">Taux de maîtrise :
+              <span class="font-bold" [class]="getMaitriseColor(calculateMaitrisePourcentage())">{{ calculateMaitrisePourcentage() }} %</span>
             </p>
-          </div>
-        </div>
-
-        <!-- Stratégie de risque -->
-        <div *ngIf="evaluation.strategieRisque" class="space-y-3">
-          <h3 class="text-sm font-semibold text-slate-700">Stratégie de risque</h3>
-          <div class="rounded-xl bg-purple-50 p-4 border border-purple-200">
-            <div class="flex items-center gap-3 mb-2">
-              <span class="inline-block rounded-md bg-purple-100 px-3 py-1 text-sm font-bold text-purple-700">
-                {{ getStrategieRisqueLabel(evaluation.strategieRisque) }}
-              </span>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Protection</p>
+                  <span [class]="'rounded-full px-2 py-0.5 text-xs font-medium ' + getNiveauColor(evaluation.protection)">{{ getNiveauLabel(evaluation.protection) }}</span>
+                </div>
+                <p class="mt-1 text-3xl font-bold text-slate-900">{{ evaluation.protection }}<span class="text-base font-medium text-slate-400"> / 3</span></p>
+                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                  <div class="h-full rounded-full bg-gradient-to-r from-red-500 to-green-500" [style.width]="(evaluation.protection / 3) * 100 + '%'"></div>
+                </div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Prévention</p>
+                  <span [class]="'rounded-full px-2 py-0.5 text-xs font-medium ' + getNiveauColor(evaluation.prevention)">{{ getNiveauLabel(evaluation.prevention) }}</span>
+                </div>
+                <p class="mt-1 text-3xl font-bold text-slate-900">{{ evaluation.prevention }}<span class="text-base font-medium text-slate-400"> / 3</span></p>
+                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                  <div class="h-full rounded-full bg-gradient-to-r from-red-500 to-green-500" [style.width]="(evaluation.prevention / 3) * 100 + '%'"></div>
+                </div>
+              </div>
             </div>
-            <p class="text-sm text-purple-800">{{ evaluation.strategieRisqueDescription }}</p>
-          </div>
+            <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-semibold text-amber-800">Potentiel d'amélioration</p>
+                <p class="text-xl font-bold text-amber-700">{{ getAmeliorationPotentielle() }} / 25</p>
+              </div>
+              <div class="mt-2 h-2 overflow-hidden rounded-full bg-amber-200">
+                <div class="h-full rounded-full bg-amber-500" [style.width]="getAmeliorationPourcentage() + '%'"></div>
+              </div>
+              <p class="mt-2 text-xs text-amber-700">En renforçant la protection et la prévention, le score résiduel peut encore baisser de {{ getAmeliorationPotentielle() }} points.</p>
+            </div>
+          </app-detail-section>
+
+          <!-- Contrôles -->
+          <app-detail-section titre="Contrôles">
+            <div class="grid gap-5 sm:grid-cols-2">
+              <app-detail-champ libelle="Contrôles existants">
+                <p class="whitespace-pre-wrap text-slate-700">{{ getControlesExistants() }}</p>
+              </app-detail-champ>
+              <app-detail-champ libelle="Contrôles à mettre en place">
+                <p class="whitespace-pre-wrap text-slate-700">{{ getControlesInexistants() }}</p>
+              </app-detail-champ>
+            </div>
+          </app-detail-section>
+
+          <app-detail-section titre="Recommandation">
+            <p *ngIf="evaluation.recommandation; else nonRenseignee" class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{{ evaluation.recommandation }}</p>
+          </app-detail-section>
         </div>
 
-        <!-- Recommandation -->
-        <div class="space-y-2">
-          <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Recommandation</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p class="text-slate-700 whitespace-pre-wrap">{{ evaluation.recommandation || 'Non renseignée' }}</p>
-          </div>
-        </div>
+        <!-- Colonne latérale -->
+        <aside class="space-y-6">
+          <app-detail-section titre="Informations clés">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Risque évalué">
+                <a [routerLink]="['/risques', evaluation.codeRisque]" class="font-semibold text-emerald-700 hover:underline">{{ evaluation.codeRisque }}</a>
+                <p class="text-xs text-slate-500">{{ evaluation.libelleRisque }}</p>
+              </app-detail-champ>
+              <app-detail-champ libelle="Évaluateur">{{ getAgentLabel() }}</app-detail-champ>
+              <app-detail-champ libelle="Période">{{ formatDate(evaluation.dateDebut) }} – {{ formatDate(evaluation.dateFin) }}</app-detail-champ>
+              <app-detail-champ libelle="Rang de priorité">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xl font-bold text-slate-900">{{ evaluation.rangPriorite }}/3</span>
+                  <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+                    <div class="h-full rounded-full" [class.bg-red-600]="evaluation.rangPriorite === 1" [class.bg-yellow-500]="evaluation.rangPriorite === 2"
+                      [class.bg-green-600]="evaluation.rangPriorite === 3" [style.width]="(evaluation.rangPriorite / 3) * 100 + '%'"></div>
+                  </div>
+                </div>
+                <p class="mt-1 text-xs text-slate-500">{{ evaluation.libellePriorite }}</p>
+              </app-detail-champ>
+              <app-detail-champ libelle="Déjà survenu">
+                <span *ngIf="evaluation.dejaSurvenu" class="inline-flex rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">{{ getDejaSurvenuLabel() }} · déjà observé</span>
+                <span *ngIf="!evaluation.dejaSurvenu">{{ getDejaSurvenuLabel() }}</span>
+              </app-detail-champ>
+            </div>
+          </app-detail-section>
 
+          <app-circuit-validation [compact]="true" type="EVALUATION" [code]="evaluation.code" [etat]="evaluation"
+            (changed)="evaluation = $event"></app-circuit-validation>
+
+          <app-detail-section *ngIf="evaluation.strategieRisque" titre="Stratégie de risque">
+            <span class="inline-block rounded-md bg-purple-100 px-3 py-1 text-sm font-bold text-purple-700">{{ getStrategieRisqueLabel(evaluation.strategieRisque) }}</span>
+            <p class="mt-2 text-sm text-slate-700">{{ evaluation.strategieRisqueDescription }}</p>
+          </app-detail-section>
+        </aside>
       </div>
     </div>
   </div>
-
 </app-main-layout>
+
+<ng-template #nonRenseignee><span class="text-sm italic text-slate-400">Non renseignée</span></ng-template>

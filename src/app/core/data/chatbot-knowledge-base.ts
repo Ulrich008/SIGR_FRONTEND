@@ -199,21 +199,21 @@ export const CHATBOT_KNOWLEDGE_BASE: ChatbotEntry[] = [
     id: 'cartographie-circuit',
     keywords: ['cartographie', 'circuit', 'valider', 'differer', 'rejeter', 'transmettre', 'motif', 'workflow', 'validation', 'etape'],
     question: 'Comment fonctionne le circuit de validation ?',
-    answer: "Un risque formalisé suit le circuit **Responsable des risques → Pilote → CCI → CMMR** (validation finale). Le Responsable des risques **transmet** les risques cochés depuis « Projet de cartographie de risques » — un risque doit d'abord avoir été **évalué** (au moins une évaluation) pour y apparaître et pouvoir être transmis. À chaque étape, Pilote/CCI/CMMR peuvent **Valider** (avance à l'étape suivante), **Différer** (retour à l'étape précédente, motif obligatoire) ou **Rejeter** (clôture définitive, motif obligatoire).",
+    answer: "Le circuit suit **Manager Risque → CCI (pré-validation) → Responsable Risque / DG (validation)**, dans l'ordre de l'IGF : **processus**, puis **risques identifiés**, puis **évaluations**, puis **plans de mitigation** (actions et indicateurs). Chaque élément exige que le précédent soit validé : le processus avant ses risques, le risque avant son évaluation, les risques et leurs évaluations avant le plan. Le Manager Risque transmet les risques depuis « Validation des risques » et les autres éléments depuis le sous-menu « Validation » du Registre des risques. Le CCI puis le DG peuvent **Valider**, **Différer** ou **Rejeter** (motif obligatoire) : dans ces deux cas l'élément revient en formulation chez le Manager Risque. Modifier un élément validé le renvoie aussi en formulation. Enfin, dans « Validation globale », le CCI consolide tout le ministère et transmet le bloc au DG, qui l'envoie au SGM (président du CMMR) pour la validation finale.",
     anchor: 'cartographie'
   },
   {
     id: 'cartographie-vues',
     keywords: ['cartographie differee', 'cartographie rejetee', 'cartographie validee', 'cartographie definitif', 'retrouver dossier'],
     question: "Où retrouver mes dossiers de cartographie ?",
-    answer: "Trois vues : **Cartographie définitif des risques** (uniquement les dossiers ayant reçu la validation finale du CMMR, avec compteurs par avis), **Cartographie différée et rejetée** (dossiers renvoyés en arrière ou clôturés, avec motif) et **Cartographie validée** (validés à une étape intermédiaire — Pilote ou CCI — mais pas encore par le CMMR). Le bouton « Cartographie définitive » génère le document final en Excel (par unité administrative ou global), avec un choix d'année (ou « Toutes les années »).",
+    answer: "Trois vues : **Cartographie définitif des risques** (uniquement les risques validés par le Responsable Risque / DG, avec compteurs par avis), **Cartographie différée et rejetée** (risques renvoyés au Manager Risque pour correction, avec motif) et **Cartographie validée** (risques pré-validés par le CCI, en attente de la validation du DG). Le bouton « Cartographie définitive » génère le document final en Excel (par unité administrative ou global), avec un choix d'année (ou « Toutes les années »).",
     anchor: 'cartographie'
   },
   {
     id: 'differe-erreur',
     keywords: ['differe par erreur', 'annuler differe', 'erreur validation', 'me suis trompe'],
     question: "J'ai différé un risque par erreur, que faire ?",
-    answer: "Le dossier revient simplement à l'étape précédente du circuit. La personne responsable de cette étape peut le re-transmettre normalement — aucune action de rattrapage spéciale n'est nécessaire.",
+    answer: "Un risque différé (ou rejeté) revient en formulation chez le Manager Risque. Il lui suffit de le retransmettre au CCI depuis « Projet de cartographie de risques » — aucune action de rattrapage spéciale n'est nécessaire.",
     anchor: 'faq'
   },
   {
@@ -236,7 +236,7 @@ export const CHATBOT_KNOWLEDGE_BASE: ChatbotEntry[] = [
     id: 'notifications-ciblage',
     keywords: ['qui recoit', 'destinataire notification', 'pourquoi je recois', 'risque en attente', 'attente de validation'],
     question: 'Qui reçoit quelles notifications ?',
-    answer: "Cinq situations génèrent une notification : risque sans plan de mitigation ou sans action en cours (Responsable des risques/d'action), seuil ou échéance d'indicateur (Responsable d'action), et **risque en attente de votre décision** (Pilote, CCI ou CMMR selon l'étape). Les notifications Critique/Haute sont aussi envoyées par email si votre fiche agent en a une.",
+    answer: "Les notifications couvrent : risque sans plan de mitigation ou sans action en cours, seuil ou échéance d'indicateur, échéance ou retard d'une action de mitigation, action à incidence financière non inscrite au PTA, et le **circuit de validation** : risque à pré-valider (CCI), à valider (Responsable Risque / DG), à corriger et retransmettre (Manager Risque), ainsi que chaque décision rendue (notifiée au CCI et au Manager Risque) — pour les risques, processus, évaluations, plans de mitigation et la cartographie consolidée (DG, SGM / CMMR). Les notifications Critique/Haute sont aussi envoyées par email si votre fiche agent en a une.",
     anchor: 'alertes'
   },
   {

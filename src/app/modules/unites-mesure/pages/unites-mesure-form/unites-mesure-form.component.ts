@@ -96,11 +96,11 @@ export class UnitesMesureFormComponent implements OnInit {
       return;
     }
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer cette unité de mesure ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter cette unité de mesure ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de cette unité de mesure ?' : 'Voulez-vous créer cette unité de mesure ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {

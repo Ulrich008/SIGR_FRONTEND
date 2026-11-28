@@ -2,16 +2,22 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { SigrSwal as Swal } from '../utils/sigr-swal';
 import { AuthService } from './auth.service';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
 
-// Avertissement à 25 min d'inactivité, déconnexion effective à 30 min
-// (soit 5 min de préavis) — cohérent avec un token JWT valable 1h côté
-// serveur : l'inactivité coupe la session bien avant l'expiration du
-// token, qui reste un filet de sécurité.
-const WARNING_DELAY_MS = 25 * 60 * 1000;
-const LOGOUT_DELAY_MS = 30 * 60 * 1000;
-const COUNTDOWN_SECONDS = Math.round((LOGOUT_DELAY_MS - WARNING_DELAY_MS) / 1000);
+/**
+ * Délais par défaut, remplacés au démarrage de la session par ceux que
+ * l'administrateur a paramétrés (GET /api/parametres/session, DGI).
+ */
+const DEFAUT_INACTIVITE_MIN = 30;
+const DEFAUT_PREAVIS_MIN = 5;
+
+/** Le jeton est renouvelé quand il lui reste moins de ce délai et que l'utilisateur est actif */
+const RENOUVELER_SOUS_MS = 10 * 60 * 1000;
+/** Au plus une tentative de renouvellement par minute */
+const INTERVALLE_RENOUVELLEMENT_MS = 60 * 1000;
 
 /**
  * Déconnexion automatique pour inactivité, avec avertissement préalable.
@@ -28,17 +34,22 @@ export class IdleTimeoutService {
   private countdownInterval: ReturnType<typeof setInterval> | null = null;
 
   private listening = false;
+  private warningDelayMs = (DEFAUT_INACTIVITE_MIN - DEFAUT_PREAVIS_MIN) * 60_000;
+  private logoutDelayMs = DEFAUT_INACTIVITE_MIN * 60_000;
+  private derniereTentativeRenouvellement = 0;
   private warningShown = false;
   private closingProgrammatically = false;
 
   private readonly onActivity = (): void => {
     if (this.warningShown) return;
     this.resetTimers();
+    this.renouvelerSiNecessaire();
   };
 
   constructor(
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private http: HttpClient
   ) {
     this.authService.currentUser$.subscribe(user => {
       if (user) {
@@ -54,6 +65,36 @@ export class IdleTimeoutService {
     this.listening = true;
     ACTIVITY_EVENTS.forEach(evt => document.addEventListener(evt, this.onActivity, { passive: true }));
     this.resetTimers();
+    this.chargerParametres();
+  }
+
+  /** Délais de session paramétrés par l'administrateur */
+  private chargerParametres(): void {
+    this.http.get<{ inactiviteMinutes: number; preavisMinutes: number }>(
+      `${environment.apiUrl}/api/parametres/session`
+    ).subscribe({
+      next: p => {
+        const inactivite = p?.inactiviteMinutes > 0 ? p.inactiviteMinutes : DEFAUT_INACTIVITE_MIN;
+        const preavis = p?.preavisMinutes > 0 && p.preavisMinutes < inactivite ? p.preavisMinutes : Math.min(DEFAUT_PREAVIS_MIN, inactivite - 1);
+        this.logoutDelayMs = inactivite * 60_000;
+        this.warningDelayMs = (inactivite - preavis) * 60_000;
+        if (this.listening && !this.warningShown) this.resetTimers();
+      },
+      error: () => { /* valeurs par défaut conservées */ }
+    });
+  }
+
+  /**
+   * Tant que l'utilisateur est actif, son jeton est renouvelé avant
+   * expiration : seule l'inactivité provoque la déconnexion (DGI).
+   */
+  private renouvelerSiNecessaire(force = false): void {
+    const maintenant = Date.now();
+    if (!force && maintenant - this.derniereTentativeRenouvellement < INTERVALLE_RENOUVELLEMENT_MS) return;
+    if (!force && this.authService.getTokenRemainingMs() > RENOUVELER_SOUS_MS) return;
+    if (!this.authService.getToken()) return;
+    this.derniereTentativeRenouvellement = maintenant;
+    this.authService.renouveler().subscribe({ error: () => { /* l'intercepteur gère un 401 */ } });
   }
 
   private stop(): void {
@@ -68,8 +109,8 @@ export class IdleTimeoutService {
 
   private resetTimers(): void {
     this.clearTimers();
-    this.warningTimer = setTimeout(() => this.showWarning(), WARNING_DELAY_MS);
-    this.logoutTimer = setTimeout(() => this.forceLogout(), LOGOUT_DELAY_MS);
+    this.warningTimer = setTimeout(() => this.showWarning(), this.warningDelayMs);
+    this.logoutTimer = setTimeout(() => this.forceLogout(), this.logoutDelayMs);
   }
 
   private clearTimers(): void {
@@ -84,7 +125,7 @@ export class IdleTimeoutService {
   private showWarning(): void {
     this.warningShown = true;
     this.closingProgrammatically = false;
-    let secondsLeft = COUNTDOWN_SECONDS;
+    let secondsLeft = Math.round((this.logoutDelayMs - this.warningDelayMs) / 1000);
 
     Swal.fire({
       title: 'Toujours là ?',
@@ -113,6 +154,7 @@ export class IdleTimeoutService {
 
       if (result.isConfirmed) {
         this.resetTimers();
+        this.renouvelerSiNecessaire(true);
       } else {
         this.clearTimers();
         this.authService.logout();
@@ -127,11 +169,13 @@ export class IdleTimeoutService {
       Swal.close();
     }
     this.clearTimers();
-    this.authService.logout();
-    this.router.navigate(['/auth/login']).then(() => {
+    const returnUrl = this.router.url;
+    // Déconnexion subie : les saisies en cours sont conservées
+    this.authService.logout(true);
+    this.router.navigate(['/auth/login'], { queryParams: { returnUrl } }).then(() => {
       Swal.fire({
         title: 'Session expirée',
-        text: 'Vous avez été déconnecté(e) après une période d\'inactivité prolongée.',
+        text: 'Vous avez été déconnecté(e) après une période d\'inactivité prolongée. Vos saisies en cours ont été sauvegardées : reconnectez-vous pour les reprendre.',
         icon: 'info',
         confirmButtonText: 'OK'
       });

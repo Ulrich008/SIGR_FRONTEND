@@ -341,11 +341,11 @@ export class PlanAuditFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer ce plan d\'audit ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter ce plan d\'audit ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de ce plan d\'audit ?' : 'Voulez-vous créer ce plan d\'audit ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {
@@ -388,7 +388,7 @@ export class PlanAuditFormComponent implements OnInit {
             icon: 'success',
             timer: 1500,
             showConfirmButton: false
-          }).then(() => this.router.navigate(['/plans-audit']));
+          }).then(() => this.router.navigate(['/plans-audit', this.code]));
         },
 
         error: (err) => {
@@ -431,7 +431,8 @@ export class PlanAuditFormComponent implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(['/plans-audit']);
+    // En modification, retour à la fiche ; en création, retour à la liste
+    this.router.navigate(this.isEditMode && this.code ? ['/plans-audit', this.code] : ['/plans-audit']);
   }
 
   get processusOptions(): SearchableSelectOption[] {

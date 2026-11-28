@@ -1,0 +1,124 @@
+<app-main-layout [menuItems]="menuItems" activeMenu="Validation globale" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1600px] mx-auto space-y-6">
+
+      <app-page-header subtitle="Circuit de validation" title="Validation globale du registre de risques"
+        description="Consolidation par le CCI, validation globale par le DG, validation finale par le SGM (CMMR).">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <button actions *ngIf="estCci && !blocEnCours && !loading" type="button" (click)="ouvrir()" [disabled]="enCours"
+          class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+          Ouvrir la consolidation
+        </button>
+      </app-page-header>
+
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement...</div>
+
+      <!-- Bloc en cours -->
+      <div *ngIf="!loading && blocEnCours as bloc" class="rounded-3xl bg-white p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ bloc.code }}</p>
+            <h2 class="text-lg font-bold text-slate-900">{{ bloc.libelle }}</h2>
+            <p *ngIf="bloc.nomMinistere" class="text-sm text-slate-500">{{ bloc.nomMinistere }}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button *ngIf="estCci && bloc.etape === 'CONSOLIDATION'" type="button" (click)="transmettre(bloc)"
+              [disabled]="enCours || !bloc.consolidation?.complet"
+              [title]="bloc.consolidation?.complet ? '' : 'Tous les éléments doivent être validés'"
+              class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+              Transmettre au DG
+            </button>
+            <button *ngIf="estCci && bloc.etape === 'CONSOLIDATION'" type="button" (click)="supprimer(bloc)" [disabled]="enCours"
+              class="rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-50">
+              Supprimer
+            </button>
+            <button *ngIf="peutDonnerAvis(bloc)" type="button" (click)="donnerAvis(bloc)" [disabled]="enCours"
+              class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50">
+              {{ bloc.etape === 'DG' ? 'Validation globale (DG)' : 'Validation finale (SGM / CMMR)' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Étapes -->
+        <ol class="grid gap-2 md:grid-cols-4">
+          <li *ngFor="let e of etapes; let i = index" class="rounded-xl border p-3"
+            [ngClass]="i < rangEtape(bloc.etape) ? 'border-emerald-200 bg-emerald-50'
+              : i === rangEtape(bloc.etape) ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white'">
+            <p class="text-sm font-semibold text-slate-900">{{ i + 1 }}. {{ e.libelle }}</p>
+            <p class="text-xs text-slate-500">{{ e.acteur }}</p>
+          </li>
+        </ol>
+
+        <p *ngIf="bloc.motif && (bloc.avis === 'DIFFERE' || bloc.avis === 'REJETE')" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <span class="font-semibold">Renvoyé en consolidation — motif :</span> {{ bloc.motif }}
+        </p>
+
+        <p *ngIf="bloc.etape !== 'CONSOLIDATION'" class="text-sm text-slate-600">
+          Contenu transmis : {{ bloc.nbProcessus }} processus, {{ bloc.nbRisques }} risques,
+          {{ bloc.nbEvaluations }} évaluations, {{ bloc.nbPlans }} plans de mitigation.
+        </p>
+      </div>
+
+      <!-- État de la consolidation -->
+      <div *ngIf="!loading && etatAffiche as etat" class="rounded-3xl bg-white p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900">État de la consolidation</h3>
+          <span class="rounded-full px-3 py-1 text-xs font-semibold"
+            [ngClass]="etat.complet ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'">
+            {{ etat.complet ? 'Complète : prête pour le DG' : 'Incomplète' }}
+          </span>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-4">
+          <div *ngFor="let c of etat.compteurs" class="rounded-xl bg-slate-50 p-4">
+            <p class="text-xs font-semibold uppercase text-slate-500">{{ c.libelleType }}</p>
+            <p class="text-2xl font-bold text-slate-900">{{ c.valides }} / {{ c.total }}</p>
+            <p class="text-xs text-slate-500">validés</p>
+          </div>
+        </div>
+
+        <div *ngIf="etat.elementsBloquants.length > 0">
+          <p class="mb-2 text-sm font-semibold text-slate-700">Éléments à valider avant la transmission au DG ({{ etat.elementsBloquants.length }})</p>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-sm">
+              <thead class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-left text-xs uppercase tracking-wide text-slate-200">
+                <tr><th class="px-3 py-2">Type</th><th class="px-3 py-2">Code</th><th class="px-3 py-2">Libellé</th><th class="px-3 py-2">Étape</th><th></th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let el of bloquantsPage(etat)" class="border-t border-slate-200 hover:bg-slate-50">
+                  <td class="px-3 py-2">{{ libelleType(el.type) }}</td>
+                  <td class="px-3 py-2 font-mono text-xs">{{ el.code }}</td>
+                  <td class="px-3 py-2">{{ el.libelle }}</td>
+                  <td class="px-3 py-2">{{ libelleBloquant(el) }}</td>
+                  <td class="px-3 py-2 text-right"><a [routerLink]="lienBloquant(el)" class="text-emerald-700 hover:underline">Ouvrir</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <app-pagination
+            [currentPage]="pageBloquants"
+            (currentPageChange)="pageBloquants = $event"
+            [totalItems]="etat.elementsBloquants.length"
+            [itemsPerPage]="bloquantsParPage"
+            (itemsPerPageChange)="bloquantsParPage = $event"
+            itemLabel="éléments"
+          ></app-pagination>
+        </div>
+      </div>
+
+      <!-- Historique -->
+      <div *ngIf="!loading && blocsTermines.length > 0" class="rounded-3xl bg-white p-6 shadow-sm">
+        <h3 class="mb-3 text-base font-bold text-slate-900">Cartographies validées définitivement</h3>
+        <ul class="divide-y divide-slate-100">
+          <li *ngFor="let b of blocsTermines" class="flex flex-wrap justify-between gap-2 py-2 text-sm">
+            <span>{{ b.libelle }} <span class="text-xs text-slate-500">({{ b.code }})</span></span>
+            <span class="text-slate-500">{{ b.dateDerniereEtape | date:'dd/MM/yyyy' }} — {{ b.nbRisques }} risques</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</app-main-layout>

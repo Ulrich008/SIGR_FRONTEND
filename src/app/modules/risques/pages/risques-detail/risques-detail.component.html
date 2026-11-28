@@ -1,152 +1,116 @@
-<app-main-layout [menuItems]="menuItems" activeMenu="Risques" searchPlaceholder="Rechercher..."
-  organizationName="Ministère de l'Économie et des Finances" userInitials="AD">
+<app-main-layout [menuItems]="menuItems" activeMenu="Risques" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
 
-  <div class="p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
-      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div>
-          <p class="text-sm text-gray-500">Gestion des risques</p>
-          <h1 class="text-2xl font-semibold text-slate-900">Détails du risque</h1>
-        </div>
-        <button (click)="goBack()"
-          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-          Retour
-        </button>
-      </div>
+      <!-- En-tête : identité de l'élément et toutes les actions -->
+      <app-page-header subtitle="Formulation · Risque" [title]="risque?.libelle || 'Détails du risque'"
+        [description]="risque ? 'Code ' + risque.code + ' · processus ' + risque.codeProcessus : undefined">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <button actions type="button" (click)="goBack()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="risque" type="button" (click)="goToHistoriqueEvolution()" [class]="btn.secondaire">Évolution</button>
+        <button actions *ngIf="risque" type="button" (click)="goToHistoriqueAvis()" [class]="btn.secondaire">Historique des avis</button>
+        <button actions *ngIf="risque" type="button" (click)="editRisque()" [class]="btn.principal">Modifier</button>
+      </app-page-header>
 
-      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {{ error }}
-      </div>
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
 
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des données...</span>
-      </div>
+      <div *ngIf="!loading && risque" class="grid gap-6 lg:grid-cols-3">
 
-      <div *ngIf="!loading && risque" class="rounded-3xl bg-white p-6 shadow-sm space-y-6">
-        <!-- En-tête -->
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-6 border-b border-slate-200">
-          <div>
-            <div class="flex items-center gap-3 mb-2">
-              <span class="inline-block rounded-md bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700">
-                {{ risque.code }}
-              </span>
-              <span
-                [class]="'inline-block rounded-full px-3 py-1 text-sm font-medium ' + getStatutBadgeClass(risque.statut)">
-                {{ getStatutLabel(risque.statut) }}
-              </span>
-              <span
-                [class]="'inline-block rounded-full px-3 py-1 text-sm font-medium ' + getTypeBadgeClass(risque.typeRisque)">
-                {{ getTypeLabel(risque.typeRisque) }}
-              </span>
+        <!-- Contenu -->
+        <div class="space-y-6 lg:col-span-2">
+          <app-detail-section titre="Définition du risque">
+            <div class="space-y-5">
+              <app-detail-champ libelle="Description">
+                <p *ngIf="risque.description; else nonRenseignee" class="whitespace-pre-line leading-relaxed text-slate-700">{{ risque.description }}</p>
+              </app-detail-champ>
+              <app-detail-champ libelle="Finalité(s) du processus menacée(s)">
+                <ul *ngIf="risque.finalites?.length || risque.finalite; else nonRenseignee" class="list-disc space-y-1 pl-5 text-slate-700">
+                  <li *ngFor="let f of (risque.finalites?.length ? risque.finalites : [risque.finalite])">{{ f }}</li>
+                </ul>
+              </app-detail-champ>
+              <app-detail-champ libelle="Facteurs déclencheurs">
+                <ul *ngIf="risque.facteursDeclencheurs?.length; else aucun" class="list-disc space-y-1 pl-5 text-slate-700">
+                  <li *ngFor="let f of risque.facteursDeclencheurs">{{ f }}</li>
+                </ul>
+              </app-detail-champ>
             </div>
-            <h2 class="text-xl font-semibold text-slate-900">{{ risque.libelle }}</h2>
-          </div>
-          <button (click)="editRisque()"
-            class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600">
-            Modifier
-          </button>
-        </div>
+          </app-detail-section>
 
-        <!-- Historiques (déportés sur des pages dédiées) -->
-        <div class="flex flex-col sm:flex-row gap-3">
-          <button (click)="goToHistoriqueEvolution()"
-            class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.1-2.8-2.8L7 14"/>
-            </svg>
-            Historique d'évolution du risque
-          </button>
-          <button (click)="goToHistoriqueAvis()"
-            class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Historique des avis de validation
-          </button>
-        </div>
+          <app-detail-section titre="Causes et conséquences">
+            <div class="grid gap-5 sm:grid-cols-2">
+              <app-detail-champ libelle="Causes probables">
+                <ul *ngIf="risque.causeProbable?.length; else nonRenseignee" class="list-disc space-y-1 pl-5 text-slate-700">
+                  <li *ngFor="let cause of risque.causeProbable">{{ cause }}</li>
+                </ul>
+              </app-detail-champ>
+              <app-detail-champ libelle="Conséquences probables">
+                <ul *ngIf="risque.consequenceProbable?.length; else nonRenseignee" class="list-disc space-y-1 pl-5 text-slate-700">
+                  <li *ngFor="let consequence of risque.consequenceProbable">{{ consequence }}</li>
+                </ul>
+              </app-detail-champ>
+            </div>
+          </app-detail-section>
 
-        <!-- Processus -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Processus associé</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p class="text-slate-700 font-medium">{{ risque.codeProcessus }}</p>
-            <p class="text-sm text-slate-500">{{ risque.nomProcessus }}</p>
-          </div>
-        </div>
-
-        <!-- Finalité menacée -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Finalité du processus menacée</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p class="text-slate-700">{{ risque.finalite || 'Non renseignée' }}</p>
-          </div>
-        </div>
-
-        <!-- Date d'identification -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Date d'identification</h3>
-          <p class="text-slate-700">{{ risque.dateIdentification }}</p>
-        </div>
-
-        <!-- Cause probable -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Cause probable</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p *ngIf="!risque.causeProbable || risque.causeProbable.length === 0" class="text-slate-500">
-              Non renseignée
-            </p>
-            <div *ngIf="risque.causeProbable && risque.causeProbable.length > 0" class="space-y-1">
-              <p *ngFor="let cause of risque.causeProbable" class="text-slate-700 text-sm">
-                • {{ cause }}
+          <app-detail-section titre="Bonnes pratiques" [compteur]="risque.bonnesPratiques?.length || null">
+            <ng-container *ngIf="risque.bonnesPratiques?.length; else nonRenseignees">
+              <p class="mb-3 text-xs text-slate-500">
+                Calcul de la maîtrise : <span class="font-semibold text-slate-700">{{ risque.modeCalculMaitrise === 'PONDERE' ? 'pondéré' : 'linéaire' }}</span>
               </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Conséquence probable -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Conséquence probable</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p *ngIf="!risque.consequenceProbable || risque.consequenceProbable.length === 0" class="text-slate-500">
-              Non renseignée
-            </p>
-            <div *ngIf="risque.consequenceProbable && risque.consequenceProbable.length > 0" class="space-y-1">
-              <p *ngFor="let consequence of risque.consequenceProbable" class="text-slate-700 text-sm">
-                • {{ consequence }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bonnes pratiques -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Bonnes pratiques</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p *ngIf="!risque.bonnesPratiques || risque.bonnesPratiques.length === 0" class="text-slate-500">
-              Non renseignées
-            </p>
-            <div *ngIf="risque.bonnesPratiques && risque.bonnesPratiques.length > 0" class="space-y-2">
-              <div *ngFor="let pratique of risque.bonnesPratiques" class="flex items-start gap-2">
-                <span *ngIf="isPrevention(pratique)"
-                  class="flex-shrink-0 mt-0.5 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                  Prévention
-                </span>
-                <span *ngIf="isProtection(pratique)"
-                  class="flex-shrink-0 mt-0.5 inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                  Protection
-                </span>
-                <span *ngIf="!isPrevention(pratique) && !isProtection(pratique)"
-                  class="flex-shrink-0 mt-0.5 inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">
-                  —
-                </span>
-                <p class="text-slate-700 text-sm">{{ cleanPratiqueText(pratique) }}</p>
+              <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200">
+                <div *ngFor="let pratique of risque.bonnesPratiques" class="flex items-start gap-3 p-3">
+                  <span *ngIf="isPrevention(pratique)" class="mt-0.5 inline-flex flex-shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Prévention</span>
+                  <span *ngIf="isProtection(pratique)" class="mt-0.5 inline-flex flex-shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">Protection</span>
+                  <span *ngIf="!isPrevention(pratique) && !isProtection(pratique)" class="mt-0.5 inline-flex flex-shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">—</span>
+                  <p class="text-sm text-slate-700">{{ cleanPratiqueText(pratique) }}</p>
+                  <span *ngIf="risque.modeCalculMaitrise === 'PONDERE' && risque.poidsBonnesPratiques?.[pratique]"
+                    class="ml-auto flex-shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{{ risque.poidsBonnesPratiques?.[pratique] }} %</span>
+                </div>
               </div>
-            </div>
-          </div>
+            </ng-container>
+          </app-detail-section>
         </div>
 
+        <!-- Colonne latérale -->
+        <aside class="space-y-6">
+          <app-detail-section titre="Informations clés">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Statut">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-medium ' + getStatutBadgeClass(risque.statut)">{{ getStatutLabel(risque.statut) }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Catégorie">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-medium ' + getTypeBadgeClass(risque.typeRisque)">{{ risque.libelleCategorie || getTypeLabel(risque.typeRisque) }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Date d'identification">{{ risque.dateIdentification | date:'dd/MM/yyyy' }}</app-detail-champ>
+              <app-detail-champ libelle="Processus">
+                <a [routerLink]="['/processus', risque.codeProcessus]" class="font-semibold text-emerald-700 hover:underline">{{ risque.codeProcessus }}</a>
+                <p class="text-xs text-slate-500">{{ risque.nomProcessus }}</p>
+              </app-detail-champ>
+            </div>
+          </app-detail-section>
+
+          <app-detail-section titre="Circuit de validation">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Étape">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-semibold ' + etapeClasse">{{ etapeLibelle }}</span>
+              </app-detail-champ>
+              <app-detail-champ *ngIf="risque.motif && (risque.avis === 'DIFFERE' || risque.avis === 'REJETE')" libelle="Motif du dernier avis">
+                <p class="text-red-700">{{ risque.motif }}</p>
+              </app-detail-champ>
+              <app-detail-champ *ngIf="risque.emetteurAvisNomComplet" libelle="Dernier avis émis par">
+                {{ risque.emetteurAvisNomComplet }}<span *ngIf="risque.emetteurAvisLibelleProfil" class="text-slate-500"> · {{ risque.emetteurAvisLibelleProfil }}</span>
+              </app-detail-champ>
+              <p class="text-xs text-slate-500">La transmission et les avis se font depuis « Validation des risques » (Registre des risques › Validation).</p>
+            </div>
+          </app-detail-section>
+        </aside>
       </div>
     </div>
   </div>
-
 </app-main-layout>
+
+<ng-template #nonRenseignee><span class="text-sm italic text-slate-400">Non renseignée</span></ng-template>
+<ng-template #nonRenseignees><span class="text-sm italic text-slate-400">Non renseignées</span></ng-template>
+<ng-template #aucun><span class="text-sm italic text-slate-400">Aucun</span></ng-template>

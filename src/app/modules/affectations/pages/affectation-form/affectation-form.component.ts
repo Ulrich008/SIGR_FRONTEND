@@ -135,11 +135,11 @@ export class AffectationFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer cette affectation ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter cette affectation ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de cette affectation ?' : 'Voulez-vous créer cette affectation ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {

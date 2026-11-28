@@ -1,3 +1,4 @@
+import { GrapheAgent, GrapheMinistere, GrapheOrganisationComponent, GrapheUnite } from '../../shared/graphe-organisation/graphe-organisation.component';
 import { Component, AfterViewInit, ChangeDetectionStrategy, Inject, PLATFORM_ID, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
@@ -16,11 +17,12 @@ import { MinistereService } from '../../core/services/ministere.service';
 import { UniteAdministrativeService } from '../../core/services/unite-administrative.service';
 import { AuthService } from '../../core/services/auth.service';
 import Chart from 'chart.js/auto';
+import type { Plugin } from 'chart.js';
 import { forkJoin } from 'rxjs';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [CommonModule, MainLayoutComponent, PageHeaderComponent, GrapheOrganisationComponent],
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -50,10 +52,18 @@ export class DashboardComponent implements AfterViewInit {
   // Chart data
   barData: { name: string; value: number; dark: boolean }[] = [];
 
-  activities: { type: 'risques' | 'evaluations' | 'mitigation' | 'actions'; label: string; user: string; time: string }[] = [];
+  /** Effectifs du graphe en cercle « Répartition des activités » */
+  activites: { label: string; value: number; color: string }[] = [];
+  totalActivites = 0;
+  private activitesChart?: Chart;
 
   // Statistiques par ministère (SUPER_ADMIN uniquement)
   statsParMinistere: { code: string; nom: string; nbUnites: number; nbAgents: number }[] = [];
+
+  // Graphe de l'organisation (SUPER_ADMIN)
+  grapheMinisteres: GrapheMinistere[] = [];
+  grapheUnites: GrapheUnite[] = [];
+  grapheAgents: GrapheAgent[] = [];
 
   // Statistiques par unité administrative, limitées au ministère courant (ADMIN uniquement)
   statsParUnite: { code: string; libelle: string; nbAgents: number }[] = [];
@@ -132,6 +142,18 @@ export class DashboardComponent implements AfterViewInit {
         // ADMIN : répartition des agents par unité administrative, au sein
         // de son propre ministère uniquement (les deux listes arrivent déjà
         // scopées à ce ministère par le filtre Hibernate côté backend).
+        if (this.isSuperAdmin) {
+          this.grapheMinisteres = data.ministeres.map(m => ({ code: m.code, nom: m.nom, sigle: m.sigle }));
+          this.grapheUnites = data.unitesAdministratives.map(u => ({
+            id: u.id, code: u.code, libelle: u.libelle, codeMinistere: u.codeMinistere,
+            idUniteParent: u.idUniteParent, typeUniteLibelle: u.typeUniteLibelle
+          }));
+          this.grapheAgents = data.agents.map(a => ({
+            matricule: a.matricule, nom: a.nom, prenoms: a.prenoms,
+            codeUnite: a.codeUnite, codeMinistere: a.codeMinistere, libelleProfil: a.libelleProfil
+          }));
+        }
+
         this.statsParUnite = data.unitesAdministratives.map(u => ({
           code: u.code,
           libelle: u.libelle,
@@ -164,20 +186,21 @@ export class DashboardComponent implements AfterViewInit {
           dark: i % 2 === 0
         }));
 
-        // Build activities — construites à partir des données brutes de la
-        // réponse (data.X.length), pas de this.totalX : ces derniers sont
-        // encore en cours d'animation (0) à cet instant précis, et les
-        // libellés ci-dessous sont de simples chaînes figées à la création.
-        this.activities = [
-          { type: 'risques', label: `${data.risques.length} risques identifiés`, user: "Système", time: "Aujourd'hui" },
-          { type: 'evaluations', label: `${data.evaluations.length} évaluations complétées`, user: "Système", time: "Aujourd'hui" },
-          { type: 'mitigation', label: `${data.plansMitigation.length} plans de mitigation`, user: "Système", time: "Aujourd'hui" },
-          { type: 'actions', label: `${data.actions.length} actions en cours`, user: "Système", time: "Aujourd'hui" },
+        // Répartition des activités, affichée en graphe en cercle
+        this.activites = [
+          { label: 'Risques', value: data.risques.length, color: '#1a5c38' },
+          { label: 'Évaluations', value: data.evaluations.length, color: '#3b82f6' },
+          { label: 'Plans de mitigation', value: data.plansMitigation.length, color: '#14b8a6' },
+          { label: 'Actions', value: data.actions.length, color: '#f97316' }
         ];
+        this.totalActivites = this.activites.reduce((n, a) => n + a.value, 0);
 
         this.loading = false;
         this.cdr.detectChanges();
-        setTimeout(() => this.initChart(), 100);
+        setTimeout(() => {
+          this.initChart();
+          this.initActivitesChart();
+        }, 100);
       },
       error: (err: any) => {
         console.error('Erreur chargement dashboard:', err);
@@ -220,6 +243,70 @@ export class DashboardComponent implements AfterViewInit {
     };
 
     requestAnimationFrame(step);
+  }
+
+  /** Graphe en cercle des activités, même rendu que sur la page Indicateurs */
+  initActivitesChart(): void {
+    const canvas = document.getElementById('activitesChart') as HTMLCanvasElement | null;
+    if (!canvas || !this.totalActivites) return;
+    this.activitesChart?.destroy();
+    const total = this.totalActivites;
+    const pourcent = (v: number) => {
+      const p = (v / total) * 100;
+      return `${p >= 10 || p === 0 ? Math.round(p) : p.toFixed(1).replace('.', ',')} %`;
+    };
+
+    // Pourcentage écrit au centre de chaque part (masqué sur les parts trop fines)
+    const etiquettes: Plugin<'doughnut'> = {
+      id: 'pourcentagesActivites',
+      afterDatasetsDraw: chart => {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        ctx.save();
+        ctx.font = '600 12px sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        meta.data.forEach((arc: any, i: number) => {
+          const v = this.activites[i].value;
+          if (!v || !chart.getDataVisibility(i) || v / total < 0.05) return;
+          const { x, y } = arc.tooltipPosition();
+          ctx.fillText(pourcent(v), x, y);
+        });
+        ctx.restore();
+      }
+    };
+
+    this.activitesChart = new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: this.activites.map(a => a.label),
+        datasets: [{
+          data: this.activites.map(a => a.value),
+          backgroundColor: this.activites.map(a => a.color),
+          borderColor: '#fff',
+          borderWidth: 3,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              font: { size: 12 }, padding: 16, boxWidth: 12,
+              generateLabels: chart => Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart)
+                .map(l => ({ ...l, text: `${l.text} (${pourcent(this.activites[l.index!].value)})` }))
+            }
+          },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.label} : ${ctx.raw} (${pourcent(ctx.raw as number)})` } }
+        }
+      },
+      plugins: [etiquettes]
+    });
   }
 
   initChart(): void {

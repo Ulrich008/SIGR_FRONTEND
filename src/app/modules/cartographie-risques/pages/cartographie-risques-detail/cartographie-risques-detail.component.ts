@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
@@ -11,10 +13,13 @@ import { AuthService } from '../../../../core/services/auth.service';
 @Component({
   standalone: true,
   selector: 'app-cartographie-risques-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './cartographie-risques-detail.component.html'
 })
 export class CartographieRisquesDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
   cartographie: CartographieRisquesResponse | null = null;
   loading = false;
   error: string | null = null;

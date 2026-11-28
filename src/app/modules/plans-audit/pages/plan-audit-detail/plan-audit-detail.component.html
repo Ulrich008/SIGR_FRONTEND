@@ -1,0 +1,94 @@
+<app-main-layout [menuItems]="menuItems" activeMenu="Plan d'audit" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
+
+      <!-- En-tête : identité de l'élément et toutes les actions -->
+      <app-page-header subtitle="Audit · Plan d'audit" [title]="plan?.libelle || 'Détails du plan d\'audit'"
+        [description]="plan ? 'Code ' + plan.code + ' · créé le ' + formatDate(plan.dateCreation) : undefined">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/>
+        </svg>
+        <button actions type="button" (click)="retour()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="plan && canWrite" type="button" (click)="supprimer()" [class]="btn.danger">Supprimer</button>
+        <button actions *ngIf="plan && canWrite" type="button" (click)="modifier()" [class]="btn.principal">Modifier</button>
+      </app-page-header>
+
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
+
+      <div *ngIf="!loading && plan" class="grid gap-6 lg:grid-cols-3">
+
+        <!-- Contenu -->
+        <div class="space-y-6 lg:col-span-2">
+          <app-detail-section titre="Objectif de l'audit">
+            <p *ngIf="plan.objectifAudit; else nonRenseigne" class="whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ plan.objectifAudit }}</p>
+          </app-detail-section>
+
+          <app-detail-section titre="Effet indicatif de l'audit">
+            <p *ngIf="plan.effetAuditIndicatif; else nonRenseigne" class="whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ plan.effetAuditIndicatif }}</p>
+          </app-detail-section>
+
+          <app-detail-section titre="Recommandation">
+            <p *ngIf="plan.recommandation; else nonRenseignee" class="whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ plan.recommandation }}</p>
+          </app-detail-section>
+        </div>
+
+        <!-- Colonne latérale -->
+        <aside class="space-y-6">
+          <app-detail-section titre="Informations clés">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Code">
+                <span class="inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-sm font-bold text-emerald-700">{{ plan.code }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Audit proposé">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-medium ' + classeAuditPropose(plan.auditPropose)">{{ libelle(plan.auditPropose) }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Type de revue">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-medium ' + classeTypeRevue(plan.typeRevue)">{{ libelle(plan.typeRevue) }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Date de création">{{ formatDate(plan.dateCreation) }}</app-detail-champ>
+            </div>
+          </app-detail-section>
+
+          <app-detail-section titre="Périmètre">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Unité administrative">
+                <p class="font-medium">{{ plan.nomUniteAdministrative }}</p>
+                <p class="text-xs text-slate-500">{{ plan.codeUniteAdministrative }}</p>
+              </app-detail-champ>
+              <app-detail-champ libelle="Processus">
+                <a [routerLink]="['/processus', plan.codeProcessus]" class="font-semibold text-emerald-700 hover:underline">{{ plan.codeProcessus }}</a>
+                <p class="text-xs text-slate-500">{{ plan.nomProcessus }}</p>
+              </app-detail-champ>
+              <app-detail-champ libelle="Risque">
+                <ng-container *ngIf="plan.codeRisque; else aucun">
+                  <a [routerLink]="['/risques', plan.codeRisque]" class="font-semibold text-emerald-700 hover:underline">{{ plan.codeRisque }}</a>
+                  <p class="text-xs text-slate-500">{{ plan.libelleRisque }}</p>
+                </ng-container>
+              </app-detail-champ>
+            </div>
+          </app-detail-section>
+
+          <app-detail-section titre="Suivi de la recommandation">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Statut">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-semibold ' + classeSuivi(plan.statutSuivi)">{{ libelleSuivi(plan.statutSuivi) }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Décision">
+                <ng-container *ngIf="plan.decisionSuivi; else aucune">
+                  <p class="mb-1 text-xs text-slate-500">Le {{ formatDate(plan.dateDecisionSuivi) }}</p>
+                  <p class="rounded-xl bg-blue-50 p-3 text-blue-800">{{ plan.decisionSuivi }}</p>
+                </ng-container>
+              </app-detail-champ>
+            </div>
+          </app-detail-section>
+        </aside>
+      </div>
+    </div>
+  </div>
+</app-main-layout>
+
+<ng-template #nonRenseigne><span class="text-sm italic text-slate-400">Non renseigné</span></ng-template>
+<ng-template #nonRenseignee><span class="text-sm italic text-slate-400">Non renseignée</span></ng-template>
+<ng-template #aucun><span class="text-sm italic text-slate-400">Aucun</span></ng-template>
+<ng-template #aucune><span class="text-sm italic text-slate-400">Aucune décision</span></ng-template>

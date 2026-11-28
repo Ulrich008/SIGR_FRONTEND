@@ -1,3 +1,5 @@
+import { ViewChild } from '@angular/core';
+import { ImageUploadComponent } from '../../../../shared/image-upload/image-upload.component';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -30,13 +32,14 @@ import { applyZodValidation, isRequired, zodError } from '../../../../core/valid
 @Component({
   standalone: true,
   selector: 'app-agent-form',
-  imports: [CommonModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent],
+  imports: [CommonModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent, ImageUploadComponent],
   templateUrl: './agent-form.component.html'
 })
 export class AgentFormComponent implements OnInit, OnDestroy {
   form!: FormGroup;
   isEditMode = false;
   matricule?: string;
+  @ViewChild('photo') photo?: ImageUploadComponent;
   loading = false;
   error: string | null = null;
   showPassword = false;
@@ -370,11 +373,11 @@ export class AgentFormComponent implements OnInit, OnDestroy {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer cet agent ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter cet agent ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de cet agent ?' : 'Voulez-vous créer cet agent ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {
@@ -414,7 +417,13 @@ export class AgentFormComponent implements OnInit, OnDestroy {
       this.subscriptions.add(sub);
     } else {
       const sub = this.agentService.create(request).subscribe({
-        next: () => {
+        next: (cree: any) => {
+          // Nouvel agent : la photo choisie est envoyée une fois le matricule attribué
+          if (cree?.matricule) {
+            this.photo?.envoyerEnAttente(cree.matricule).subscribe({
+              error: e => Swal.fire({ title: 'Photo non enregistrée', text: e?.message, icon: 'warning' })
+            });
+          }
           this.loading = false;
           Swal.fire({ title: 'Créé', text: "L'agent a bien été créé.", icon: 'success', timer: 1500, showConfirmButton: false })
             .then(() => this.router.navigate(['/agents']));

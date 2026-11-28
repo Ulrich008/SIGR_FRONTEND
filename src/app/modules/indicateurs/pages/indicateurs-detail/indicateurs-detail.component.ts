@@ -1,3 +1,6 @@
+import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
+import { ApercuPreuveComponent, PreuveAApercevoir } from '../../../../shared/apercu-preuve/apercu-preuve.component';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
@@ -7,18 +10,34 @@ import { MenuService } from '../../../../core/services/menu.service';
 import { IndicateurPerformanceService } from '../../../../core/services/indicateur-performance.service';
 import { IndicateurPerformanceResponse } from '../../../../core/models/indicateur-performance.model';
 import { AuthService } from '../../../../core/services/auth.service';
+import { FormsModule } from '@angular/forms';
+import Swal from 'sweetalert2';
+import { PreuveIndicateurService } from '../../../../core/services/preuve-indicateur.service';
+import { PreuveIndicateurResponse } from '../../../../core/models/preuve-indicateur.model';
 
 @Component({
   standalone: true,
   selector: 'app-indicateurs-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, ApercuPreuveComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './indicateurs-detail.component.html'
 })
 export class IndicateursDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
   indicateur: IndicateurPerformanceResponse | null = null;
   loading = false;
   error: string | null = null;
   menuItems: MenuItem[];
+
+  // ─── Preuves de mise en œuvre (IGF 1.4) ──────────────────────────────────
+  preuves: PreuveIndicateurResponse[] = [];
+  preuvesLoading = false;
+  preuvesError: string | null = null;
+  fichierSelectionne: File | null = null;
+  descriptionPreuve = '';
+  depotEnCours = false;
+  readonly extensionsAcceptees = PreuveIndicateurService.EXTENSIONS_ACCEPTEES;
 
   constructor(
     private indicateurService: IndicateurPerformanceService,
@@ -26,6 +45,7 @@ export class IndicateursDetailComponent implements OnInit {
     private route: ActivatedRoute,
     private authService: AuthService,
     private menuService: MenuService,
+    private preuveService: PreuveIndicateurService,
     private cdr: ChangeDetectorRef
   ) {
     this.menuItems = this.menuService.items;
@@ -53,6 +73,7 @@ export class IndicateursDetailComponent implements OnInit {
         this.indicateur = indicateur;
         this.loading = false;
         this.cdr.detectChanges();
+        this.chargerPreuves();
       },
       error: (err) => {
         this.loading = false;
@@ -66,6 +87,128 @@ export class IndicateursDetailComponent implements OnInit {
     if (this.indicateur) {
       this.router.navigate(['/indicateurs', this.indicateur.code, 'edit']);
     }
+  }
+
+  // ─── Preuves ─────────────────────────────────────────────────────────────
+
+  /** Mêmes profils que l'autorisation backend du dépôt/suppression */
+  /** Preuve ouverte dans la fenêtre d'aperçu */
+  apercu: PreuveAApercevoir | null = null;
+
+  previsualisable(preuve: PreuveIndicateurResponse): boolean {
+    return PreuveIndicateurService.estPrevisualisable(preuve.typeMime);
+  }
+
+  apercevoir(preuve: PreuveIndicateurResponse): void {
+    if (!this.indicateur) return;
+    this.apercu = { id: preuve.id, nomFichier: preuve.nomFichier, typeMime: preuve.typeMime, codeIndicateur: this.indicateur.code };
+  }
+
+  get peutGererPreuves(): boolean {
+    return this.authService.hasAnyRole(['SUPER_ADMIN', 'MANAGER_RISQUE', 'CORRESPONDANT_RISQUE', 'RESPONSABLE_ACTION']);
+  }
+
+  chargerPreuves(): void {
+    if (!this.indicateur) return;
+    this.preuvesLoading = true;
+    this.preuvesError = null;
+    this.preuveService.lister(this.indicateur.code).subscribe({
+      next: preuves => {
+        this.preuves = preuves;
+        this.preuvesLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        this.preuvesLoading = false;
+        this.preuvesError = err?.message || 'Impossible de charger les preuves';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  onFichierChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const fichier = input.files?.[0] ?? null;
+    this.preuvesError = null;
+    if (fichier && fichier.size > PreuveIndicateurService.TAILLE_MAX) {
+      this.preuvesError = 'Le fichier dépasse la taille maximale de 5 Mo';
+      input.value = '';
+      this.fichierSelectionne = null;
+      return;
+    }
+    this.fichierSelectionne = fichier;
+  }
+
+  deposerPreuve(input: HTMLInputElement): void {
+    if (!this.indicateur || !this.fichierSelectionne) return;
+    this.depotEnCours = true;
+    this.preuvesError = null;
+    this.preuveService.deposer(this.indicateur.code, this.fichierSelectionne, this.descriptionPreuve).subscribe({
+      next: preuve => {
+        this.preuves = [preuve, ...this.preuves];
+        this.fichierSelectionne = null;
+        this.descriptionPreuve = '';
+        input.value = '';
+        this.depotEnCours = false;
+        this.cdr.detectChanges();
+        Swal.fire({ title: 'Preuve ajoutée', icon: 'success', timer: 1500, showConfirmButton: false });
+      },
+      error: err => {
+        this.depotEnCours = false;
+        this.preuvesError = err?.message || 'Le téléversement a échoué';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  telechargerPreuve(preuve: PreuveIndicateurResponse): void {
+    if (!this.indicateur) return;
+    this.preuveService.telecharger(this.indicateur.code, preuve.id).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const lien = document.createElement('a');
+        lien.href = url;
+        lien.download = preuve.nomFichier;
+        lien.click();
+        URL.revokeObjectURL(url);
+      },
+      error: err => {
+        this.preuvesError = err?.message || 'Le téléchargement a échoué';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  supprimerPreuve(preuve: PreuveIndicateurResponse): void {
+    if (!this.indicateur) return;
+    const code = this.indicateur.code;
+    Swal.fire({
+      title: 'Supprimer cette preuve ?',
+      text: preuve.nomFichier,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Oui, supprimer',
+      cancelButtonText: 'Annuler',
+      reverseButtons: true
+    }).then(result => {
+      if (!result.isConfirmed) return;
+      this.preuveService.supprimer(code, preuve.id).subscribe({
+        next: () => {
+          this.preuves = this.preuves.filter(p => p.id !== preuve.id);
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          this.preuvesError = err?.message || 'La suppression a échoué';
+          this.cdr.detectChanges();
+        }
+      });
+    });
+  }
+
+  formatTaille(octets: number): string {
+    if (octets < 1024) return `${octets} o`;
+    if (octets < 1024 * 1024) return `${(octets / 1024).toFixed(0)} Ko`;
+    return `${(octets / (1024 * 1024)).toFixed(1)} Mo`;
   }
 
   goBack(): void {

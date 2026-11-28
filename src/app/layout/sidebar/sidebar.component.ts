@@ -1,6 +1,7 @@
-import { Component, Input, Output, EventEmitter, HostListener, OnInit } from '@angular/core';
+import { Component, Input, Output, EventEmitter, HostListener, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { AgentService } from '../../core/services/agent.service';
 
@@ -19,7 +20,9 @@ export interface MenuItem {
   imports: [CommonModule, RouterModule],
   templateUrl: './sidebar.component.html'
 })
-export class SidebarComponent implements OnInit {
+export class SidebarComponent implements OnInit, OnDestroy {
+
+  private navSub?: Subscription;
 
   @Input() menuItems: MenuItem[] = [];
   @Input() activeMenu: string = '';
@@ -44,11 +47,19 @@ export class SidebarComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private agentService: AgentService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
     this.checkScreenSize();
+
+    // Lisibilité : on ne garde ouverte que la branche de la page affichée.
+    // Les menus quittés se referment à chaque navigation.
+    this.ouvrirBrancheActive();
+    this.navSub = this.router.events
+      .pipe(filter(e => e instanceof NavigationEnd))
+      .subscribe(() => { this.ouvrirBrancheActive(); this.cdr.detectChanges(); });
 
     this.agentService.getMe().subscribe({
       next: (agent) => {
@@ -68,6 +79,39 @@ export class SidebarComponent implements OnInit {
         this.libelleRole = currentUser?.libelleProfil || this.libelleDuRole(currentUser?.role);
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.navSub?.unsubscribe();
+  }
+
+  private urlCourante(): string {
+    return this.router.url.split('?')[0].split('#')[0];
+  }
+
+  private contientPage(item: MenuItem, url: string): boolean {
+    if (item.path && (url === item.path || url.startsWith(item.path + '/'))) return true;
+    return !!item.children?.some(c => this.contientPage(c, url));
+  }
+
+  /** Replie tout, puis déplie seulement les groupes menant à la page courante */
+  private ouvrirBrancheActive(): void {
+    const url = this.urlCourante();
+    const parcourir = (items: MenuItem[]) => {
+      for (const item of items) {
+        if (!item.children) continue;
+        item.expanded = this.contientPage(item, url);
+        parcourir(item.children);
+      }
+    };
+    parcourir(this.menuItems);
+  }
+
+  private replier(items: MenuItem[]): void {
+    for (const item of items) {
+      item.expanded = false;
+      if (item.children) this.replier(item.children);
+    }
   }
 
   private libelleDuRole(role?: string): string {
@@ -141,11 +185,15 @@ export class SidebarComponent implements OnInit {
     return !siblings.some(s => s.path && s.path !== path && s.path.length > path.length && matches(s.path));
   }
 
-  onMenuItemClick(item: MenuItem): void {
+  onMenuItemClick(item: MenuItem, freres?: MenuItem[]): void {
     if (!this.isMenuItemEnabled(item)) return;
-    
+
     if (item.children) {
-      item.expanded = !item.expanded;
+      const ouvrir = !item.expanded;
+      // Accordéon : ouvrir un menu referme ses voisins (et leurs sous-menus)
+      if (ouvrir && freres) this.replier(freres.filter(f => f !== item));
+      if (!ouvrir) this.replier(item.children);
+      item.expanded = ouvrir;
     } else {
       this.menuItemClicked.emit(item);
       if (!this.isLgScreen) {

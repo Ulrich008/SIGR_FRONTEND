@@ -18,6 +18,9 @@ export const GESTION_RISQUE_ROLES = ['SUPER_ADMIN', 'CMMR', 'CCI', 'PILOTE', 'MA
 export const GESTION_RISQUE_ROLES_PLUS_CI = [...GESTION_RISQUE_ROLES, 'CONTROLEUR_INTERNE'];
 export const AUDIT_ROLES = ['SUPER_ADMIN', 'AUDITEUR', 'PILOTE', 'CCI', 'CMMR', 'CONTROLEUR_INTERNE', 'MANAGER_RISQUE', 'RESPONSABLE_RISQUES', 'CORRESPONDANT_RISQUE'];
 export const PROJET_CARTOGRAPHIE_ROLES = ['SUPER_ADMIN', 'MANAGER_RISQUE', 'PILOTE', 'CCI', 'CMMR', 'RESPONSABLE_RISQUES', 'CORRESPONDANT_RISQUE'];
+// IGF 2.3 — circuit de validation et validation globale
+export const CIRCUIT_VALIDATION_ROLES = ['SUPER_ADMIN', 'MANAGER_RISQUE', 'CCI', 'RESPONSABLE_RISQUES'];
+export const VALIDATION_GLOBALE_ROLES = ['SUPER_ADMIN', 'MANAGER_RISQUE', 'CCI', 'RESPONSABLE_RISQUES', 'CMMR'];
 export const CONTROLE_INTERNE_ROLES = ['SUPER_ADMIN', 'CONTROLEUR_INTERNE'];
 export const RAPPORT_CI_ROLES = ['SUPER_ADMIN', 'CCI', 'RESPONSABLE_RISQUES', 'CMMR'];
 // "Suivi des recommandations" (menu transverse du document de référence) :
@@ -71,6 +74,27 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/plans-cartographie/pages/plans-cartographie-list/plans-cartographie-list.component').then(c => c.PlansCartographieListComponent)
   },
   {
+    // IGF 2.3 : circuit Manager Risque -> CCI -> DG des processus,
+    // évaluations et plans de mitigation
+    path: 'circuit-validation',
+    pathMatch: 'full',
+    redirectTo: 'circuit-validation/processus'
+  },
+  {
+    // :type = processus | evaluations | plans (sous-menu Registre › Validation)
+    path: 'circuit-validation/:type',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: CIRCUIT_VALIDATION_ROLES },
+    loadComponent: () => import('./modules/circuit-validation/pages/circuit-validation-boite/circuit-validation-boite.component').then(c => c.CircuitValidationBoiteComponent)
+  },
+  {
+    // IGF 2.3 : consolidation CCI -> validation globale DG -> SGM / CMMR
+    path: 'validation-globale',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: VALIDATION_GLOBALE_ROLES },
+    loadComponent: () => import('./modules/circuit-validation/pages/validation-globale/validation-globale.component').then(c => c.ValidationGlobaleComponent)
+  },
+  {
     path: 'cartographie-risques',
     canActivate: [AuthGuard, RoleGuard],
     // Le Contrôleur Interne n'a accès qu'à "Cartographie définitive" : la
@@ -102,6 +126,53 @@ export const routes: Routes = [
     canActivate: [AuthGuard, RoleGuard],
     data: { roles: GESTION_RISQUE_ROLES_PLUS_CI },
     loadChildren: () => import('./modules/indicateurs/indicateurs.module').then(m => m.IndicateursModule)
+  },
+  {
+    // DGI : référentiel des catégories de risques
+    path: 'categories-risques',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ADMIN_ROLES },
+    loadComponent: () => import('./modules/parametrage/pages/categories-risques/categories-risques.component').then(c => c.CategoriesRisquesComponent)
+  },
+  {
+    path: 'categories-risques/nouveau',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ADMIN_ROLES },
+    loadComponent: () => import('./modules/parametrage/pages/categorie-risque-form/categorie-risque-form.component').then(c => c.CategorieRisqueFormComponent)
+  },
+  {
+    path: 'categories-risques/:code/modifier',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ADMIN_ROLES },
+    loadComponent: () => import('./modules/parametrage/pages/categorie-risque-form/categorie-risque-form.component').then(c => c.CategorieRisqueFormComponent)
+  },
+  {
+    // IGF 1.4 : vue transversale des preuves de mise en œuvre
+    path: 'preuves-indicateurs',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: GESTION_RISQUE_ROLES_PLUS_CI },
+    loadComponent: () => import('./modules/preuves-indicateurs/preuves-indicateurs.component').then(c => c.PreuvesIndicateursComponent)
+  },
+  {
+    // DGI : import de données existantes (processus, risques, plans, actions)
+    path: 'import-donnees',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ['SUPER_ADMIN', 'MANAGER_RISQUE', 'CORRESPONDANT_RISQUE', 'RESPONSABLE_ACTION'] },
+    loadComponent: () => import('./modules/import-donnees/import-donnees.component').then(c => c.ImportDonneesComponent)
+  },
+  {
+    // DGI : journal de sécurité (habilitations, connexions, données personnelles)
+    path: 'journal-securite',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ADMIN_ROLES },
+    loadComponent: () => import('./modules/parametrage/pages/journal-securite/journal-securite.component').then(c => c.JournalSecuriteComponent)
+  },
+  {
+    // DGI : délais de session, alertes et relances
+    path: 'parametres-systeme',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ADMIN_ROLES },
+    loadComponent: () => import('./modules/parametrage/pages/parametres-systeme/parametres-systeme.component').then(c => c.ParametresSystemeComponent)
   },
   {
     path: 'unites-mesure',
@@ -192,10 +263,17 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/plans-audit/pages/plan-audit-form/plan-audit-form.component').then(c => c.PlanAuditFormComponent)
   },
   {
-    path: 'plans-audit/:code',
+    path: 'plans-audit/:code/edit',
     canActivate: [AuthGuard, RoleGuard],
     data: { roles: AUDIT_ROLES },
     loadComponent: () => import('./modules/plans-audit/pages/plan-audit-form/plan-audit-form.component').then(c => c.PlanAuditFormComponent)
+  },
+  {
+    // Fiche du plan d'audit (consultation)
+    path: 'plans-audit/:code',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: AUDIT_ROLES },
+    loadComponent: () => import('./modules/plans-audit/pages/plan-audit-detail/plan-audit-detail.component').then(c => c.PlanAuditDetailComponent)
   },
   {
     path: 'controle-interne/controles-second-niveau',

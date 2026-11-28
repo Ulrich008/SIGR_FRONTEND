@@ -17,8 +17,13 @@ export class ErrorInterceptor implements HttpInterceptor {
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401) {
           // Token expiré ou invalide - déconnexion automatique
-          this.authService.logout();
-          this.router.navigate(['/auth/login']);
+          // Les saisies en cours sont conservées et l'utilisateur revient
+          // sur la page où il était après reconnexion (DGI).
+          const surLogin = this.router.url.startsWith('/auth');
+          this.authService.logout(true);
+          if (!surLogin) {
+            this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
+          }
         }
         return throwError(() => error);
       })

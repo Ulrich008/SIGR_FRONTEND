@@ -24,7 +24,7 @@
             <line x1="12" y1="5" x2="12" y2="19"/>
             <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          Nouveau plan
+          Générer un plan
         </button>
       </app-page-header>
 
@@ -189,7 +189,7 @@
                 <path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/>
               </svg>
             </button>
-            <button *ngIf="canWrite" (click)="editPlan(plan.code)" title="Modifier" aria-label="Modifier"
+            <button *ngIf="canWrite" (click)="editPlan(plan.code)" title="Régénérer" aria-label="Régénérer"
               class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>

@@ -1,147 +1,182 @@
-<app-main-layout
-  [menuItems]="menuItems"
-  activeMenu="Plan de Mitigation"
-  searchPlaceholder="Rechercher..."
-  organizationName="Ministère de l'Économie et des Finances"
-  userInitials="AD">
+<app-main-layout [menuItems]="menuItems" activeMenu="Plans de mitigation" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
 
-  <div class="p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
-
-      <!-- En-tête -->
-      <app-page-header subtitle="Gestion des risques" [title]="isEditMode ? 'Modifier le plan' : 'Nouveau plan de mitigation'">
+      <app-page-header subtitle="Mitigation · Plan de mitigation"
+        [title]="isEditMode ? 'Régénérer le plan ' + (code || '') : 'Générer un plan de mitigation'"
+        description="Rien à saisir : choisissez l'unité, les processus, les actions et les indicateurs. Le plan est généré automatiquement.">
         <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
         </svg>
-        <button
-          actions
-          (click)="cancel()"
-          class="inline-flex items-center justify-center rounded-xl border border-white/30 bg-white/10 backdrop-blur-sm px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-white/20"
-        >
+        <button actions type="button" (click)="cancel()"
+          class="inline-flex items-center justify-center rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-white/20">
           Retour
         </button>
       </app-page-header>
 
-      <!-- Erreur globale -->
-      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {{ error }}
-      </div>
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
 
-      <!-- Loader -->
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des données...</span>
-      </div>
+      <div *ngIf="!loading" class="grid gap-6 lg:grid-cols-3">
 
-      <!-- Formulaire -->
-      <div *ngIf="!loading" class="rounded-3xl bg-white p-6 shadow-sm">
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
+        <!-- Sélection -->
+        <div class="space-y-6 lg:col-span-2">
 
-          <div class="space-y-4">
-            <h3 class="text-lg font-semibold text-slate-900">Informations générales</h3>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-              <!-- ✅ Libellé -->
-              <div class="md:col-span-2">
-                <label class="mb-2 block text-sm font-semibold text-slate-700">Libellé <span *ngIf="isRequired('libelle')" class="text-red-500">*</span></label>
-                <input
-                  formControlName="libelle"
-                  type="text"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"
-                  placeholder="Libellé du plan de mitigation..."
-                />
-                <p *ngIf="form.get('libelle')?.invalid && form.get('libelle')?.touched"
-                   class="mt-1 text-xs text-red-600">
-                  {{ getFieldError('libelle') }}
-                </p>
-              </div>
-
-              <!-- Date de création -->
+          <!-- 1. Unité administrative -->
+          <section class="rounded-3xl bg-white p-5 md:p-6 shadow-sm">
+            <header class="mb-4 flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+                [ngClass]="idUnite ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'">
+                <i *ngIf="idUnite" class="fas fa-check text-xs"></i><span *ngIf="!idUnite">1</span>
+              </span>
               <div>
-                <label class="mb-2 block text-sm font-semibold text-slate-700">Date de création <span *ngIf="isRequired('dateCreation')" class="text-red-500">*</span></label>
-                <app-date-picker formControlName="dateCreation"></app-date-picker>
-                <p *ngIf="form.get('dateCreation')?.invalid && form.get('dateCreation')?.touched"
-                   class="mt-1 text-xs text-red-600">
-                  {{ getFieldError('dateCreation') }}
-                </p>
+                <h3 class="text-base font-semibold text-slate-900">Unité administrative</h3>
+                <p class="text-xs text-slate-500">L'unité dont relèvent les processus du plan.</p>
               </div>
+            </header>
+            <app-searchable-select [ngModel]="idUnite" (ngModelChange)="choisirUnite($event)"
+              [options]="uniteOptions" placeholder="Rechercher une unité administrative..."></app-searchable-select>
+          </section>
 
-              <!-- Risques -->
-              <div class="md:col-span-2">
-                <label class="mb-2 block text-sm font-semibold text-slate-700">Risques associés <span *ngIf="isRequired('codesRisques')" class="text-red-500">*</span></label>
-                <div class="flex gap-2">
-                  <app-searchable-select [(ngModel)]="nouveauCodeRisque" [ngModelOptions]="{standalone: true}"
-                    [options]="risqueOptions" placeholder="Rechercher un risque par code ou libellé..." class="flex-1"></app-searchable-select>
-                  <button type="button" (click)="ajouterRisque()" [disabled]="!nouveauCodeRisque"
-                    class="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed">
-                    Ajouter
-                  </button>
-                </div>
-                <p *ngIf="form.get('codesRisques')?.invalid && form.get('codesRisques')?.touched"
-                   class="mt-1 text-xs text-red-600">
-                  {{ getFieldError('codesRisques') }}
-                </p>
-
-                <div *ngIf="risquesSelectionnes.length > 0" class="mt-3 space-y-2">
-                  <div *ngFor="let risque of risquesSelectionnes"
-                    class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <span class="flex-shrink-0 inline-flex items-center rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-0.5 text-xs font-semibold">
-                        {{ risque.code }}
-                      </span>
-                      <span class="text-sm text-slate-700 truncate">{{ risque.libelle }}</span>
-                    </div>
-                    <button (click)="supprimerRisque(risque.code)" type="button"
-                      class="flex-shrink-0 text-slate-400 hover:text-red-600 transition" title="Retirer ce risque">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
-                      </svg>
-                    </button>
-                  </div>
+          <!-- 2. Processus -->
+          <section class="rounded-3xl bg-white p-5 md:p-6 shadow-sm" [class.opacity-50]="etapeCourante < 2">
+            <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+                  [ngClass]="processusChoisis.size ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'">
+                  <i *ngIf="processusChoisis.size" class="fas fa-check text-xs"></i><span *ngIf="!processusChoisis.size">2</span>
+                </span>
+                <div>
+                  <h3 class="text-base font-semibold text-slate-900">Processus <span class="text-slate-400 font-normal">({{ processusChoisis.size }}/{{ processusUnite.length }})</span></h3>
+                  <p class="text-xs text-slate-500">Les actions et indicateurs proposés en découlent.</p>
                 </div>
               </div>
-
+              <button *ngIf="processusUnite.length > 1" type="button" (click)="toutProcessus()"
+                class="text-xs font-semibold text-emerald-700 hover:underline">
+                {{ tousProcessusCoches ? 'Tout désélectionner' : 'Tout sélectionner' }}
+              </button>
+            </header>
+            <p *ngIf="!idUnite" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Choisissez d'abord une unité administrative.</p>
+            <p *ngIf="idUnite && processusUnite.length === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Aucun processus dans cette unité.</p>
+            <div *ngIf="processusUnite.length" class="grid gap-2 sm:grid-cols-2">
+              <label *ngFor="let p of processusUnite; trackBy: parCode" class="flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition"
+                [ngClass]="processusChoisis.has(p.code) ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 hover:bg-slate-50'">
+                <input type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-600" [checked]="processusChoisis.has(p.code)" (change)="basculerProcessus(p.code)">
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium text-slate-800">{{ p.libelle }}</span>
+                  <span class="block text-xs text-slate-500">{{ p.code }}</span>
+                </span>
+              </label>
             </div>
+          </section>
 
-            <!-- Description -->
-            <div>
-              <label class="mb-2 block text-sm font-semibold text-slate-700">Description</label>
-              <textarea
-                formControlName="description"
-                rows="4"
-                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none resize-none"
-                placeholder="Description du plan de mitigation..."
-              ></textarea>
-              <p *ngIf="form.get('description')?.invalid && form.get('description')?.touched"
-                 class="mt-1 text-xs text-red-600">
-                {{ getFieldError('description') }}
-              </p>
+          <!-- 3. Actions -->
+          <section class="rounded-3xl bg-white p-5 md:p-6 shadow-sm" [class.opacity-50]="etapeCourante < 3">
+            <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+                  [ngClass]="actionsChoisies.size ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'">
+                  <i *ngIf="actionsChoisies.size" class="fas fa-check text-xs"></i><span *ngIf="!actionsChoisies.size">3</span>
+                </span>
+                <div>
+                  <h3 class="text-base font-semibold text-slate-900">Actions <span class="text-slate-400 font-normal">({{ actionsChoisies.size }} choisie(s))</span></h3>
+                  <p class="text-xs text-slate-500">Les risques couverts par le plan sont ceux de ces actions.</p>
+                </div>
+              </div>
+              <button *ngIf="actionsProposees.length > 1" type="button" (click)="toutesActions()"
+                class="text-xs font-semibold text-emerald-700 hover:underline">
+                {{ toutesActionsCochees ? 'Tout désélectionner' : 'Tout sélectionner' }}
+              </button>
+            </header>
+            <p *ngIf="processusChoisis.size === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Choisissez au moins un processus.</p>
+            <p *ngIf="processusChoisis.size > 0 && actionsProposees.length === 0" class="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+              Aucune action sur les risques de ces processus. Ajoutez d'abord des actions depuis Mitigation › Actions.
+            </p>
+            <div *ngIf="actionsProposees.length" class="space-y-2">
+              <label *ngFor="let x of actionsProposees" class="flex items-start gap-3 rounded-xl border px-4 py-3 transition"
+                [ngClass]="x.autrePlan ? 'cursor-not-allowed border-slate-100 bg-slate-50 opacity-60'
+                  : actionsChoisies.has(x.action.code) ? 'cursor-pointer border-emerald-400 bg-emerald-50' : 'cursor-pointer border-slate-200 hover:bg-slate-50'">
+                <input type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-600" [disabled]="!!x.autrePlan"
+                  [checked]="actionsChoisies.has(x.action.code)" (change)="basculerAction(x.action.code)">
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-medium text-slate-800">{{ libelleAction(x.action) }}</span>
+                  <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span class="font-semibold text-slate-600">{{ x.action.code }}</span>
+                    <span><i class="fas fa-exclamation-circle mr-1"></i>{{ x.risque?.code }} – {{ x.risque?.libelle }}</span>
+                    <span *ngIf="x.action.nomResponsable"><i class="fas fa-user mr-1"></i>{{ x.action.nomResponsable }}</span>
+                    <span *ngIf="x.action.coutEstimatif"><i class="fas fa-coins mr-1"></i>{{ formatCout(+x.action.coutEstimatif) }}</span>
+                  </span>
+                </span>
+                <span *ngIf="x.autrePlan" class="flex-shrink-0 rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">Déjà dans {{ x.autrePlan }}</span>
+              </label>
             </div>
+          </section>
 
+          <!-- 4. Indicateurs -->
+          <section class="rounded-3xl bg-white p-5 md:p-6 shadow-sm" [class.opacity-50]="etapeCourante < 3">
+            <header class="mb-4 flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+                [ngClass]="indicateursChoisis.size ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'">
+                <i *ngIf="indicateursChoisis.size" class="fas fa-check text-xs"></i><span *ngIf="!indicateursChoisis.size">4</span>
+              </span>
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Indicateurs <span class="text-slate-400 font-normal">(facultatif · {{ indicateursChoisis.size }} choisi(s))</span></h3>
+                <p class="text-xs text-slate-500">Les indicateurs d'une action cochée sont ajoutés automatiquement.</p>
+              </div>
+            </header>
+            <p *ngIf="processusChoisis.size > 0 && indicateursProposes.length === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Aucun indicateur sur ces processus.</p>
+            <div *ngIf="indicateursProposes.length" class="grid gap-2 sm:grid-cols-2">
+              <label *ngFor="let x of indicateursProposes" class="flex items-start gap-3 rounded-xl border px-4 py-3 transition"
+                [ngClass]="x.autrePlan ? 'cursor-not-allowed border-slate-100 bg-slate-50 opacity-60'
+                  : indicateursChoisis.has(x.indicateur.code) ? 'cursor-pointer border-emerald-400 bg-emerald-50' : 'cursor-pointer border-slate-200 hover:bg-slate-50'">
+                <input type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-600" [disabled]="!!x.autrePlan"
+                  [checked]="indicateursChoisis.has(x.indicateur.code)" (change)="basculerIndicateur(x.indicateur.code)">
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium text-slate-800">{{ x.indicateur.libelle }}</span>
+                  <span class="block text-xs text-slate-500">
+                    {{ x.indicateur.code }}<span *ngIf="x.indicateur.valeurCible"> · cible {{ x.indicateur.valeurCible }}</span>
+                    <span *ngIf="x.autrePlan"> · déjà dans {{ x.autrePlan }}</span>
+                  </span>
+                </span>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <!-- Aperçu du plan généré -->
+        <aside class="lg:sticky lg:top-24 self-start space-y-4">
+          <div class="overflow-hidden rounded-3xl bg-white shadow-sm">
+            <div class="bg-gradient-to-br from-slate-900 to-slate-800 px-5 py-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Aperçu · généré automatiquement</p>
+              <p class="mt-1 text-sm font-semibold text-white">{{ apercu.libelle || 'Le libellé apparaîtra ici' }}</p>
+            </div>
+            <dl class="divide-y divide-slate-100 px-5 text-sm">
+              <div class="flex justify-between gap-3 py-3"><dt class="text-slate-500">Unité</dt><dd class="text-right font-medium text-slate-800">{{ apercu.unite || '—' }}</dd></div>
+              <div class="flex justify-between gap-3 py-3"><dt class="text-slate-500">Date de création</dt><dd class="font-medium text-slate-800">{{ plan ? (plan.dateCreation | date:'dd/MM/yyyy') : "Aujourd'hui" }}</dd></div>
+              <div class="flex justify-between gap-3 py-3"><dt class="text-slate-500">Actions</dt><dd class="font-semibold text-slate-900">{{ apercu.nbActions }}</dd></div>
+              <div class="flex justify-between gap-3 py-3"><dt class="text-slate-500">Indicateurs</dt><dd class="font-semibold text-slate-900">{{ apercu.nbIndicateurs }}</dd></div>
+              <div class="flex justify-between gap-3 py-3"><dt class="text-slate-500">Coût estimatif</dt><dd class="font-semibold text-slate-900">{{ apercu.cout ? formatCout(apercu.cout) : '—' }}</dd></div>
+              <div class="py-3">
+                <dt class="mb-2 text-slate-500">Risques couverts ({{ apercu.risques.length }})</dt>
+                <dd *ngIf="apercu.risques.length === 0" class="text-xs italic text-slate-400">Déduits des actions choisies</dd>
+                <dd *ngFor="let r of apercu.risques" class="mb-1 flex items-start gap-2 text-xs">
+                  <span class="flex-shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-700">{{ r.code }}</span>
+                  <span class="text-slate-700">{{ r.libelle }}</span>
+                </dd>
+              </div>
+            </dl>
+            <div class="border-t border-slate-100 p-5">
+              <button type="button" (click)="generer()" [disabled]="!peutGenerer"
+                class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50">
+                <i class="fas" [ngClass]="enCours ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'"></i>
+                {{ isEditMode ? 'Régénérer le plan' : 'Générer le plan' }}
+              </button>
+              <p *ngIf="!peutGenerer && !enCours" class="mt-2 text-center text-xs text-slate-500">Choisissez une unité, au moins un processus et une action.</p>
+              <p *ngIf="isEditMode" class="mt-2 text-center text-xs text-slate-500">Un plan validé qui est régénéré repart en formulation.</p>
+            </div>
           </div>
-
-          <!-- Actions -->
-          <div class="flex justify-end gap-3 pt-4">
-            <button
-              type="button"
-              (click)="cancel()"
-              class="rounded-lg border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              [disabled]="loading"
-              class="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
-            >
-              {{ isEditMode ? 'Modifier' : 'Créer' }}
-            </button>
-          </div>
-
-        </form>
+        </aside>
       </div>
-
     </div>
   </div>
-
 </app-main-layout>

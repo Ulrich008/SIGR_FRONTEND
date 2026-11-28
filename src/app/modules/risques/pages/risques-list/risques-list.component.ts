@@ -7,7 +7,7 @@ import { MainLayoutComponent } from '../../../../layout/main-layout/main-layout.
 import { MenuItem } from '../../../../layout/sidebar/sidebar.component';
 import { MenuService } from '../../../../core/services/menu.service';
 import { RisqueService } from '../../../../core/services/risque.service';
-import { RisqueResponse, StatutRisque, TypeRisque, EtapeValidation } from '../../../../core/models/risque.model';
+import { RisqueResponse, StatutRisque, TypeRisque, EtapeValidation, AvisRisque } from '../../../../core/models/risque.model';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
@@ -34,6 +34,10 @@ export class RisquesListComponent implements OnInit {
 
   StatutRisque = StatutRisque;
   TypeRisque = TypeRisque;
+
+  /** DGI : filtre par catégorie de risques */
+  filtreCategorie = '';
+  categoriesPresentes: { code: string; libelle: string }[] = [];
 
   constructor(
     private risqueService: RisqueService,
@@ -66,6 +70,15 @@ export class RisquesListComponent implements OnInit {
           return dateB - dateA;
         });
 
+        const vues = new Map<string, string>();
+        this.allRisques.forEach(r => {
+          const code = r.codeCategorie || r.typeRisque;
+          if (code && !vues.has(code)) vues.set(code, r.libelleCategorie || this.getTypeLabel(r.typeRisque));
+        });
+        this.categoriesPresentes = [...vues.entries()]
+          .map(([code, libelle]) => ({ code, libelle }))
+          .sort((a, b) => a.libelle.localeCompare(b.libelle));
+
         this.applyFilter();
         this.loading = false;
         this.cdr.detectChanges();
@@ -80,14 +93,17 @@ export class RisquesListComponent implements OnInit {
 
   applyFilter(): void {
     const terme = this.searchTerm.trim().toLowerCase();
-    this.filteredRisques = !terme
+    const parCategorie = !this.filtreCategorie
       ? this.allRisques
-      : this.allRisques.filter(r =>
+      : this.allRisques.filter(r => (r.codeCategorie || r.typeRisque) === this.filtreCategorie);
+    this.filteredRisques = !terme
+      ? parCategorie
+      : parCategorie.filter(r =>
           r.code.toLowerCase().includes(terme) ||
           r.libelle?.toLowerCase().includes(terme) ||
           r.nomProcessus?.toLowerCase().includes(terme) ||
           this.getStatutLabel(r.statut).toLowerCase().includes(terme) ||
-          this.getTypeLabel(r.typeRisque).toLowerCase().includes(terme)
+          (r.libelleCategorie || this.getTypeLabel(r.typeRisque)).toLowerCase().includes(terme)
         );
     this.currentPage = 1;
     this.updatePagination();
@@ -247,51 +263,36 @@ export class RisquesListComponent implements OnInit {
    * circuit de validation — permet au Responsable Risque de suivre l'état
    * d'avancement d'un dossier transmis sans avoir à demander à chacun.
    */
+  /** Étape du circuit IGF 2.3 : Manager Risque → CCI → Responsable Risque / DG → Validé */
   getEtapeLabel(risque: RisqueResponse): string {
-    if (!risque.transmis) {
-      return 'Non transmis';
-    }
-    switch (risque.etapeValidation) {
+    switch (risque.etapeValidation ?? EtapeValidation.FORMALISATION) {
       case EtapeValidation.FORMALISATION:
-        return 'Correspondant Risque';
-      case EtapeValidation.MANAGER_RISQUE:
-        return 'Manager Risque';
-      case EtapeValidation.CCI_VERS_RESPONSABLE:
-      case EtapeValidation.CCI_VERS_CMMR:
-        return 'CCI';
+        if (risque.avis === AvisRisque.DIFFERE) return 'Différé — à corriger';
+        if (risque.avis === AvisRisque.REJETE) return 'Rejeté — à corriger';
+        return 'Non transmis';
+      case EtapeValidation.CCI:
+        return 'Pré-validation CCI';
       case EtapeValidation.RESPONSABLE:
-        return 'Responsable Risque';
-      case EtapeValidation.CMMR:
-        return 'CMMR';
+        return 'Validation DG';
       case EtapeValidation.VALIDEE:
-        return 'Validé (CMMR)';
-      case EtapeValidation.REJETEE:
-        return 'Rejeté (terminé)';
+        return risque.definitif ? 'Définitif (CMMR)' : 'Validé (DG) — attente CMMR';
       default:
         return '—';
     }
   }
 
   getEtapeBadgeClass(risque: RisqueResponse): string {
-    if (!risque.transmis) {
-      return 'bg-slate-100 text-slate-500';
-    }
-    switch (risque.etapeValidation) {
+    switch (risque.etapeValidation ?? EtapeValidation.FORMALISATION) {
       case EtapeValidation.FORMALISATION:
-        return 'bg-slate-100 text-slate-600';
-      case EtapeValidation.MANAGER_RISQUE:
-        return 'bg-indigo-100 text-indigo-700';
-      case EtapeValidation.CCI_VERS_RESPONSABLE:
-      case EtapeValidation.CCI_VERS_CMMR:
+        if (risque.avis === AvisRisque.DIFFERE) return 'bg-yellow-100 text-yellow-800';
+        if (risque.avis === AvisRisque.REJETE) return 'bg-red-100 text-red-700';
+        return 'bg-slate-100 text-slate-500';
+      case EtapeValidation.CCI:
         return 'bg-purple-100 text-purple-700';
       case EtapeValidation.RESPONSABLE:
         return 'bg-sky-100 text-sky-700';
-      case EtapeValidation.CMMR:
-        return 'bg-amber-100 text-amber-700';
       case EtapeValidation.VALIDEE:
-        return 'bg-green-100 text-green-700';
-      case EtapeValidation.REJETEE:
-        return 'bg-red-100 text-red-700';
+        return risque.definitif ? 'bg-emerald-600 text-white' : 'bg-green-100 text-green-700';
       default:
         return 'bg-slate-100 text-slate-500';
     }
@@ -384,10 +385,9 @@ export class RisquesListComponent implements OnInit {
   }
 
   /**
-   * Un risque transmis (hors Formalisation) est verrouillé pour le
-   * Responsable des risques tant qu'il n'est pas revenu à Formalisation
-   * (différé jusqu'au bout par le Pilote). Le SUPER_ADMIN n'est jamais
-   * bloqué par ce verrou.
+   * Un risque transmis (pré-validation CCI, validation DG ou validé) est
+   * verrouillé ; il redevient modifiable s'il revient en formulation
+   * (différé ou rejeté). Le SUPER_ADMIN n'est jamais bloqué par ce verrou.
    */
   estVerrouille(risque: RisqueResponse): boolean {
     if (this.authService.hasAnyRole(['SUPER_ADMIN'])) return false;

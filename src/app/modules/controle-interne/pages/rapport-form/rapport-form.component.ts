@@ -273,10 +273,10 @@ export class RapportFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: 'Créer ce rapport de contrôle interne ?',
+      title: 'Ajouter ce rapport de contrôle interne ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: 'Oui, créer',
+      confirmButtonText: 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {

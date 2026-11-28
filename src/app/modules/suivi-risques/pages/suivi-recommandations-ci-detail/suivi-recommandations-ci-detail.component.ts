@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,10 +19,13 @@ import { StatutSuiviRecommandation } from '../../../../core/models/suivi-recomma
 @Component({
   standalone: true,
   selector: 'app-suivi-recommandations-ci-detail',
-  imports: [CommonModule, FormsModule, MainLayoutComponent],
+  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './suivi-recommandations-ci-detail.component.html'
 })
 export class SuiviRecommandationsCiDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
 
   menuItems: MenuItem[];
 

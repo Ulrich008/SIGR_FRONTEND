@@ -1,3 +1,5 @@
+import { AvatarAgentComponent } from '../../../../shared/avatar-agent/avatar-agent.component';
+import { ImageReferentielService } from '../../../../core/services/image-referentiel.service';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,16 +16,19 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
 import { escapeHtml } from '../../../../core/utils/html-escape.util';
+import { LIBELLES_EVENEMENT_SECURITE } from '../../../../core/models/journal-securite.model';
 
 @Component({
   standalone: true,
   selector: 'app-agent-list',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent, AvatarAgentComponent],
   templateUrl: './agent-list.component.html'
 })
 export class AgentListComponent implements OnInit {
   agents: AgentResponse[] = [];
   allAgents: AgentResponse[] = [];
+  /** Agents ayant une photo (chargé une fois, pour ne demander que les photos existantes) */
+  matriculesAvecPhoto = new Set<string>();
   filteredAgents: AgentResponse[] = [];
   loading = false;
   error: string | null = null;
@@ -44,7 +49,8 @@ export class AgentListComponent implements OnInit {
     private router: Router,
     private authService: AuthService,
     private menuService: MenuService,
-    private cdr: ChangeDetectorRef // ← ajout
+    private cdr: ChangeDetectorRef, // ← ajout
+    private images: ImageReferentielService
   ) {
     this.menuItems = this.menuService.items;
   }
@@ -69,6 +75,10 @@ export class AgentListComponent implements OnInit {
       return;
     }
     this.loadAgents();
+    this.images.listerCles('agents').subscribe({
+      next: m => { this.matriculesAvecPhoto = new Set(m); this.cdr.detectChanges(); },
+      error: () => { /* sans photos : les initiales s'affichent */ }
+    });
   }
 
   loadAgents(): void {
@@ -143,25 +153,35 @@ export class AgentListComponent implements OnInit {
     this.router.navigate(['/agents', matricule, 'edit']);
   }
 
+  /**
+   * DGI : suspension (motif facultatif, tracé au journal) ou réactivation.
+   * Un compte révoqué ne peut plus être réactivé.
+   */
   toggleStatus(matricule: string, currentStatus: boolean): void {
-    const action = currentStatus ? 'désactiver' : 'activer';
+    const suspendre = currentStatus;
     Swal.fire({
-      title: `${action.charAt(0).toUpperCase() + action.slice(1)} cet agent ?`,
-      text: `Cette action va ${action} le compte de l'agent.`,
+      title: suspendre ? 'Suspendre ce compte ?' : 'Réactiver ce compte ?',
+      text: suspendre
+        ? "L'agent ne pourra plus se connecter et ses sessions en cours seront coupées. La suspension est réversible."
+        : "L'agent pourra de nouveau se connecter.",
+      input: suspendre ? 'textarea' : undefined,
+      inputPlaceholder: 'Motif de la suspension (facultatif)',
+      inputAttributes: { maxlength: '500' },
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: 'Oui',
+      confirmButtonText: suspendre ? 'Suspendre' : 'Réactiver',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {
       if (!result.isConfirmed) return;
+      const motif = typeof result.value === 'string' ? result.value.trim() : undefined;
       this.loading = true;
-      this.agentService.changeStatus(matricule, !currentStatus).subscribe({
+      this.agentService.changeStatus(matricule, !currentStatus, motif || undefined).subscribe({
         next: () => {
           this.loadAgents();
           Swal.fire({
             title: 'Succès',
-            text: `L'agent a été ${action} avec succès.`,
+            text: suspendre ? 'Le compte a été suspendu.' : 'Le compte a été réactivé.',
             icon: 'success',
             timer: 1500,
             showConfirmButton: false
@@ -169,10 +189,75 @@ export class AgentListComponent implements OnInit {
         },
         error: (err) => {
           this.loading = false;
-          this.error = err?.message || `Impossible de ${action} l'agent`;
-          this.cdr.detectChanges(); // ← ajout
+          this.error = err?.message || 'Impossible de modifier le statut du compte';
+          this.cdr.detectChanges();
         }
       });
+    });
+  }
+
+  /** DGI : révocation définitive d'un compte, motif obligatoire */
+  revoquer(agent: AgentResponse): void {
+    Swal.fire({
+      title: 'Révoquer ce compte ?',
+      html: `<p style="font-size:14px;color:#475569;margin:0 0 8px;">Le compte de <b>${escapeHtml(agent.nom + ' ' + agent.prenoms)}</b> sera <b>définitivement</b> désactivé : il ne pourra plus être réactivé.</p>`,
+      input: 'textarea',
+      inputPlaceholder: 'Motif de la révocation (obligatoire)',
+      inputAttributes: { maxlength: '500' },
+      inputValidator: (v: string) => (!v || !v.trim()) ? 'Le motif est obligatoire' : null,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Révoquer',
+      cancelButtonText: 'Annuler',
+      reverseButtons: true,
+      customClass: sigrSwalButtons('danger')
+    }).then(result => {
+      if (!result.isConfirmed) return;
+      this.loading = true;
+      this.agentService.revoquer(agent.matricule, String(result.value).trim()).subscribe({
+        next: () => {
+          this.loadAgents();
+          Swal.fire({ title: 'Compte révoqué', icon: 'success', timer: 1500, showConfirmButton: false });
+        },
+        error: (err) => {
+          this.loading = false;
+          this.error = err?.message || 'Impossible de révoquer le compte';
+          this.cdr.detectChanges();
+        }
+      });
+    });
+  }
+
+  /** DGI : historique des habilitations du compte (auteur, date, nature) */
+  voirHistorique(agent: AgentResponse): void {
+    this.agentService.historiqueHabilitations(agent.matricule).subscribe({
+      next: (page) => {
+        const lignes = page.content.map(e => `
+          <tr style="border-top:1px solid #e2e8f0;">
+            <td style="padding:6px 8px;white-space:nowrap;">${escapeHtml(new Date(e.date).toLocaleString('fr-FR'))}</td>
+            <td style="padding:6px 8px;">${escapeHtml(LIBELLES_EVENEMENT_SECURITE[e.type] || e.type)}</td>
+            <td style="padding:6px 8px;">${escapeHtml(e.details || '')}</td>
+            <td style="padding:6px 8px;white-space:nowrap;">${escapeHtml(e.matriculeAuteur || '—')}</td>
+          </tr>`).join('');
+        Swal.fire({
+          title: `Habilitations de ${escapeHtml(agent.nom)} ${escapeHtml(agent.prenoms)}`,
+          width: 900,
+          html: page.content.length === 0
+            ? '<p style="font-size:14px;color:#64748b;">Aucun changement enregistré depuis la mise en place du journal.</p>'
+            : `<div style="max-height:420px;overflow:auto;text-align:left;font-size:13px;">
+                <table style="width:100%;border-collapse:collapse;">
+                  <thead><tr style="color:#64748b;text-transform:uppercase;font-size:11px;">
+                    <th style="padding:6px 8px;text-align:left;">Date</th>
+                    <th style="padding:6px 8px;text-align:left;">Nature</th>
+                    <th style="padding:6px 8px;text-align:left;">Détail</th>
+                    <th style="padding:6px 8px;text-align:left;">Auteur</th>
+                  </tr></thead>
+                  <tbody>${lignes}</tbody>
+                </table></div>`,
+          confirmButtonText: 'Fermer'
+        });
+      },
+      error: (err) => Swal.fire({ title: 'Erreur', text: err?.message || 'Historique indisponible', icon: 'error' })
     });
   }
 

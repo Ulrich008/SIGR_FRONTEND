@@ -238,11 +238,11 @@ export class UniteAdministrativeFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer cette unité administrative ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter cette unité administrative ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de cette unité administrative ?' : 'Voulez-vous créer cette unité administrative ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {

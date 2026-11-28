@@ -8,8 +8,11 @@ export const risqueSchema = z.object({
     .min(1, "La date d'identification est obligatoire"),
   codeProcessus: z.string()
     .min(1, "Le processus est obligatoire"),
-  finalite: z.string()
-    .min(1, "La finalité du processus menacée par ce risque est obligatoire"),
-  typeRisque: z.string()
-    .min(1, "Le type de risque est obligatoire")
+  finalites: z.array(z.string())
+    .min(1, "Sélectionnez au moins une finalité du processus menacée par ce risque"),
+  description: z.string()
+    .max(5000, "La description ne doit pas dépasser 5000 caractères")
+    .optional(),
+  codeCategorie: z.string()
+    .min(1, "La catégorie de risque est obligatoire")
 });

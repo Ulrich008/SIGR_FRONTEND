@@ -1,3 +1,5 @@
+import { RouterLink } from '@angular/router';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,10 +26,13 @@ import { StatutSuiviRecommandation } from '../../../../core/models/suivi-recomma
 @Component({
   standalone: true,
   selector: 'app-suivi-risques-detail',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './suivi-risques-detail.component.html'
 })
 export class SuiviRisquesDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
 
   menuItems: MenuItem[];
 

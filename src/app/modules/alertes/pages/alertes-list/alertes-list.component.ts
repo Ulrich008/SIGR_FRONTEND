@@ -141,7 +141,21 @@ export class AlertesListComponent implements OnInit {
       case 'INDICATEUR_SEUIL_DEPASSE':      return 'Seuil dépassé';
       case 'INDICATEUR_ECHEANCE_PROCHE':    return 'Échéance proche';
       case 'RISQUE_EN_ATTENTE_VALIDATION':  return 'En attente de validation';
-      case 'RISQUE_EN_ATTENTE_TRANSMISSION': return 'En attente de transmission';
+      case 'RISQUE_EN_ATTENTE_TRANSMISSION': return 'À corriger et retransmettre';
+      case 'RISQUE_DECISION_VALIDATION':    return 'Décision de validation';
+      case 'ACTION_ECHEANCE_PROCHE':        return 'Échéance d\'action proche';
+      case 'ACTION_EN_RETARD':              return 'Action en retard';
+      case 'ACTION_ESCALADE':               return 'Escalade : retard persistant';
+      case 'RECOMMANDATION_CI_ECHUE':       return 'Recommandations CI échues';
+      case 'ACTION_FINANCIERE_HORS_PTA':    return 'Action financière hors PTA';
+      case 'PROCESSUS_EN_ATTENTE_VALIDATION':       return 'Processus en attente de validation';
+      case 'PROCESSUS_DECISION_VALIDATION':         return 'Décision sur un processus';
+      case 'EVALUATION_EN_ATTENTE_VALIDATION':      return 'Évaluation en attente de validation';
+      case 'EVALUATION_DECISION_VALIDATION':        return 'Décision sur une évaluation';
+      case 'PLAN_MITIGATION_EN_ATTENTE_VALIDATION': return 'Plan de mitigation en attente de validation';
+      case 'PLAN_MITIGATION_DECISION_VALIDATION':   return 'Décision sur un plan de mitigation';
+      case 'BLOC_EN_ATTENTE_VALIDATION':            return 'Cartographie consolidée à valider';
+      case 'BLOC_DECISION_VALIDATION':              return 'Décision sur la cartographie consolidée';
       default:                               return type;
     }
   }

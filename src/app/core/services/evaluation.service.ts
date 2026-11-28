@@ -1,3 +1,4 @@
+import { AvisRisqueRequest } from '../models/risque.model';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -55,6 +56,22 @@ export class EvaluationService {
 
   delete(code: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${code}`, this.headers).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  // ================= CIRCUIT DE VALIDATION (IGF 2.3) =================
+
+  /** Manager Risque : transmettre au CCI pour pré-validation */
+  transmettre(code: string): Observable<EvaluationResponse> {
+    return this.http.patch<EvaluationResponse>(`${this.apiUrl}/${code}/transmettre`, {}, this.headers).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  /** CCI (pré-validation) ou DG (validation) : Valider / Différer / Rejeter */
+  validerAvis(code: string, request: AvisRisqueRequest): Observable<EvaluationResponse> {
+    return this.http.patch<EvaluationResponse>(`${this.apiUrl}/${code}/avis`, request, this.headers).pipe(
       catchError(error => this.handleError(error))
     );
   }

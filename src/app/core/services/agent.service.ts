@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
+import { JournalSecuriteEntree, PageResultat } from '../models/journal-securite.model';
 import { environment } from '../../../environments/environment';
 import { AgentRequest, AgentResponse } from '../models/agent.model';
 import { ImportResult } from '../models/import-result.model';
@@ -69,8 +70,24 @@ export class AgentService {
     );
   }
 
-  changeStatus(matricule: string, enabled: boolean): Observable<AgentResponse> {
-    return this.http.patch<AgentResponse>(`${this.apiUrl}/${matricule}/status?enabled=${enabled}`, {}, this.headers).pipe(
+  changeStatus(matricule: string, enabled: boolean, motif?: string): Observable<AgentResponse> {
+    const params = new URLSearchParams({ enabled: String(enabled) });
+    if (motif) params.set('motif', motif);
+    return this.http.patch<AgentResponse>(`${this.apiUrl}/${matricule}/status?${params.toString()}`, {}, this.headers).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  /** DGI : révocation définitive (motif obligatoire) */
+  revoquer(matricule: string, motif: string): Observable<AgentResponse> {
+    return this.http.patch<AgentResponse>(`${this.apiUrl}/${matricule}/revoquer`, { motif }, this.headers).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  /** DGI : historique des habilitations (auteur, date, nature) */
+  historiqueHabilitations(matricule: string): Observable<PageResultat<JournalSecuriteEntree>> {
+    return this.http.get<PageResultat<JournalSecuriteEntree>>(`${this.apiUrl}/${matricule}/historique-habilitations?taille=100`, this.headers).pipe(
       catchError(error => this.handleError(error))
     );
   }
