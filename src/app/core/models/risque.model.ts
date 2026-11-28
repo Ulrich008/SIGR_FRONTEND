@@ -41,15 +41,23 @@ export enum AvisRisque {
 // Responsable et CMMR rendent un avis (Valider/Différer/Rejeter). Un
 // différé revient toujours à Manager Risque, qui relaie ensuite au
 // Correspondant pour correction.
+/**
+ * Circuit de validation d'un risque (observation IGF 2.3) :
+ * Manager Risque (FORMALISATION) → CCI (pré-validation) → Responsable
+ * Risque / DG (RESPONSABLE) → VALIDEE. Différer ou rejeter ramène en
+ * FORMALISATION chez le Manager Risque.
+ */
 export enum EtapeValidation {
   FORMALISATION = 'FORMALISATION',
-  MANAGER_RISQUE = 'MANAGER_RISQUE',
-  CCI_VERS_RESPONSABLE = 'CCI_VERS_RESPONSABLE',
+  CCI = 'CCI',
   RESPONSABLE = 'RESPONSABLE',
-  CCI_VERS_CMMR = 'CCI_VERS_CMMR',
-  CMMR = 'CMMR',
   VALIDEE = 'VALIDEE',
-  REJETEE = 'REJETEE'
+  // Ancien circuit : n'apparaissent plus que dans l'historique
+  /** @deprecated */ MANAGER_RISQUE = 'MANAGER_RISQUE',
+  /** @deprecated */ CCI_VERS_RESPONSABLE = 'CCI_VERS_RESPONSABLE',
+  /** @deprecated */ CCI_VERS_CMMR = 'CCI_VERS_CMMR',
+  /** @deprecated */ CMMR = 'CMMR',
+  /** @deprecated */ REJETEE = 'REJETEE'
 }
 
 export interface AvisRisqueRequest {
@@ -57,19 +65,35 @@ export interface AvisRisqueRequest {
   motif?: string;
 }
 
+/** Mode de calcul des scores de maîtrise (observation IGF 1.2) */
+export type ModeCalculMaitrise = 'LINEAIRE' | 'PONDERE';
+
 export interface RisqueRequest {
   code?: string;
   libelle: string;
-  /** Finalité du processus (parmi Processus.finalites) menacée par ce risque. */
-  finalite: string;
+  /** @deprecated une seule finalité : utiliser finalites */
+  finalite?: string;
+  /** DGI : finalités du processus menacées par ce risque (au moins une) */
+  finalites: string[];
+  /** DGI : nature du risque */
+  description?: string;
+  /** DGI : facteurs déclencheurs */
+  facteursDeclencheurs?: string[];
+  /** DGI : catégorie de risques paramétrable */
+  codeCategorie: string;
   causeProbable?: string[];
   consequenceProbable?: string[];
   bonnesPratiques?: string[];
+  /** IGF 1.2 : LINEAIRE (défaut) ou PONDERE */
+  modeCalculMaitrise?: ModeCalculMaitrise;
+  /** Poids (%) par bonne pratique préfixée, requis en mode PONDERE */
+  poidsBonnesPratiques?: Record<string, number>;
   strategieRisque?: StrategieRisque;
   dateIdentification: string; // ISO date string
   codeProcessus: string;
   codeCartographie?: string;
-  typeRisque: TypeRisque;
+  /** @deprecated remplacé par codeCategorie */
+  typeRisque?: TypeRisque;
   avis?: AvisRisque;
   motif?: string;
   transmis?: boolean;
@@ -80,9 +104,21 @@ export interface RisqueResponse {
   code: string;
   libelle: string;
   finalite?: string;
+  /** DGI */
+  finalites?: string[];
+  description?: string;
+  facteursDeclencheurs?: string[];
+  codeCategorie?: string;
+  libelleCategorie?: string;
+  /** Cartographie définitive : validé par le SGM (CMMR) dans le bloc global */
+  definitif?: boolean;
+  dateValidationDefinitive?: string;
+  codeValidationGlobale?: string;
   causeProbable?: string[];
   consequenceProbable?: string[];
   bonnesPratiques?: string[];
+  modeCalculMaitrise?: ModeCalculMaitrise;
+  poidsBonnesPratiques?: Record<string, number>;
   statut: StatutRisque;
   strategieRisque?: StrategieRisque;
   dateIdentification: string; // ISO date string

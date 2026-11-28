@@ -108,13 +108,19 @@
       </div>
 
       <!-- Filtre dynamique -->
-      <div *ngIf="!loading" class="rounded-2xl bg-white p-4 shadow-sm">
+      <div *ngIf="!loading" class="rounded-2xl bg-white p-4 shadow-sm flex flex-col md:flex-row gap-3">
           <input
             [(ngModel)]="searchTerm"
             (ngModelChange)="applyFilter()"
             type="text"
             placeholder="Rechercher par code, risque, évaluateur..."
-            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none" />
+            class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none" />
+          <!-- DGI : filtre par catégorie de risques -->
+          <select [(ngModel)]="filtreCategorie" (ngModelChange)="applyFilter()"
+            class="md:w-64 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Toutes les catégories</option>
+            <option *ngFor="let c of categoriesPresentes" [value]="c.code">{{ c.libelle }}</option>
+          </select>
         </div>
 
       <!-- Loader -->

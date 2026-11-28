@@ -8,7 +8,9 @@ import {
   PROJET_CARTOGRAPHIE_ROLES,
   CONTROLE_INTERNE_ROLES,
   RAPPORT_CI_ROLES,
-  SUIVI_RECOMMANDATIONS_CI_ROLES
+  SUIVI_RECOMMANDATIONS_CI_ROLES,
+  CIRCUIT_VALIDATION_ROLES,
+  VALIDATION_GLOBALE_ROLES
 } from '../../app.routes';
 
 @Injectable({ providedIn: 'root' })
@@ -56,83 +58,101 @@ export class MenuService {
             { icon: 'fas fa-user-tag', label: 'Affectations', path: '/agents/affectations', roles: ['ADMIN', 'SUPER_ADMIN'] }
           ]
         },
-        { icon: 'fas fa-ruler', label: 'Unités de mesure', path: '/unites-mesure', roles: ['ADMIN', 'SUPER_ADMIN'] }
+        { icon: 'fas fa-ruler', label: 'Unités de mesure', path: '/unites-mesure', roles: ['ADMIN', 'SUPER_ADMIN'] },
+        { icon: 'fas fa-tags', label: 'Catégories de risques', path: '/categories-risques', roles: ['ADMIN', 'SUPER_ADMIN'] },
+        { icon: 'fas fa-sliders', label: 'Paramètres système', path: '/parametres-systeme', roles: ['ADMIN', 'SUPER_ADMIN'] },
+        { icon: 'fas fa-shield-halved', label: 'Journal de sécurité', path: '/journal-securite', roles: ['ADMIN', 'SUPER_ADMIN'] }
       ]
     },
     {
-      icon: 'fas fa-exclamation-triangle',
-      label: 'Formulation du risque Inhérent',
-      roles: GESTION_RISQUE_ROLES,
-      children: [
-        { icon: 'fas fa-chart-line', label: 'Processus/Mission', path: '/processus', roles: GESTION_RISQUE_ROLES },
-        { icon: 'fas fa-exclamation-circle', label: 'Risques', path: '/risques', roles: GESTION_RISQUE_ROLES }
-      ]
-    },
-    {
-      icon: 'fas fa-clipboard-list',
-      label: 'Évaluations',
-      roles: GESTION_RISQUE_ROLES_PLUS_CI,
-      children: [
-        { icon: 'fas fa-clipboard-check', label: 'Évaluer Risque', path: '/evaluations', roles: GESTION_RISQUE_ROLES_PLUS_CI },
-        { icon: 'fas fa-table', label: 'Cartographie des risques', path: '/matrices', roles: GESTION_RISQUE_ROLES_PLUS_CI }
-      ]
-    },
-    {
+      // Groupe 1 — Gestion des risques. Pas de rôles sur les groupes : un
+      // groupe s'affiche dès qu'au moins un de ses enfants est autorisé.
       icon: 'fas fa-shield-alt',
-      label: 'Mitigation',
-      roles: GESTION_RISQUE_ROLES_PLUS_CI,
+      label: 'Gestion des risques',
       children: [
         {
-          icon: 'fas fa-clipboard-list',
-          label: 'Plans de mitigation',
-          path: '/plans-mitigation',
-          roles: GESTION_RISQUE_ROLES_PLUS_CI
+          icon: 'fas fa-exclamation-triangle',
+          label: 'Formulation du risque inhérent',
+          children: [
+            { icon: 'fas fa-chart-line', label: 'Processus/Mission', path: '/processus', roles: GESTION_RISQUE_ROLES },
+            { icon: 'fas fa-exclamation-circle', label: 'Risques', path: '/risques', roles: GESTION_RISQUE_ROLES },
+            { icon: 'fas fa-file-import', label: 'Import de données', path: '/import-donnees', roles: ['SUPER_ADMIN', 'MANAGER_RISQUE', 'CORRESPONDANT_RISQUE', 'RESPONSABLE_ACTION'] }
+          ]
         },
-        { icon: 'fas fa-tasks', label: 'Actions', path: '/actions', roles: GESTION_RISQUE_ROLES_PLUS_CI },
-        { icon: 'fas fa-chart-simple', label: 'Indicateurs', path: '/indicateurs', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+        {
+          icon: 'fas fa-clipboard-list',
+          label: 'Évaluations',
+          children: [
+            { icon: 'fas fa-clipboard-check', label: 'Évaluer Risque', path: '/evaluations', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-table', label: 'Cartographie des risques', path: '/matrices', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+          ]
+        },
+        {
+          icon: 'fas fa-shield-halved',
+          label: 'Mitigation',
+          children: [
+            { icon: 'fas fa-tasks', label: 'Actions', path: '/actions', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-chart-simple', label: 'Indicateurs', path: '/indicateurs', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-file-circle-check', label: 'Preuves des indicateurs', path: '/preuves-indicateurs', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-clipboard-list', label: 'Plans de mitigation', path: '/plans-mitigation', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+          ]
+        },
+        {
+          icon: 'fas fa-clipboard-check',
+          label: 'Audit',
+          children: [
+            { icon: 'fas fa-file-alt', label: 'Plan d\'audit', path: '/plans-audit', roles: AUDIT_ROLES }
+          ]
+        },
+        {
+          icon: 'fas fa-map',
+          label: 'Registre des risques',
+          children: [
+            {
+              icon: 'fas fa-list-check',
+              label: 'Validation',
+              children: [
+                { icon: 'fas fa-diagram-project', label: 'Validation des processus', path: '/circuit-validation/processus', roles: CIRCUIT_VALIDATION_ROLES },
+                // Les risques suivent leur propre écran (ex « Projet de registres »)
+                { icon: 'fas fa-exclamation-circle', label: 'Validation des risques', path: '/plans-cartographie', roles: PROJET_CARTOGRAPHIE_ROLES },
+                { icon: 'fas fa-clipboard-check', label: 'Validation des évaluations', path: '/circuit-validation/evaluations', roles: CIRCUIT_VALIDATION_ROLES },
+                { icon: 'fas fa-clipboard-list', label: 'Validation des plans', path: '/circuit-validation/plans', roles: CIRCUIT_VALIDATION_ROLES }
+              ]
+            },
+            { icon: 'fas fa-stamp', label: 'Validation globale du registre', path: '/validation-globale', roles: VALIDATION_GLOBALE_ROLES },
+            { icon: 'fas fa-clock-rotate-left', label: 'Registres différés et rejetés', path: '/cartographie-risques/differees-rejetees', roles: GESTION_RISQUE_ROLES },
+            { icon: 'fas fa-check-circle', label: 'Registres validés', path: '/cartographie-risques/validees', roles: GESTION_RISQUE_ROLES },
+            // Seul sous-écran de Registres accessible au Contrôleur Interne
+            // (voir cartographie-risques-routing.module.ts).
+            { icon: 'fas fa-chart-area', label: 'Registres définitifs des risques', path: '/cartographie-risques', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+          ]
+        }
       ]
     },
     {
-      icon: 'fas fa-clipboard-check',
-      label: 'Audit',
-      roles: AUDIT_ROLES,
-      children: [
-        { icon: 'fas fa-file-alt', label: 'Plan d\'audit', path: '/plans-audit', roles: AUDIT_ROLES }
-      ]
-    },
-    {
+      // Groupe 2 — Gestion du contrôle interne
       icon: 'fas fa-user-shield',
-      label: 'Contrôle Interne',
-      roles: CONTROLE_INTERNE_ROLES,
+      label: 'Gestion du contrôle interne',
       children: [
-        { icon: 'fas fa-magnifying-glass', label: 'Contrôle de second niveau', path: '/controle-interne/controles-second-niveau', roles: CONTROLE_INTERNE_ROLES },
-        { icon: 'fas fa-file-lines', label: 'Elaborer Rapport', path: '/controle-interne/rapports', roles: CONTROLE_INTERNE_ROLES },
-        { icon: 'fas fa-paper-plane', label: 'Transmission', path: '/controle-interne/transmission', roles: CONTROLE_INTERNE_ROLES }
-      ]
-    },
-    { icon: 'fas fa-file-shield', label: 'Rapport CI', path: '/rapport-ci', roles: RAPPORT_CI_ROLES },
-    {
-      icon: 'fas fa-map',
-      label: 'Registre des risques',
-      roles: GESTION_RISQUE_ROLES_PLUS_CI,
-      children: [
-        { icon: 'fas fa-clipboard-list', label: 'Projet de registres de risques', path: '/plans-cartographie', roles: PROJET_CARTOGRAPHIE_ROLES },
-        { icon: 'fas fa-clock-rotate-left', label: 'Registres différés et rejetés', path: '/cartographie-risques/differees-rejetees', roles: GESTION_RISQUE_ROLES },
-        { icon: 'fas fa-check-circle', label: 'Registres validés', path: '/cartographie-risques/validees', roles: GESTION_RISQUE_ROLES },
-        // Seul sous-écran de Registres accessible au Contrôleur Interne
-        // (voir cartographie-risques-routing.module.ts pour la restriction
-        // équivalente au niveau des routes).
-        { icon: 'fas fa-chart-area', label: 'Registres définitifs des risques', path: '/cartographie-risques', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+        {
+          icon: 'fas fa-magnifying-glass',
+          label: 'Contrôle interne',
+          children: [
+            { icon: 'fas fa-magnifying-glass', label: 'Contrôle de second niveau', path: '/controle-interne/controles-second-niveau', roles: CONTROLE_INTERNE_ROLES },
+            { icon: 'fas fa-file-lines', label: 'Elaborer Rapport', path: '/controle-interne/rapports', roles: CONTROLE_INTERNE_ROLES },
+            { icon: 'fas fa-paper-plane', label: 'Transmission', path: '/controle-interne/transmission', roles: CONTROLE_INTERNE_ROLES }
+          ]
+        },
+        { icon: 'fas fa-file-shield', label: 'Rapport CI', path: '/rapport-ci', roles: RAPPORT_CI_ROLES }
       ]
     },
     {
+      // Groupe 3 — Suivi des recommandations
       icon: 'fas fa-chart-line',
-      label: 'Suivi',
-      roles: [...new Set([...GESTION_RISQUE_ROLES_PLUS_CI, ...SUIVI_RECOMMANDATIONS_CI_ROLES])],
+      label: 'Suivi des recommandations',
       children: [
         { icon: 'fas fa-tasks', label: 'Suivi des actions de mitigations', path: '/suivi-risques', roles: GESTION_RISQUE_ROLES_PLUS_CI },
-        // Menu "Suivi des recommandations" du document de référence : accès
-        // restreint au Contrôleur Interne (statut) et à la CCI (décision).
+        // Accès restreint au Contrôleur Interne (statut) et à la CCI (décision).
         { icon: 'fas fa-user-shield', label: 'Suivi des Recommandations des CI', path: '/suivi-risques/recommandations-ci', roles: SUIVI_RECOMMANDATIONS_CI_ROLES },
         { icon: 'fas fa-file-alt', label: 'Suivi des recommandations d\'audit', path: '/suivi-risques/recommandations-audit', roles: GESTION_RISQUE_ROLES_PLUS_CI }
       ]

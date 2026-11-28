@@ -7,16 +7,21 @@ import { MenuService } from '../../../../core/services/menu.service';
 import { RisqueService } from '../../../../core/services/risque.service';
 import { RisqueResponse, EtapeValidation, AvisRisque } from '../../../../core/models/risque.model';
 import { AuthService } from '../../../../core/services/auth.service';
+import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 
 @Component({
   standalone: true,
   selector: 'app-cartographie-validees',
-  imports: [CommonModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [CommonModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './cartographie-validees.component.html'
 })
 export class CartographieValideesComponent implements OnInit {
   risques: RisqueResponse[] = [];
+  /** Risques de la page affichée */
+  risquesPage: RisqueResponse[] = [];
+  currentPage = 1;
+  itemsPerPage = 10;
   loading = false;
   error: string | null = null;
   menuItems: MenuItem[];
@@ -44,14 +49,14 @@ export class CartographieValideesComponent implements OnInit {
     this.error = null;
     this.risqueService.getAll().subscribe({
       next: (data) => {
-        // Validée = avis "Validé" obtenu à une étape intermédiaire du
-        // circuit (Pilote ou CCI). Une fois la validation finale du CMMR
-        // obtenue (etapeValidation = VALIDEE), le dossier est clos et
-        // relève exclusivement de la Cartographie définitive — il ne
-        // doit plus apparaître ici pour éviter le doublon entre les deux pages.
+        // Validés dans le circuit (CCI, puis DG) mais pas encore par le SGM
+        // (CMMR) dans le bloc global. Une fois validés par le CMMR
+        // (definitif), ils relèvent exclusivement de la Cartographie
+        // définitive — exclus ici pour éviter le doublon.
         this.risques = data.filter(
-          r => r.avis === AvisRisque.VALIDE && r.etapeValidation !== EtapeValidation.VALIDEE
+          r => r.avis === AvisRisque.VALIDE && !r.definitif
         );
+        this.paginer();
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -61,5 +66,23 @@ export class CartographieValideesComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  goToPage(page: number): void {
+    this.currentPage = page;
+    this.paginer();
+  }
+
+  onItemsPerPageChange(size: number): void {
+    this.itemsPerPage = size;
+    this.currentPage = 1;
+    this.paginer();
+  }
+
+  private paginer(): void {
+    const pages = Math.max(1, Math.ceil(this.risques.length / this.itemsPerPage));
+    if (this.currentPage > pages) this.currentPage = pages;
+    const debut = (this.currentPage - 1) * this.itemsPerPage;
+    this.risquesPage = this.risques.slice(debut, debut + this.itemsPerPage);
   }
 }

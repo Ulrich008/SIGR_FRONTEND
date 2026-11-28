@@ -439,11 +439,11 @@ export class IndicateursFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer cet indicateur ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter cet indicateur ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de cet indicateur ?' : 'Voulez-vous créer cet indicateur ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {

@@ -1,4 +1,5 @@
-import { Component, OnInit, HostListener, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, HostListener, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { BrouillonService } from '../../../../core/services/brouillon.service';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -28,6 +29,26 @@ import { AuthService } from '../../../../core/services/auth.service';
   templateUrl: './controle-second-niveau-form.component.html'
 })
 export class ControleSecondNiveauFormComponent implements OnInit {
+
+ 
+  private brouillonService = inject(BrouillonService);
+  private destroyRefBrouillon = inject(DestroyRef);
+
+  private get cleBrouillon(): string {
+    return `controle-second-niveau:${this.code ?? 'nouveau'}`;
+  }
+
+  private demarrerBrouillon(): void {
+    this.brouillonService.demarrer({
+      cle: this.cleBrouillon,
+      form: this.form,
+      destroyRef: this.destroyRefBrouillon
+    }).then(() => this.cdr.detectChanges());
+  }
+
+  private effacerBrouillon(): void {
+    this.brouillonService.effacer(this.cleBrouillon);
+  }
 
   form: FormGroup;
   isEditMode = false;
@@ -128,6 +149,7 @@ export class ControleSecondNiveauFormComponent implements OnInit {
           this.patchForm(data.controle);
           this.loading = false;
           this.cdr.detectChanges();
+          this.demarrerBrouillon();
         },
         error: (err) => {
           this.loading = false;
@@ -147,6 +169,7 @@ export class ControleSecondNiveauFormComponent implements OnInit {
         this.unitesAdministratives = data;
         this.loading = false;
         this.cdr.detectChanges();
+        this.demarrerBrouillon();
       },
       error: (err) => {
         this.loading = false;
@@ -234,10 +257,10 @@ export class ControleSecondNiveauFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer ce contrôle de second niveau ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter ce contrôle de second niveau ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {
@@ -272,6 +295,7 @@ export class ControleSecondNiveauFormComponent implements OnInit {
 
     obs.subscribe({
       next: () => {
+        this.effacerBrouillon();
         this.loading = false;
         Swal.fire({
           title: this.isEditMode ? 'Modifié' : 'Créé',

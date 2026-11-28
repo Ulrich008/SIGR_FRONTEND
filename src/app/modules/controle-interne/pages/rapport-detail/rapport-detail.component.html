@@ -1,148 +1,138 @@
-<app-main-layout
-  [menuItems]="menuItems"
-  activeMenu="Elaborer Rapport"
-  searchPlaceholder="Rechercher..."
-  organizationName="Ministère de l'Économie et des Finances"
-  userInitials="AD">
+<app-main-layout [menuItems]="menuItems" activeMenu="Elaborer Rapport" searchPlaceholder="Rechercher...">
 
   <div class="p-4 md:p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
 
-      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div>
-          <p class="text-sm text-gray-500">Contrôle Interne</p>
-          <h1 class="text-2xl font-semibold text-slate-900">Rapport de Contrôle Interne</h1>
-        </div>
-        <button (click)="retour()" class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-          Retour
-        </button>
-      </div>
+      <!-- En-tête : identité de l'élément et toutes les actions -->
+      <app-page-header subtitle="Contrôle interne · Rapport" [title]="rapport?.libelleUniteAdministrative || 'Rapport de contrôle interne'"
+        [description]="rapport ? 'Rapport ' + rapport.code + ' · ' + rapport.libelleProcessus : undefined">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        <button actions type="button" (click)="retour()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="rapport" type="button" (click)="goToHistoriqueAvis()" [class]="btn.secondaire">Historique des avis</button>
+        <button actions *ngIf="rapport?.pdfDisponible" type="button" (click)="allerVersTransmission()" [class]="btn.secondaire">Voir dans Transmission</button>
+        <button actions *ngIf="rapport?.pdfDisponible" type="button" (click)="telecharger()" [class]="btn.principal">Télécharger le PDF</button>
+        <button actions *ngIf="rapport && !rapport.pdfDisponible && canWrite" type="button" (click)="ouvrirApercu()" [class]="btn.principal">Générer le PDF</button>
+      </app-page-header>
 
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement...</div>
 
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement...</span>
+      <!-- Motif de la CCI, visible d'emblée -->
+      <div *ngIf="!loading && rapport?.motif" class="rounded-2xl border border-orange-200 bg-orange-50 p-4">
+        <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-orange-700">Motif de la CCI</p>
+        <p class="whitespace-pre-line text-sm text-orange-800">{{ rapport?.motif }}</p>
       </div>
 
-      <div *ngIf="!loading && rapport" class="rounded-3xl bg-white p-6 shadow-sm space-y-6">
+      <div *ngIf="!loading && rapport" class="grid gap-6 lg:grid-cols-3">
 
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-6 border-b border-slate-200">
-          <div>
-            <div class="flex items-center gap-3 mb-2">
-              <span class="inline-block rounded-md bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700">{{ rapport.code }}</span>
-              <span [class]="'inline-block rounded-full px-3 py-1 text-sm font-medium ' + getStatutBadgeClass(rapport.statut)">
-                {{ getStatutLabel(rapport.statut) }}
-              </span>
-            </div>
-            <h2 class="text-xl font-semibold text-slate-900">{{ rapport.libelleUniteAdministrative }}</h2>
-            <p class="text-sm text-slate-500">{{ rapport.libelleProcessus }} — émis le {{ formatDate(rapport.dateEmission) }}</p>
-          </div>
+        <!-- Contenu -->
+        <div class="space-y-6 lg:col-span-2">
+          <app-detail-section titre="Préambule">
+            <p *ngIf="rapport.preambule; else nonRenseigne" class="whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ rapport.preambule }}</p>
+          </app-detail-section>
 
-          <div class="flex flex-col gap-2 items-end">
-            <button *ngIf="!rapport.pdfDisponible && canWrite" (click)="ouvrirApercu()"
-              class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600">
-              Générer PDF
-            </button>
-            <button *ngIf="rapport.pdfDisponible" (click)="telecharger()"
-              class="inline-flex items-center justify-center rounded-lg bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-200">
-              Télécharger le PDF
-            </button>
-            <button *ngIf="rapport.pdfDisponible" (click)="allerVersTransmission()"
-              class="text-xs font-semibold text-emerald-700 hover:text-emerald-800">
-              Voir dans Transmission →
-            </button>
-          </div>
-        </div>
-
-        <div *ngIf="rapport.motif" class="rounded-xl border border-orange-200 bg-orange-50 p-4">
-          <p class="text-xs font-semibold uppercase tracking-wide text-orange-700 mb-1">Motif de la CCI</p>
-          <p class="text-sm text-orange-800 whitespace-pre-line">{{ rapport.motif }}</p>
-        </div>
-
-        <button (click)="goToHistoriqueAvis()"
-          class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-          </svg>
-          Historique des avis de validation
-        </button>
-
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Préambule</h3>
-          <p class="text-slate-700 text-sm whitespace-pre-line">{{ rapport.preambule || 'Non renseigné' }}</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="rounded-xl border border-slate-200 overflow-hidden">
-            <div class="bg-emerald-700 px-4 py-2 text-xs font-bold text-white uppercase tracking-wide">Anomalies</div>
-            <div class="p-4 space-y-3 max-h-56 overflow-y-auto">
-              <p *ngIf="anomalies.length === 0" class="text-xs text-slate-400 italic">Aucune anomalie.</p>
-              <div *ngFor="let l of anomalies">
-                <p class="text-sm text-slate-700">• {{ l.constat }}</p>
-                <p class="text-[11px] text-slate-400 italic ml-3">{{ sourceLigne(l) }}</p>
+          <app-detail-section titre="Constats du contrôle">
+            <div class="grid gap-4 md:grid-cols-3">
+              <div class="overflow-hidden rounded-2xl border border-slate-200">
+                <div class="flex items-center justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-4 py-2">
+                  <span class="text-xs font-bold uppercase tracking-wide text-slate-200">Anomalies</span>
+                  <span class="rounded-full bg-white/15 px-2 text-xs font-semibold text-white">{{ anomalies.length }}</span>
+                </div>
+                <div class="max-h-56 space-y-3 overflow-y-auto p-4">
+                  <p *ngIf="anomalies.length === 0" class="text-xs italic text-slate-400">Aucune anomalie.</p>
+                  <div *ngFor="let l of anomalies">
+                    <p class="text-sm text-slate-700">{{ l.constat }}</p>
+                    <p class="text-[11px] italic text-slate-400">{{ sourceLigne(l) }}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-hidden rounded-2xl border border-slate-200">
+                <div class="flex items-center justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-4 py-2">
+                  <span class="text-xs font-bold uppercase tracking-wide text-slate-200">Faiblesses</span>
+                  <span class="rounded-full bg-white/15 px-2 text-xs font-semibold text-white">{{ faiblesses.length }}</span>
+                </div>
+                <div class="max-h-56 space-y-3 overflow-y-auto p-4">
+                  <p *ngIf="faiblesses.length === 0" class="text-xs italic text-slate-400">Aucune faiblesse.</p>
+                  <div *ngFor="let l of faiblesses">
+                    <p class="text-sm text-slate-700">{{ l.constat }}</p>
+                    <p class="text-[11px] italic text-slate-400">{{ sourceLigne(l) }}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-hidden rounded-2xl border border-slate-200">
+                <div class="flex items-center justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-4 py-2">
+                  <span class="text-xs font-bold uppercase tracking-wide text-slate-200">Autres constats</span>
+                  <span class="rounded-full bg-white/15 px-2 text-xs font-semibold text-white">{{ constatsAutres.length }}</span>
+                </div>
+                <div class="max-h-56 space-y-3 overflow-y-auto p-4">
+                  <p *ngIf="constatsAutres.length === 0" class="text-xs italic text-slate-400">Aucun constat.</p>
+                  <div *ngFor="let l of constatsAutres">
+                    <p class="text-sm text-slate-700">{{ l.constat }}</p>
+                    <p class="text-[11px] italic text-slate-400">{{ sourceLigne(l) }}</p>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-          <div class="rounded-xl border border-slate-200 overflow-hidden">
-            <div class="bg-emerald-700 px-4 py-2 text-xs font-bold text-white uppercase tracking-wide">Faiblesses</div>
-            <div class="p-4 space-y-3 max-h-56 overflow-y-auto">
-              <p *ngIf="faiblesses.length === 0" class="text-xs text-slate-400 italic">Aucune faiblesse.</p>
-              <div *ngFor="let l of faiblesses">
-                <p class="text-sm text-slate-700">• {{ l.constat }}</p>
-                <p class="text-[11px] text-slate-400 italic ml-3">{{ sourceLigne(l) }}</p>
+          </app-detail-section>
+
+          <app-detail-section titre="Analyses et recommandations" [compteur]="lignesAnalysesRecommandations.length">
+            <p *ngIf="lignesAnalysesRecommandations.length === 0" class="text-sm italic text-slate-400">Aucune analyse ni recommandation.</p>
+            <div class="space-y-3">
+              <div *ngFor="let l of lignesAnalysesRecommandations" class="overflow-hidden rounded-2xl border border-slate-200">
+                <div class="bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">{{ sourceLigne(l) }}</div>
+                <div class="grid divide-y divide-slate-100 md:grid-cols-2 md:divide-x md:divide-y-0">
+                  <div class="p-3">
+                    <p class="mb-1 text-xs font-semibold text-slate-500">Analyse</p>
+                    <p class="text-sm text-slate-700">{{ l.analyse || '—' }}</p>
+                  </div>
+                  <div class="p-3">
+                    <p class="mb-1 text-xs font-semibold text-slate-500">Recommandation</p>
+                    <p class="text-sm text-slate-700">{{ l.recommandation || '—' }}</p>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-          <div class="rounded-xl border border-slate-200 overflow-hidden">
-            <div class="bg-emerald-700 px-4 py-2 text-xs font-bold text-white uppercase tracking-wide">Constats</div>
-            <div class="p-4 space-y-3 max-h-56 overflow-y-auto">
-              <p *ngIf="constatsAutres.length === 0" class="text-xs text-slate-400 italic">Aucun constat.</p>
-              <div *ngFor="let l of constatsAutres">
-                <p class="text-sm text-slate-700">• {{ l.constat }}</p>
-                <p class="text-[11px] text-slate-400 italic ml-3">{{ sourceLigne(l) }}</p>
+          </app-detail-section>
+
+          <app-detail-section titre="Actions correctrices" [compteur]="rapport.actionsCorrectives?.length || 0">
+            <p *ngIf="!rapport.actionsCorrectives?.length" class="text-sm italic text-slate-400">Non renseignées</p>
+            <div *ngIf="rapport.actionsCorrectives?.length" class="divide-y divide-slate-100 rounded-2xl border border-slate-200">
+              <div *ngFor="let action of rapport.actionsCorrectives" class="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-slate-800">{{ action.libelle }}</p>
+                <p class="flex-shrink-0 text-xs text-slate-500">du {{ formatDate(action.dateDebut) }} au {{ formatDate(action.dateFin) }}</p>
               </div>
             </div>
-          </div>
+          </app-detail-section>
+
+          <app-detail-section titre="Conclusion">
+            <p *ngIf="rapport.conclusion; else nonRenseignee" class="whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ rapport.conclusion }}</p>
+          </app-detail-section>
         </div>
 
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Analyses et recommandations</h3>
-          <p *ngIf="lignesAnalysesRecommandations.length === 0" class="text-xs text-slate-400 italic">Aucune analyse ni recommandation.</p>
-          <div *ngFor="let l of lignesAnalysesRecommandations" class="rounded-xl border border-slate-200 overflow-hidden">
-            <div class="bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">{{ sourceLigne(l) }}</div>
-            <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
-              <div class="p-3">
-                <p class="text-xs font-semibold text-slate-500 mb-1">Analyse</p>
-                <p class="text-sm text-slate-700">{{ l.analyse || '—' }}</p>
-              </div>
-              <div class="p-3">
-                <p class="text-xs font-semibold text-slate-500 mb-1">Recommandation</p>
-                <p class="text-sm text-slate-700">{{ l.recommandation || '—' }}</p>
-              </div>
+        <!-- Colonne latérale -->
+        <aside class="space-y-6">
+          <app-detail-section titre="Informations clés">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Code">
+                <span class="inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-sm font-bold text-emerald-700">{{ rapport.code }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Statut">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-medium ' + getStatutBadgeClass(rapport.statut)">{{ getStatutLabel(rapport.statut) }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Unité administrative">{{ rapport.libelleUniteAdministrative }}</app-detail-champ>
+              <app-detail-champ libelle="Processus">{{ rapport.libelleProcessus }}</app-detail-champ>
+              <app-detail-champ libelle="Date d'émission">{{ formatDate(rapport.dateEmission) }}</app-detail-champ>
+              <app-detail-champ libelle="Créé par">{{ rapport.creePar || '—' }}</app-detail-champ>
+              <app-detail-champ libelle="PDF">
+                <span *ngIf="rapport.pdfDisponible" class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Généré</span>
+                <span *ngIf="!rapport.pdfDisponible" class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">Pas encore généré</span>
+              </app-detail-champ>
             </div>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Actions correctrices</h3>
-          <p *ngIf="!rapport.actionsCorrectives || rapport.actionsCorrectives.length === 0" class="text-slate-700 text-sm">Non renseignées</p>
-          <ul *ngIf="rapport.actionsCorrectives && rapport.actionsCorrectives.length > 0" class="space-y-1">
-            <li *ngFor="let action of rapport.actionsCorrectives" class="text-sm text-slate-700">
-              • {{ action.libelle }} <span class="text-xs text-slate-400">(du {{ formatDate(action.dateDebut) }} au {{ formatDate(action.dateFin) }})</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Conclusion</h3>
-          <p class="text-slate-700 text-sm whitespace-pre-line">{{ rapport.conclusion || 'Non renseignée' }}</p>
-        </div>
-
-        <div class="pt-4 border-t border-slate-100 text-xs text-slate-400">
-          Créé par {{ rapport.creePar || '—' }} — {{ getStatutLabel(rapport.statut) }}
-        </div>
+          </app-detail-section>
+        </aside>
       </div>
-
     </div>
   </div>
 
@@ -200,3 +190,6 @@
   </div>
 
 </app-main-layout>
+
+<ng-template #nonRenseigne><span class="text-sm italic text-slate-400">Non renseigné</span></ng-template>
+<ng-template #nonRenseignee><span class="text-sm italic text-slate-400">Non renseignée</span></ng-template>

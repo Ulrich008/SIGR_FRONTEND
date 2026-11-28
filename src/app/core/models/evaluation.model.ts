@@ -1,3 +1,4 @@
+import { EtatValidationFields } from './circuit-validation.model';
 import { EtapeValidation } from './risque.model';
 
 export interface EvaluationRequest {
@@ -19,7 +20,7 @@ export interface EvaluationRequest {
   matriculeAgent?: string;
 }
 
-export interface EvaluationResponse {
+export interface EvaluationResponse extends EtatValidationFields {
   id: string;
   code: string;
 

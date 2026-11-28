@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { BrouillonService } from '../../../../core/services/brouillon.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -32,6 +33,30 @@ import { applyZodValidation, isRequired, zodError } from '../../../../core/valid
   templateUrl: './actions-form.component.html'
 })
 export class ActionsFormComponent implements OnInit {
+
+  // DGI : sauvegarde automatique de la saisie, reprise après une déconnexion
+  private brouillonService = inject(BrouillonService);
+  private destroyRefBrouillon = inject(DestroyRef);
+
+  private get cleBrouillon(): string {
+    return `action:${this.code ?? 'nouveau'}`;
+  }
+
+  private demarrerBrouillon(): void {
+    this.brouillonService.demarrer({
+      cle: this.cleBrouillon,
+      form: this.form,
+      destroyRef: this.destroyRefBrouillon,
+      extra: {
+        lire: () => this.libelles,
+        restaurer: (v: any) => { if (Array.isArray(v)) this.libelles = v; }
+      }
+    }).then(() => this.cdr.detectChanges());
+  }
+
+  private effacerBrouillon(): void {
+    this.brouillonService.effacer(this.cleBrouillon);
+  }
   form: FormGroup;
   isEditMode = false;
   code?: string;
@@ -77,25 +102,18 @@ export class ActionsFormComponent implements OnInit {
       codeRisque: [''],
       bonnePratique: [''],
       matriculeResponsable: [''],
-      coutEstimatif: ['']
+      coutEstimatif: [''],
+      inscritPta: [false]
     });
 
     this.form.valueChanges.subscribe(() =>
       applyZodValidation(this.form, actionSchema, this.form.getRawValue())
     );
 
-    // Le select "Plan de mitigation" étant devenu un app-searchable-select
-    // (pas d'événement (change) natif), on réagit au changement de valeur
-    // du FormControl directement, quelle que soit son origine.
-    this.form.get('codePlan')?.valueChanges.subscribe(() => this.onPlanChange());
   }
 
   isRequired(field: string): boolean {
     return isRequired(actionBaseSchema, field);
-  }
-
-  get planOptions(): SearchableSelectOption[] {
-    return this.plans.map(p => ({ value: p.code, label: `${p.code} - ${(p.libellesRisques ?? []).join(', ')}` }));
   }
 
   get bonnePratiqueOptions(): SearchableSelectOption[] {
@@ -127,9 +145,11 @@ export class ActionsFormComponent implements OnInit {
           this.plans = data.plans;
           this.agents = this.filtrerAgentsAvecUnite(data.agents);
           this.risques = data.risques;
+          this.risquesDuPlan = data.risques;
           this.patchForm(data.action);
           this.loading = false;
           this.cdr.detectChanges();
+          this.demarrerBrouillon();
         },
         error: (err) => {
           this.loading = false;
@@ -163,8 +183,12 @@ export class ActionsFormComponent implements OnInit {
         this.plans = data.plans;
         this.agents = this.filtrerAgentsAvecUnite(data.agents);
         this.risques = data.risques;
+        // L'action se rattache directement à un risque ; le plan de
+        // mitigation est généré ensuite à partir des actions choisies.
+        this.risquesDuPlan = data.risques;
         this.loading = false;
         this.cdr.detectChanges();
+        this.demarrerBrouillon();
       },
       error: (err) => {
         this.loading = false;
@@ -190,53 +214,16 @@ export class ActionsFormComponent implements OnInit {
       codeRisque: action.codeRisque,
       bonnePratique: action.bonnePratique,
       matriculeResponsable: action.matriculeResponsable,
-      coutEstimatif: action.coutEstimatif
+      coutEstimatif: action.coutEstimatif,
+      inscritPta: !!action.inscritPta
     });
 
-    // Charger la liste des risques du plan, puis présélectionner celui de l'action
-    if (action.codePlan) {
-      this.loadRisquesDuPlan(action.codePlan);
-      if (action.codeRisque) {
-        this.risqueSelected = this.risquesDuPlan.find(r => r.code === action.codeRisque) ?? null;
-        if (this.risqueSelected) {
-          this.loadBonnesPratiques(this.risqueSelected);
-        }
+    if (action.codeRisque) {
+      this.risqueSelected = this.risquesDuPlan.find(r => r.code === action.codeRisque) ?? null;
+      if (this.risqueSelected) {
+        this.loadBonnesPratiques(this.risqueSelected);
       }
     }
-  }
-
-  onPlanChange(): void {
-    const codePlan = this.form.get('codePlan')?.value;
-    this.risqueSelected = null;
-    this.bonnesPratiques = [];
-    this.form.patchValue({ codeRisque: '', bonnePratique: '' });
-
-    if (codePlan) {
-      this.loadRisquesDuPlan(codePlan);
-      // Un seul risque sur le plan : pas d'ambiguïté, présélection directe
-      // (préserve le comportement historique pour le cas mono-risque).
-      if (this.risquesDuPlan.length === 1) {
-        const risque = this.risquesDuPlan[0];
-        this.risqueSelected = risque;
-        this.form.patchValue({ codeRisque: risque.code });
-        this.loadBonnesPratiques(risque);
-      }
-    } else {
-      this.risquesDuPlan = [];
-    }
-    this.cdr.detectChanges();
-  }
-
-  /**
-   * Le plan de mitigation peut désormais porter plusieurs risques : on ne
-   * charge plus un risque unique automatiquement, mais la liste des risques
-   * du plan (depuis les codes déjà chargés dans this.risques), pour que
-   * l'utilisateur choisisse activement celui visé par l'action.
-   */
-  private loadRisquesDuPlan(codePlan: string): void {
-    const plan = this.plans.find(p => p.code === codePlan);
-    const codesRisques = plan?.codesRisques ?? [];
-    this.risquesDuPlan = this.risques.filter(r => codesRisques.includes(r.code));
   }
 
   onRisqueChange(): void {
@@ -337,11 +324,11 @@ export class ActionsFormComponent implements OnInit {
     this.errorLibelle = '';
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer cette action ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter cette action ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de cette action ?' : 'Voulez-vous créer cette action ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {
@@ -366,12 +353,16 @@ export class ActionsFormComponent implements OnInit {
       codeRisque: raw.codeRisque,
       bonnePratique: raw.bonnePratique,
       matriculeResponsable: raw.matriculeResponsable,
-      coutEstimatif: raw.coutEstimatif ? parseFloat(raw.coutEstimatif) : undefined
+      coutEstimatif: raw.coutEstimatif !== '' && raw.coutEstimatif !== null && raw.coutEstimatif !== undefined
+        ? Number(raw.coutEstimatif)
+        : undefined,
+      inscritPta: !!raw.inscritPta
     };
 
     if (this.isEditMode && this.code) {
       this.actionService.update(this.code, request).subscribe({
         next: () => {
+          this.effacerBrouillon();
           this.loading = false;
           Swal.fire({
             title: 'Modifié',
@@ -391,6 +382,7 @@ export class ActionsFormComponent implements OnInit {
     } else {
       this.actionService.create(request).subscribe({
         next: () => {
+          this.effacerBrouillon();
           this.loading = false;
           Swal.fire({
             title: 'Créé',

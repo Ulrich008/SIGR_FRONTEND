@@ -1,0 +1,174 @@
+<app-main-layout [menuItems]="menuItems" activeMenu="Preuves des indicateurs" searchPlaceholder="Rechercher une preuve...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1600px] mx-auto space-y-6">
+
+      <!-- En-tête -->
+      <app-page-header subtitle="Mitigation" title="Preuves des indicateurs"
+        description="Pièces justificatives de la mise en œuvre des actions, déposées sur les indicateurs.">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <polyline points="9 15 11 17 15 13"/>
+        </svg>
+      </app-page-header>
+
+      <!-- Filtres -->
+      <div *ngIf="!loading" class="rounded-2xl bg-white p-4 shadow-sm space-y-3">
+        <input [(ngModel)]="searchTerm" (ngModelChange)="applyFilter()" type="text"
+          placeholder="Rechercher par fichier, description, indicateur, plan, action, déposant..."
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none" />
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
+          <select [(ngModel)]="filtrePlan" (ngModelChange)="applyFilter()" aria-label="Filtrer par plan"
+            class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Tous les plans</option>
+            <option *ngFor="let o of plans" [value]="o.value">{{ o.label }}</option>
+          </select>
+          <select [(ngModel)]="filtreIndicateur" (ngModelChange)="applyFilter()" aria-label="Filtrer par indicateur"
+            class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Tous les indicateurs</option>
+            <option *ngFor="let o of indicateurs" [value]="o.value">{{ o.label }}</option>
+          </select>
+          <select [(ngModel)]="filtreDeposant" (ngModelChange)="applyFilter()" aria-label="Filtrer par déposant"
+            class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Tous les déposants</option>
+            <option *ngFor="let o of deposants" [value]="o.value">{{ o.label }}</option>
+          </select>
+          <div class="flex gap-2">
+            <select [(ngModel)]="filtreJours" (ngModelChange)="applyFilter()" aria-label="Filtrer par période"
+              class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+              <option [ngValue]="0">Toute période</option>
+              <option [ngValue]="7">7 derniers jours</option>
+              <option [ngValue]="30">30 derniers jours</option>
+              <option [ngValue]="90">3 derniers mois</option>
+              <option [ngValue]="365">12 derniers mois</option>
+            </select>
+            <button *ngIf="filtresActifs" type="button" (click)="reinitialiser()" title="Réinitialiser les filtres"
+              class="rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">Effacer</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Erreur -->
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+
+      <!-- Chargement -->
+      <div *ngIf="loading" class="rounded-3xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm">Chargement des preuves...</div>
+
+      <!-- Résultats -->
+      <div *ngIf="!loading" class="rounded-3xl bg-white shadow-sm">
+
+        <!-- Vue MOBILE : cartes -->
+        <div class="flex flex-col gap-4 md:hidden p-4">
+          <div *ngIf="filtrees.length === 0" class="text-center text-sm text-slate-500 py-6">Aucune preuve trouvée.</div>
+          <div *ngFor="let p of preuvesPage" class="rounded-2xl bg-white shadow-sm border border-slate-100 p-4 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[10px] font-bold text-emerald-700">{{ typeCourt(p) }}</span>
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-slate-900">{{ p.nomFichier }}</p>
+                <p *ngIf="p.description" class="text-xs text-slate-600">{{ p.description }}</p>
+                <p class="text-xs text-slate-400">{{ formatTaille(p.taille) }} · {{ p.dateDepot | date:'dd/MM/yyyy HH:mm' }}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs text-slate-600">
+              <div><p class="font-semibold text-slate-400 uppercase tracking-wide mb-1">Indicateur</p>
+                <a [routerLink]="['/indicateurs', p.codeIndicateur]" class="font-semibold text-emerald-700 hover:underline">{{ p.codeIndicateur }}</a></div>
+              <div><p class="font-semibold text-slate-400 uppercase tracking-wide mb-1">Plan</p>
+                <a *ngIf="p.codePlan; else aucun" [routerLink]="['/plans-mitigation', p.codePlan]" class="font-semibold text-emerald-700 hover:underline">{{ p.codePlan }}</a></div>
+              <div><p class="font-semibold text-slate-400 uppercase tracking-wide mb-1">Action</p>
+                <a *ngIf="p.codeAction; else aucun" [routerLink]="['/actions', p.codeAction]" class="font-semibold text-emerald-700 hover:underline">{{ p.codeAction }}</a></div>
+              <div><p class="font-semibold text-slate-400 uppercase tracking-wide mb-1">Déposée par</p><p>{{ p.nomDeposant?.trim() || '—' }}</p></div>
+            </div>
+            <div class="flex gap-2 pt-1 border-t border-slate-100">
+              <ng-container *ngTemplateOutlet="actionsPreuve; context: { $implicit: p, mobile: true }"></ng-container>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vue DESKTOP : tableau -->
+        <div class="hidden md:block overflow-x-auto rounded-t-3xl">
+          <table class="min-w-full table-auto border-collapse text-sm">
+            <thead class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-left text-xs uppercase tracking-wide text-slate-200">
+              <tr>
+                <th class="px-4 py-3">Fichier</th>
+                <th class="px-4 py-3">Indicateur</th>
+                <th class="px-4 py-3">Plan</th>
+                <th class="px-4 py-3">Action</th>
+                <th class="px-4 py-3">Déposée par</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of preuvesPage" class="border-t border-slate-200 hover:bg-slate-50">
+                <td class="px-4 py-4">
+                  <div class="flex items-center gap-3">
+                    <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[10px] font-bold text-emerald-700">{{ typeCourt(p) }}</span>
+                    <div class="min-w-0 max-w-[280px]">
+                      <p class="truncate font-medium text-slate-800" [title]="p.nomFichier">{{ p.nomFichier }}</p>
+                      <p class="text-xs text-slate-500">{{ formatTaille(p.taille) }}<span *ngIf="p.description"> · {{ p.description }}</span></p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-4 text-slate-700">
+                  <a [routerLink]="['/indicateurs', p.codeIndicateur]" class="font-semibold text-emerald-700 hover:underline">{{ p.codeIndicateur }}</a>
+                  <p *ngIf="p.libelleIndicateur" class="text-xs text-slate-500">{{ p.libelleIndicateur }}</p>
+                </td>
+                <td class="px-4 py-4 text-slate-700">
+                  <a *ngIf="p.codePlan; else aucun" [routerLink]="['/plans-mitigation', p.codePlan]" class="font-semibold text-emerald-700 hover:underline">{{ p.codePlan }}</a>
+                  <p *ngIf="p.libellePlan" class="text-xs text-slate-500">{{ p.libellePlan }}</p>
+                </td>
+                <td class="px-4 py-4 text-slate-700">
+                  <a *ngIf="p.codeAction; else aucun" [routerLink]="['/actions', p.codeAction]" class="font-semibold text-emerald-700 hover:underline">{{ p.codeAction }}</a>
+                  <p *ngIf="p.libelleAction" class="text-xs text-slate-500">{{ p.libelleAction }}</p>
+                </td>
+                <td class="px-4 py-4 text-slate-700">{{ p.nomDeposant?.trim() || '—' }}</td>
+                <td class="px-4 py-4 whitespace-nowrap text-slate-700">{{ p.dateDepot | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="px-4 py-4 text-right whitespace-nowrap">
+                  <div class="flex items-center justify-end gap-2">
+                    <ng-container *ngTemplateOutlet="actionsPreuve; context: { $implicit: p, mobile: false }"></ng-container>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="filtrees.length === 0">
+                <td colspan="7" class="px-4 py-8 text-center text-slate-500">Aucune preuve trouvée.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Contrôles de pagination -->
+        <app-pagination
+          [currentPage]="currentPage"
+          (currentPageChange)="goToPage($event)"
+          [totalItems]="filtrees.length"
+          [itemsPerPage]="itemsPerPage"
+          (itemsPerPageChange)="onItemsPerPageChange($event)"
+          itemLabel="preuves"
+        ></app-pagination>
+      </div>
+    </div>
+  </div>
+</app-main-layout>
+
+<ng-template #aucun><span class="text-slate-400">—</span></ng-template>
+
+<ng-template #actionsPreuve let-p let-mobile="mobile">
+  <button type="button" (click)="ouvrir(p)" [disabled]="!previsualisable(p)"
+    [title]="previsualisable(p) ? 'Aperçu' : 'Aperçu disponible pour les PDF et les images'" aria-label="Aperçu"
+    [class.flex-1]="mobile"
+    [ngClass]="previsualisable(p) ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-slate-100 text-slate-300 cursor-not-allowed'"
+    class="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+    </svg>
+  </button>
+  <button type="button" (click)="telecharger(p)" title="Télécharger" aria-label="Télécharger"
+    [class.flex-1]="mobile"
+    class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-100 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-200">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+  </button>
+</ng-template>
+
+<app-apercu-preuve [preuve]="apercu" (fermeture)="apercu = null"></app-apercu-preuve>

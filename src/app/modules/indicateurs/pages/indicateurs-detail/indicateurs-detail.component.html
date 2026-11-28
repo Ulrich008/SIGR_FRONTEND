@@ -1,141 +1,150 @@
-<app-main-layout
-  [menuItems]="menuItems"
-  activeMenu="Indicateurs"
-  searchPlaceholder="Rechercher..."
-  organizationName="Ministère de l'Économie et des Finances"
-  userInitials="AD">
+<app-main-layout [menuItems]="menuItems" activeMenu="Indicateurs" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
 
-  <div class="p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
-      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div>
-          <p class="text-sm text-gray-500">Gestion des indicateurs de réalisation</p>
-          <h1 class="text-2xl font-semibold text-slate-900">Détails de l'indicateur</h1>
-        </div>
-        <button
-          (click)="goBack()"
-          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-        >
-          Retour
-        </button>
-      </div>
+      <!-- En-tête : identité de l'élément et toutes les actions -->
+      <app-page-header subtitle="Mitigation · Indicateur" [title]="indicateur?.libelle || 'Détails de l\'indicateur'"
+        [description]="indicateur ? 'Code ' + indicateur.code : undefined">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <button actions type="button" (click)="goBack()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="indicateur" type="button" (click)="editIndicateur()" [class]="btn.principal">Modifier</button>
+      </app-page-header>
 
-      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {{ error }}
-      </div>
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
 
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des données...</span>
-      </div>
+      <div *ngIf="!loading && indicateur" class="grid gap-6 lg:grid-cols-3">
 
-      <div *ngIf="!loading && indicateur" class="rounded-3xl bg-white p-6 shadow-sm space-y-6">
-        <!-- En-tête -->
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-6 border-b border-slate-200">
-          <div>
-            <div class="flex items-center gap-3 mb-2">
-              <span class="inline-block rounded-md bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700">
-                {{ indicateur.code }}
-              </span>
-              <span [class]="'inline-block rounded-full px-3 py-1 text-sm font-medium ' + getStatutBadgeClass(indicateur.statut)">
-                {{ indicateur.statut }}
-              </span>
+        <!-- Contenu -->
+        <div class="space-y-6 lg:col-span-2">
+
+          <!-- Réalisation -->
+          <app-detail-section titre="Réalisation">
+            <div class="relative h-12 overflow-hidden rounded-xl bg-slate-100">
+              <div [style.width.%]="getPerformancePercentage(indicateur.valeurObtenue || 0, indicateur.valeurCible || 100)"
+                [class]="'h-full transition-all duration-500 ' + getPerformanceColor(indicateur.valeurObtenue || 0, indicateur.valeurCible || 100)"></div>
+              <div class="absolute inset-0 flex items-center justify-between px-4">
+                <span class="text-sm font-semibold text-white drop-shadow">
+                  {{ formatValue(indicateur.valeurObtenue || 0, indicateur.libelleUniteMesure) }} / {{ formatValue(indicateur.valeurCible || 100, indicateur.libelleUniteMesure) }}
+                </span>
+                <span class="text-sm font-semibold text-white drop-shadow">
+                  {{ getPerformancePercentage(indicateur.valeurObtenue || 0, indicateur.valeurCible || 100).toFixed(1) }} %
+                </span>
+              </div>
             </div>
-            <h2 class="text-xl font-semibold text-slate-900">{{ indicateur.libelle }}</h2>
-          </div>
-          <button
-            (click)="editIndicateur()"
-            class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600"
-          >
-            Modifier
-          </button>
-        </div>
+            <div class="mt-5 grid gap-4 sm:grid-cols-3">
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Valeur cible</p>
+                <p class="mt-1 text-2xl font-bold text-slate-900">{{ indicateur.valeurCible || 'N/A' }}</p>
+              </div>
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Valeur obtenue</p>
+                <p class="mt-1 text-2xl font-bold text-slate-900">{{ indicateur.valeurObtenue || 'N/A' }}</p>
+              </div>
+              <div class="rounded-2xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Écart à la cible</p>
+                <p class="mt-1 text-2xl font-bold text-slate-900">{{ indicateur.ecartCible?.toFixed(2) || 'N/A' }}</p>
+              </div>
+            </div>
+          </app-detail-section>
 
-        <!-- Graphe de réalisation -->
-        <div class="space-y-4">
-          <h3 class="text-lg font-semibold text-slate-900">Réalisation</h3>
-          <div class="relative h-12 rounded-xl bg-slate-100 overflow-hidden">
-            <div 
-              [style.width.%]="getPerformancePercentage(indicateur.valeurObtenue || 0, indicateur.valeurCible || 100)"
-              [class]="'h-full transition-all duration-500 ' + getPerformanceColor(indicateur.valeurObtenue || 0, indicateur.valeurCible || 100)">
+          <!-- Preuves de mise en œuvre (IGF 1.4) -->
+          <app-detail-section titre="Preuves de mise en œuvre" [compteur]="preuves.length">
+            <!-- Téléversement -->
+            <div *ngIf="peutGererPreuves" class="mb-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-4">
+              <div class="flex flex-col gap-3 md:flex-row md:items-end">
+                <div class="min-w-0 flex-1">
+                  <label for="fichierPreuve" class="mb-1 block text-xs font-semibold text-slate-600">Fichier (PDF, image, Word, Excel — 5 Mo max)</label>
+                  <input #fichierInput id="fichierPreuve" type="file" [accept]="extensionsAcceptees" (change)="onFichierChange($event)"
+                    class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-200 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-300" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <label for="descriptionPreuve" class="mb-1 block text-xs font-semibold text-slate-600">Description (facultative)</label>
+                  <input id="descriptionPreuve" type="text" maxlength="500" [(ngModel)]="descriptionPreuve"
+                    placeholder="Ex. : PV de réception, facture, rapport…"
+                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none" />
+                </div>
+                <button type="button" (click)="deposerPreuve(fichierInput)" [disabled]="!fichierSelectionne || depotEnCours"
+                  class="whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
+                  {{ depotEnCours ? 'Envoi…' : 'Téléverser' }}
+                </button>
+              </div>
             </div>
-            <div class="absolute inset-0 flex items-center justify-between px-4">
-              <span class="text-sm font-semibold text-white drop-shadow">
-                {{ formatValue(indicateur.valeurObtenue || 0, indicateur.libelleUniteMesure) }} / {{ formatValue(indicateur.valeurCible || 100, indicateur.libelleUniteMesure) }}
-              </span>
-              <span class="text-sm font-semibold text-white drop-shadow">
-                {{ getPerformancePercentage(indicateur.valeurObtenue || 0, indicateur.valeurCible || 100).toFixed(1) }}%
-              </span>
-            </div>
-          </div>
-        </div>
 
-        <!-- Informations générales -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Fréquence</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-slate-700 font-medium">{{ indicateur.frequence }}</p>
-            </div>
-          </div>
+            <p *ngIf="preuvesError" class="mb-2 text-sm text-red-600">{{ preuvesError }}</p>
+            <p *ngIf="preuvesLoading" class="text-sm text-slate-500">Chargement des preuves…</p>
+            <p *ngIf="!preuvesLoading && preuves.length === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">
+              Aucune preuve téléversée pour cet indicateur.
+            </p>
 
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Unité de mesure</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-slate-700 font-medium">{{ indicateur.libelleUniteMesure }}</p>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Processus</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-slate-700 font-medium">{{ indicateur.codeProcessus }} - {{ indicateur.nomProcessus }}</p>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Période de mesure</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-slate-700 font-medium">
-                {{ formatDate(indicateur.dateDebut) }} - {{ formatDate(indicateur.dateFin) }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Valeurs -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Valeur cible</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-2xl font-bold text-slate-900">{{ indicateur.valeurCible || 'N/A' }}</p>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Valeur obtenue</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-2xl font-bold text-slate-900">{{ indicateur.valeurObtenue || 'N/A' }}</p>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Écart cible</h3>
-            <div class="rounded-xl bg-slate-50 p-4">
-              <p class="text-2xl font-bold text-slate-900">{{ indicateur.ecartCible?.toFixed(2) || 'N/A' }}</p>
-            </div>
-          </div>
+            <ul *ngIf="preuves.length > 0" class="divide-y divide-slate-100 rounded-2xl border border-slate-200">
+              <li *ngFor="let preuve of preuves" class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-medium text-slate-800">{{ preuve.nomFichier }}</p>
+                  <p *ngIf="preuve.description" class="text-xs text-slate-600">{{ preuve.description }}</p>
+                  <p class="text-xs text-slate-400">
+                    {{ formatTaille(preuve.taille) }} · {{ preuve.dateDepot | date:'dd/MM/yyyy HH:mm' }}<span *ngIf="preuve.nomDeposant"> · {{ preuve.nomDeposant }}</span>
+                  </p>
+                </div>
+                <div class="flex flex-shrink-0 gap-2">
+                  <button *ngIf="previsualisable(preuve)" type="button" (click)="apercevoir(preuve)" title="Aperçu" aria-label="Aperçu"
+                    class="inline-flex items-center justify-center rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                  <button type="button" (click)="telechargerPreuve(preuve)" title="Télécharger" aria-label="Télécharger"
+                    class="inline-flex items-center justify-center rounded-lg bg-emerald-100 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  </button>
+                  <button *ngIf="peutGererPreuves" type="button" (click)="supprimerPreuve(preuve)" title="Supprimer" aria-label="Supprimer"
+                    class="inline-flex items-center justify-center rounded-lg bg-red-100 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </app-detail-section>
         </div>
 
-        <!-- Seuil d'alerte -->
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Seuil d'alerte</h3>
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p class="text-slate-700 font-medium">{{ indicateur.seuilAlerte || 'Non défini' }}</p>
-          </div>
-        </div>
+        <!-- Colonne latérale -->
+        <aside class="space-y-6">
+          <app-detail-section titre="Informations clés">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Statut">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-medium ' + getStatutBadgeClass(indicateur.statut)">{{ indicateur.statut }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Fréquence">{{ indicateur.frequence }}</app-detail-champ>
+              <app-detail-champ libelle="Unité de mesure">{{ indicateur.libelleUniteMesure || '—' }}</app-detail-champ>
+              <app-detail-champ libelle="Période de mesure">{{ formatDate(indicateur.dateDebut) }} – {{ formatDate(indicateur.dateFin) }}</app-detail-champ>
+              <app-detail-champ libelle="Seuil d'alerte">{{ indicateur.seuilAlerte || 'Non défini' }}</app-detail-champ>
+            </div>
+          </app-detail-section>
 
+          <app-detail-section titre="Rattachement">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Processus">
+                <p class="font-medium">{{ indicateur.nomProcessus }}</p>
+                <p class="text-xs text-slate-500">{{ indicateur.codeProcessus }}</p>
+              </app-detail-champ>
+              <app-detail-champ *ngIf="indicateur.codePlanMitigation" libelle="Plan de mitigation">
+                <a [routerLink]="['/plans-mitigation', indicateur.codePlanMitigation]" class="font-semibold text-emerald-700 hover:underline">{{ indicateur.codePlanMitigation }}</a>
+                <p *ngIf="indicateur.libellePlanMitigation" class="text-xs text-slate-500">{{ indicateur.libellePlanMitigation }}</p>
+              </app-detail-champ>
+              <app-detail-champ *ngIf="indicateur.codeAction" libelle="Action">
+                <a [routerLink]="['/actions', indicateur.codeAction]" class="font-semibold text-emerald-700 hover:underline">{{ indicateur.codeAction }}</a>
+                <p *ngIf="indicateur.libelleAction" class="text-xs text-slate-500">{{ indicateur.libelleAction }}</p>
+              </app-detail-champ>
+              <app-detail-champ *ngIf="indicateur.codeRisque" libelle="Risque">
+                <a [routerLink]="['/risques', indicateur.codeRisque]" class="font-semibold text-emerald-700 hover:underline">{{ indicateur.codeRisque }}</a>
+                <p *ngIf="indicateur.libelleRisque" class="text-xs text-slate-500">{{ indicateur.libelleRisque }}</p>
+              </app-detail-champ>
+            </div>
+          </app-detail-section>
+        </aside>
       </div>
     </div>
   </div>
 
+  <app-apercu-preuve [preuve]="apercu" (fermeture)="apercu = null"></app-apercu-preuve>
 </app-main-layout>

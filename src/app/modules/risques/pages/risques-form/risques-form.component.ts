@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -16,12 +16,14 @@ import { FormStepperComponent, FormStepDef } from '../../../../shared/form-stepp
 
 import { RisqueService } from '../../../../core/services/risque.service';
 import { ProcessusService } from '../../../../core/services/processus.service';
+import { CategorieRisqueService } from '../../../../core/services/categorie-risque.service';
+import { CategorieRisqueResponse } from '../../../../core/models/categorie-risque.model';
+import { BrouillonService } from '../../../../core/services/brouillon.service';
 
 import {
   RisqueRequest,
   RisqueResponse,
-  StrategieRisque,
-  TypeRisque
+  StrategieRisque
 } from '../../../../core/models/risque.model';
 
 import { ProcessusResponse } from '../../../../core/models/processus.model';
@@ -50,11 +52,23 @@ export class RisquesFormComponent implements OnInit {
 
   processus: ProcessusResponse[] = [];
   finalitesProcessus: string[] = [];
-  selectedFinalite: string | null = null;
+
+  /** DGI : catégories de risques paramétrables */
+  categories: CategorieRisqueResponse[] = [];
+  /** DGI : facteurs déclencheurs */
+  facteursDeclencheurs: string[] = [];
+  nouveauFacteur = '';
+
+  private destroyRef = inject(DestroyRef);
+  private brouillonService = inject(BrouillonService);
+  private categorieService = inject(CategorieRisqueService);
 
   causesProbables: string[] = [];
   consequencesProbables: string[] = [];
   bonnesPratiques: string[] = [];
+  /** IGF 1.2 : mode de calcul des scores de maîtrise et poids par pratique */
+  modeCalculMaitrise: 'LINEAIRE' | 'PONDERE' = 'LINEAIRE';
+  poidsBonnesPratiques: Record<string, number> = {};
 
   nouvelleCauseProbable: string = '';
   nouvelleConsequenceProbable: string = '';
@@ -73,7 +87,7 @@ export class RisquesFormComponent implements OnInit {
 
   steps: FormStepDef[] = [
     { label: 'Identification' },
-    { label: 'Causes & conséquences' },
+    { label: 'Définition du risque' },
     { label: 'Bonnes pratiques' }
   ];
   currentStep = 0;
@@ -84,49 +98,6 @@ export class RisquesFormComponent implements OnInit {
     { value: StrategieRisque.TRANSFERER, label: 'Transférer (ou partager)', description: 'Partager le risque avec une autre entité (ex : contrat d\'assurance, externalisation, sous-traitance)' },
     { value: StrategieRisque.TOLERER, label: 'Tolérer (ou accepter)', description: 'Ne prendre aucune mesure particulière - le risque est jugé comme étant acceptable' },
     { value: StrategieRisque.TERMINER, label: 'Terminer (ou supprimer)', description: 'Abandonner l\'activité à laquelle le risque est lié' }
-  ];
-
-  typeRisqueOptions = [
-    {
-      value: TypeRisque.STRATEGIQUE_PILOTAGE,
-      label: 'Stratégique / Pilotage'
-    },
-    {
-      value: TypeRisque.OPERATIONNEL,
-      label: 'Opérationnel'
-    },
-    {
-      value: TypeRisque.FINANCIER,
-      label: 'Financier'
-    },
-    {
-      value: TypeRisque.RESSOURCES_HUMAINES,
-      label: 'Ressources humaines'
-    },
-    {
-      value: TypeRisque.ETHIQUE_DEONTOLOGIE_FRAUDE,
-      label: 'Éthique / Déontologie / Fraude'
-    },
-    {
-      value: TypeRisque.JURIDIQUE,
-      label: 'Juridique'
-    },
-    {
-      value: TypeRisque.INFORMATIQUE,
-      label: 'Informatique'
-    },
-    {
-      value: TypeRisque.IMAGE_REPUTATION,
-      label: 'Image / Réputation'
-    },
-    {
-      value: TypeRisque.GESTION_CONNAISSANCE,
-      label: 'Gestion de la connaissance'
-    },
-    {
-      value: TypeRisque.EXTERNE,
-      label: 'Externe'
-    }
   ];
 
   constructor(
@@ -145,10 +116,11 @@ export class RisquesFormComponent implements OnInit {
     this.form = this.fb.group({
       code: [{ value: '', disabled: true }],
       libelle: [''],
-      finalite: [''],
+      finalites: [[] as string[]],
+      description: [''],
       dateIdentification: [''],
       codeProcessus: [''],
-      typeRisque: ['']
+      codeCategorie: ['']
     });
 
     this.form.valueChanges.subscribe(() =>
@@ -184,17 +156,21 @@ export class RisquesFormComponent implements OnInit {
 
       forkJoin({
         processus: this.processusService.getAll(),
-        risque: this.risqueService.getByCode(codeParam)
+        risque: this.risqueService.getByCode(codeParam),
+        categories: this.categorieService.getAll()
       }).subscribe({
 
         next: (data) => {
 
           this.processus = data.processus;
+          // Une catégorie désactivée reste affichée si c'est celle du risque
+          this.categories = data.categories.filter(c => c.actif || c.code === data.risque.codeCategorie);
 
           this.patchForm(data.risque);
 
           this.loading = false;
           this.cdr.detectChanges();
+          this.demarrerBrouillon();
         },
 
         error: (err) => {
@@ -216,15 +192,20 @@ export class RisquesFormComponent implements OnInit {
 
     this.loading = true;
 
-    this.processusService.getAll().subscribe({
+    forkJoin({
+      processus: this.processusService.getAll(),
+      categories: this.categorieService.getAll(true)
+    }).subscribe({
 
       next: (data) => {
 
-        this.processus = data;
+        this.processus = data.processus;
+        this.categories = data.categories;
 
         this.loading = false;
 
         this.cdr.detectChanges();
+        this.demarrerBrouillon();
       },
 
       error: (err) => {
@@ -242,16 +223,20 @@ export class RisquesFormComponent implements OnInit {
     this.form.patchValue({
       code: risque.code,
       libelle: risque.libelle,
-      finalite: risque.finalite,
+      finalites: risque.finalites?.length ? [...risque.finalites] : (risque.finalite ? [risque.finalite] : []),
+      description: risque.description || '',
       dateIdentification: this.formatDateForInput(risque.dateIdentification),
       codeProcessus: risque.codeProcessus,
-      typeRisque: risque.typeRisque
+      codeCategorie: risque.codeCategorie || risque.typeRisque || ''
     });
+    this.facteursDeclencheurs = [...(risque.facteursDeclencheurs || [])];
 
     // Charger les tableaux de chaînes
     this.causesProbables = risque.causeProbable || [];
     this.consequencesProbables = risque.consequenceProbable || [];
     this.bonnesPratiques = risque.bonnesPratiques || [];
+    this.modeCalculMaitrise = risque.modeCalculMaitrise || 'LINEAIRE';
+    this.poidsBonnesPratiques = { ...(risque.poidsBonnesPratiques || {}) };
 
     // Charger les finalités du processus sélectionné
     this.loadFinalitesProcessus(risque.codeProcessus);
@@ -265,8 +250,7 @@ export class RisquesFormComponent implements OnInit {
   loadFinalitesProcessus(codeProcessus: string): void {
     if (!codeProcessus) {
       this.finalitesProcessus = [];
-      this.selectedFinalite = null;
-      this.form.patchValue({ finalite: '' }, { emitEvent: false });
+      this.form.patchValue({ finalites: [] }, { emitEvent: false });
       return;
     }
 
@@ -282,12 +266,13 @@ export class RisquesFormComponent implements OnInit {
     // risque existant) appartient toujours à ce processus, on la conserve.
     // Sinon (véritable changement de processus par l'utilisateur), elle ne
     // s'applique plus : on la réinitialise pour forcer un nouveau choix.
-    const finaliteActuelle = this.form.get('finalite')?.value;
-    if (finaliteActuelle && this.finalitesProcessus.includes(finaliteActuelle)) {
-      this.selectedFinalite = finaliteActuelle;
-    } else {
-      this.selectedFinalite = null;
-      this.form.patchValue({ finalite: '' }, { emitEvent: false });
+    // On ne garde que les finalités déjà choisies qui appartiennent
+    // toujours à ce processus (chargement d'un risque existant, reprise
+    // d'une saisie) ; un vrai changement de processus les réinitialise.
+    const actuelles: string[] = this.form.get('finalites')?.value || [];
+    const conservees = actuelles.filter(f => this.finalitesProcessus.includes(f));
+    if (conservees.length !== actuelles.length) {
+      this.form.patchValue({ finalites: conservees }, { emitEvent: false });
     }
 
     this.cdr.detectChanges();
@@ -298,14 +283,72 @@ export class RisquesFormComponent implements OnInit {
    * à la création, vérifiée aussi côté backend) : elle indique laquelle des
    * finalités du processus ce risque menace concrètement.
    */
+  /** DGI : un risque peut menacer plusieurs finalités du processus */
   selectFinalite(finalite: string): void {
-    this.selectedFinalite = finalite;
-    this.form.patchValue({ finalite });
-    this.form.get('finalite')?.markAsTouched();
+    const actuelles: string[] = this.form.get('finalites')?.value || [];
+    const finalites = actuelles.includes(finalite)
+      ? actuelles.filter(f => f !== finalite)
+      : [...actuelles, finalite];
+    this.form.patchValue({ finalites });
+    this.form.get('finalites')?.markAsTouched();
+    this.form.markAsDirty();
+  }
+
+  isFinaliteSelectionnee(finalite: string): boolean {
+    return (this.form.get('finalites')?.value || []).includes(finalite);
+  }
+
+  ajouterFacteur(): void {
+    const v = this.nouveauFacteur.trim();
+    if (!v) return;
+    if (v.length > 500) {
+      this.error = 'Un facteur déclencheur ne peut pas dépasser 500 caractères';
+      return;
+    }
+    if (this.facteursDeclencheurs.some(f => f.toLowerCase() === v.toLowerCase())) {
+      this.error = 'Ce facteur déclencheur existe déjà';
+      return;
+    }
+    this.facteursDeclencheurs.push(v);
+    this.nouveauFacteur = '';
+    this.error = null;
+    this.cdr.detectChanges();
+  }
+
+  supprimerFacteur(index: number): void {
+    this.facteursDeclencheurs.splice(index, 1);
+    this.cdr.detectChanges();
+  }
+
+  /** DGI : sauvegarde automatique de la saisie, reprise après une déconnexion */
+  private demarrerBrouillon(): void {
+    this.brouillonService.demarrer({
+      cle: `risque:${this.code ?? 'nouveau'}`,
+      form: this.form,
+      destroyRef: this.destroyRef,
+      extra: {
+        lire: () => ({
+          causes: this.causesProbables,
+          consequences: this.consequencesProbables,
+          facteurs: this.facteursDeclencheurs,
+          pratiques: this.bonnesPratiques,
+          mode: this.modeCalculMaitrise,
+          poids: this.poidsBonnesPratiques
+        }),
+        restaurer: (v: any) => {
+          this.causesProbables = v?.causes ?? this.causesProbables;
+          this.consequencesProbables = v?.consequences ?? this.consequencesProbables;
+          this.facteursDeclencheurs = v?.facteurs ?? this.facteursDeclencheurs;
+          this.bonnesPratiques = v?.pratiques ?? this.bonnesPratiques;
+          this.modeCalculMaitrise = v?.mode ?? this.modeCalculMaitrise;
+          this.poidsBonnesPratiques = v?.poids ?? this.poidsBonnesPratiques;
+        }
+      }
+    }).then(() => this.cdr.detectChanges());
   }
 
   isStep0Valid(): boolean {
-    return ['codeProcessus', 'typeRisque', 'libelle', 'finalite', 'dateIdentification']
+    return ['codeProcessus', 'codeCategorie', 'libelle', 'finalites', 'dateIdentification']
       .every(field => {
         const control = this.form.get(field);
         return !control || control.disabled || control.valid;
@@ -330,7 +373,7 @@ export class RisquesFormComponent implements OnInit {
     applyZodValidation(this.form, risqueSchema, this.form.getRawValue());
 
     if (this.currentStep === 0) {
-      ['codeProcessus', 'typeRisque', 'libelle', 'finalite', 'dateIdentification'].forEach(field => this.form.get(field)?.markAsTouched());
+      ['codeProcessus', 'codeCategorie', 'libelle', 'finalites', 'dateIdentification'].forEach(field => this.form.get(field)?.markAsTouched());
       if (!this.isStep0Valid()) {
         return;
       }
@@ -392,12 +435,21 @@ export class RisquesFormComponent implements OnInit {
       return;
     }
 
+    // Mode pondéré : chaque catégorie non vide doit totaliser 100
+    const erreurPoids = this.verifierPonderation();
+    if (erreurPoids) {
+      this.bonnesPratiquesError = erreurPoids;
+      this.currentStep = 2;
+      this.maxReachedStep = Math.max(this.maxReachedStep, 2);
+      return;
+    }
+
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer ce risque ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter ce risque ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de ce risque ?' : 'Voulez-vous créer ce risque ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {
@@ -419,13 +471,19 @@ export class RisquesFormComponent implements OnInit {
     const request: RisqueRequest = {
       code: raw.code,
       libelle: raw.libelle,
-      finalite: raw.finalite,
+      finalites: raw.finalites || [],
+      description: raw.description?.trim() || undefined,
+      facteursDeclencheurs: this.facteursDeclencheurs,
       causeProbable: this.causesProbables,
       consequenceProbable: this.consequencesProbables,
       bonnesPratiques: this.bonnesPratiques,
+      modeCalculMaitrise: this.modeCalculMaitrise,
+      poidsBonnesPratiques: this.modeCalculMaitrise === 'PONDERE'
+        ? Object.fromEntries(this.bonnesPratiques.map(b => [b, Number(this.poidsBonnesPratiques[b]) || 0]))
+        : undefined,
       dateIdentification: raw.dateIdentification,
       codeProcessus: raw.codeProcessus,
-      typeRisque: raw.typeRisque
+      codeCategorie: raw.codeCategorie
     };
 
     if (this.isEditMode && this.code) {
@@ -433,6 +491,7 @@ export class RisquesFormComponent implements OnInit {
       this.risqueService.updateByCode(this.code, request).subscribe({
 
         next: () => {
+          this.brouillonService.effacer(`risque:${this.code ?? 'nouveau'}`);
 
           this.loading = false;
 
@@ -460,6 +519,7 @@ export class RisquesFormComponent implements OnInit {
       this.risqueService.create(request).subscribe({
 
         next: () => {
+          this.brouillonService.effacer(`risque:${this.code ?? 'nouveau'}`);
 
           this.loading = false;
 
@@ -577,7 +637,13 @@ export class RisquesFormComponent implements OnInit {
     return this.bonnesPratiques.filter(b => this.isProtection(b)).length;
   }
 
-  ajouterBonnesPratiqueTypee(type: 'prevention' | 'protection'): void {
+  /**
+   * Ajoute la bonne pratique saisie dans une catégorie, ou dans les deux
+   * (observation IGF 1.3 : une même bonne pratique peut être à la fois
+   * préventive et protectrice). Le doublon n'est refusé qu'au sein d'une
+   * même catégorie.
+   */
+  ajouterBonnesPratiqueTypee(type: 'prevention' | 'protection' | 'les-deux'): void {
     const trimmed = this.nouvelleBonnePratique.trim();
 
     if (!trimmed) {
@@ -589,16 +655,21 @@ export class RisquesFormComponent implements OnInit {
       return;
     }
 
-    const prefix = type === 'prevention' ? '[Prévention]' : '[Protection]';
-    const withPrefix = `${prefix} ${trimmed}`;
+    const types: Array<'prevention' | 'protection'> =
+      type === 'les-deux' ? ['prevention', 'protection'] : [type];
 
-    // Vérifier les doublons (sur le texte brut, sans préfixe)
-    if (this.bonnesPratiques.some(b => this.cleanPratiqueText(b).toLowerCase() === trimmed.toLowerCase())) {
-      this.error = 'Cette bonne pratique existe déjà';
+    const aAjouter = types
+      .map(t => `${t === 'prevention' ? '[Prévention]' : '[Protection]'} ${trimmed}`)
+      .filter(withPrefix => !this.bonnesPratiques.some(b => b.toLowerCase() === withPrefix.toLowerCase()));
+
+    if (aAjouter.length === 0) {
+      this.error = type === 'les-deux'
+        ? 'Cette bonne pratique existe déjà dans les deux catégories'
+        : 'Cette bonne pratique existe déjà dans cette catégorie';
       return;
     }
 
-    this.bonnesPratiques.push(withPrefix);
+    this.bonnesPratiques.push(...aAjouter);
     this.nouvelleBonnePratique = '';
     this.bonnesPratiquesError = null;
     this.error = null;
@@ -610,7 +681,58 @@ export class RisquesFormComponent implements OnInit {
     this.ajouterBonnesPratiqueTypee(this.nouvelleBonnePratiqueType);
   }
 
+  // ========== Pondération des bonnes pratiques (IGF 1.2) ==========
+
+  /** Somme des poids saisis pour une catégorie */
+  sommePoids(type: 'prevention' | 'protection'): number {
+    return this.bonnesPratiques
+      .filter(b => type === 'prevention' ? this.isPrevention(b) : this.isProtection(b))
+      .reduce((total, b) => total + (Number(this.poidsBonnesPratiques[b]) || 0), 0);
+  }
+
+  /** Répartit 100 à parts égales entre les pratiques de chaque catégorie */
+  repartirPoidsEquitablement(): void {
+    for (const type of ['prevention', 'protection'] as const) {
+      const pratiques = this.bonnesPratiques.filter(b => type === 'prevention' ? this.isPrevention(b) : this.isProtection(b));
+      if (pratiques.length === 0) continue;
+      const base = Math.floor(100 / pratiques.length);
+      pratiques.forEach((b, i) => {
+        // Le reste de la division est donné aux premières pratiques
+        this.poidsBonnesPratiques[b] = base + (i < 100 - base * pratiques.length ? 1 : 0);
+      });
+    }
+    this.bonnesPratiquesError = null;
+    this.cdr.detectChanges();
+  }
+
+  onModeCalculChange(mode: 'LINEAIRE' | 'PONDERE'): void {
+    this.modeCalculMaitrise = mode;
+    if (mode === 'PONDERE' && this.bonnesPratiques.every(b => !this.poidsBonnesPratiques[b])) {
+      this.repartirPoidsEquitablement();
+    }
+    this.bonnesPratiquesError = null;
+    this.cdr.detectChanges();
+  }
+
+  /** Message d'erreur si la pondération est invalide, sinon null */
+  verifierPonderation(): string | null {
+    if (this.modeCalculMaitrise !== 'PONDERE') return null;
+    for (const type of ['prevention', 'protection'] as const) {
+      const pratiques = this.bonnesPratiques.filter(b => type === 'prevention' ? this.isPrevention(b) : this.isProtection(b));
+      if (pratiques.length === 0) continue;
+      if (pratiques.some(b => { const v = Number(this.poidsBonnesPratiques[b]); return !Number.isInteger(v) || v < 1 || v > 100; })) {
+        return `Mode pondéré : chaque bonne pratique de ${type === 'prevention' ? 'prévention' : 'protection'} doit avoir un poids entier entre 1 et 100`;
+      }
+      const somme = this.sommePoids(type);
+      if (somme !== 100) {
+        return `Mode pondéré : la somme des poids de ${type === 'prevention' ? 'prévention' : 'protection'} doit être égale à 100 (actuellement ${somme})`;
+      }
+    }
+    return null;
+  }
+
   supprimerBonnesPratiques(index: number): void {
+    delete this.poidsBonnesPratiques[this.bonnesPratiques[index]];
     this.bonnesPratiques.splice(index, 1);
     // Afficher l'erreur si la liste devient vide
     if (this.bonnesPratiques.length === 0) {

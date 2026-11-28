@@ -51,21 +51,21 @@
                 </p>
               </div>
 
-              <!-- Type de risque -->
+              <!-- Catégorie de risque (DGI : référentiel paramétrable) -->
               <div>
                 <label class="mb-2 block text-sm font-semibold text-slate-700">
-                  Type de risque <span class="text-red-500">*</span>
+                  Catégorie de risque <span class="text-red-500">*</span>
                 </label>
-                <select formControlName="typeRisque"
+                <select formControlName="codeCategorie"
                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none">
-                  <option value="">Sélectionner un type</option>
-                  <option *ngFor="let option of typeRisqueOptions" [value]="option.value">
-                    {{ option.label }}
+                  <option value="">Sélectionner une catégorie</option>
+                  <option *ngFor="let c of categories" [value]="c.code">
+                    {{ c.libelle }}{{ c.actif ? '' : ' (désactivée)' }}
                   </option>
                 </select>
-                <p *ngIf="form.get('typeRisque')?.invalid && form.get('typeRisque')?.touched"
+                <p *ngIf="form.get('codeCategorie')?.invalid && form.get('codeCategorie')?.touched"
                   class="mt-1 text-xs text-red-600">
-                  {{ getFieldError('typeRisque') }}
+                  {{ getFieldError('codeCategorie') }}
                 </p>
               </div>
 
@@ -99,28 +99,28 @@
               <!-- Finalité du processus menacée par ce risque -->
               <div class="md:col-span-2" *ngIf="finalitesProcessus.length > 0">
                 <label class="mb-2 block text-sm font-semibold text-slate-700">
-                  Finalité du processus menacée <span *ngIf="isRequired('finalite')" class="text-red-500">*</span>
+                  Finalité(s) du processus menacée(s) <span *ngIf="isRequired('finalites')" class="text-red-500">*</span>
                 </label>
                 <div class="space-y-2">
                   <button type="button" *ngFor="let finalite of finalitesProcessus; let i = index"
                     (click)="selectFinalite(finalite)"
-                    [class]="'w-full flex items-center gap-3 rounded-lg px-4 py-3 text-left border transition ' + (selectedFinalite === finalite ? 'bg-emerald-100 border-emerald-400 ring-1 ring-emerald-400' : 'bg-emerald-50 border-transparent hover:bg-emerald-100')">
+                    [class]="'w-full flex items-center gap-3 rounded-lg px-4 py-3 text-left border transition ' + (isFinaliteSelectionnee(finalite) ? 'bg-emerald-100 border-emerald-400 ring-1 ring-emerald-400' : 'bg-emerald-50 border-transparent hover:bg-emerald-100')">
                     <span
-                      [class]="'flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold ' + (selectedFinalite === finalite ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-700')">
-                      <svg *ngIf="selectedFinalite === finalite" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      [class]="'flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold ' + (isFinaliteSelectionnee(finalite) ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-700')">
+                      <svg *ngIf="isFinaliteSelectionnee(finalite)" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="20 6 9 17 4 12"></polyline>
                       </svg>
-                      <ng-container *ngIf="selectedFinalite !== finalite">{{ i + 1 }}</ng-container>
+                      <ng-container *ngIf="!isFinaliteSelectionnee(finalite)">{{ i + 1 }}</ng-container>
                     </span>
                     <span class="text-sm text-slate-700">{{ finalite }}</span>
                   </button>
                 </div>
-                <p *ngIf="form.get('finalite')?.invalid && form.get('finalite')?.touched"
+                <p *ngIf="form.get('finalites')?.invalid && form.get('finalites')?.touched"
                   class="mt-2 text-xs text-red-600">
-                  {{ getFieldError('finalite') }}
+                  {{ getFieldError('finalites') }}
                 </p>
-                <p *ngIf="!(form.get('finalite')?.invalid && form.get('finalite')?.touched)" class="mt-2 text-xs text-slate-500">
-                  Sélectionnez la finalité du processus que ce risque menace concrètement.
+                <p *ngIf="!(form.get('finalites')?.invalid && form.get('finalites')?.touched)" class="mt-2 text-xs text-slate-500">
+                  Sélectionnez toutes les finalités du processus que ce risque menace (plusieurs choix possibles).
                 </p>
               </div>
 
@@ -134,8 +134,23 @@
           </div>
 
           <div class="space-y-4" *ngIf="currentStep === 1">
-            <h3 class="text-lg font-semibold text-slate-900">Causes & conséquences</h3>
+            <h3 class="text-lg font-semibold text-slate-900">Définition du risque</h3>
             <div class="grid grid-cols-1 gap-4">
+              <!-- Description (DGI : nature du risque) -->
+              <div>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">
+                  Description du risque
+                  <span class="ml-1 text-xs font-normal text-slate-400">(nature du risque, pour une compréhension commune)</span>
+                </label>
+                <textarea formControlName="description" rows="4" maxlength="5000"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"
+                  placeholder="Décrire en quoi consiste ce risque, dans quelles situations il se présente..."></textarea>
+                <p *ngIf="form.get('description')?.invalid && form.get('description')?.touched"
+                  class="mt-1 text-xs text-red-600">
+                  {{ getFieldError('description') }}
+                </p>
+              </div>
+
               <!-- Cause probable -->
               <div>
                 <div class="flex items-center justify-between mb-2">
@@ -251,6 +266,40 @@
                   Aucune conséquence probable ajoutée. Au moins une conséquence probable est requise.
                 </p>
               </div>
+
+              <!-- Facteurs déclencheurs (DGI) -->
+              <div>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">
+                  Facteurs déclencheurs
+                  <span class="ml-1 text-xs font-normal text-slate-400">(événements ou circonstances qui provoquent la survenance du risque)</span>
+                </label>
+                <div class="flex gap-2 mb-3">
+                  <input [(ngModel)]="nouveauFacteur" [ngModelOptions]="{standalone: true}"
+                    (keyup.enter)="ajouterFacteur()" type="text" maxlength="500"
+                    class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"
+                    placeholder="Saisir un facteur déclencheur et appuyer sur Entrée..." />
+                  <button (click)="ajouterFacteur()" type="button"
+                    class="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 whitespace-nowrap">
+                    + Ajouter
+                  </button>
+                </div>
+                <div *ngIf="facteursDeclencheurs.length > 0" class="space-y-2">
+                  <div *ngFor="let f of facteursDeclencheurs; let i = index"
+                    class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold">{{ i + 1 }}</span>
+                      <span class="text-sm text-slate-700 truncate">{{ f }}</span>
+                    </div>
+                    <button (click)="supprimerFacteur(i)" type="button" class="flex-shrink-0 text-slate-400 hover:text-red-600 transition" title="Supprimer ce facteur">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <p *ngIf="facteursDeclencheurs.length === 0" class="mt-1 text-xs text-slate-400 italic">Facultatif.</p>
+              </div>
             </div>
           </div>
 
@@ -280,6 +329,47 @@
                   </span>
                 </div>
 
+                <!-- Mode de calcul de la maîtrise (IGF 1.2) -->
+                <div class="mb-3 rounded-xl border border-slate-200 bg-white p-3">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-600">Calcul de la maîtrise</span>
+                    <div class="inline-flex rounded-lg border border-slate-200 p-0.5">
+                      <button type="button" (click)="onModeCalculChange('LINEAIRE')"
+                        [class]="modeCalculMaitrise === 'LINEAIRE' ? 'rounded-md bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white' : 'rounded-md px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100'">
+                        Linéaire
+                      </button>
+                      <button type="button" (click)="onModeCalculChange('PONDERE')"
+                        [class]="modeCalculMaitrise === 'PONDERE' ? 'rounded-md bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white' : 'rounded-md px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100'">
+                        Pondéré
+                      </button>
+                    </div>
+                    <button *ngIf="modeCalculMaitrise === 'PONDERE' && bonnesPratiques.length > 0" type="button"
+                      (click)="repartirPoidsEquitablement()"
+                      class="text-xs font-medium text-emerald-700 hover:text-emerald-800 underline">
+                      Répartir équitablement
+                    </button>
+                  </div>
+                  <p class="mt-2 text-xs text-slate-500" *ngIf="modeCalculMaitrise === 'LINEAIRE'">
+                    Toutes les bonnes pratiques d'une catégorie ont le même poids.
+                  </p>
+                  <div *ngIf="modeCalculMaitrise === 'PONDERE'" class="mt-2 space-y-1">
+                    <p class="text-xs text-slate-500">
+                      Saisissez le poids (%) de chaque bonne pratique. La somme doit valoir 100 dans chaque catégorie.
+                      Score = arrondi(Σ poids des pratiques mises en œuvre × 3 / 100).
+                    </p>
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                      <span *ngIf="countPrevention > 0"
+                        [class]="sommePoids('prevention') === 100 ? 'rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-700' : 'rounded-full bg-red-100 px-2.5 py-1 text-red-700'">
+                        Prévention : {{ sommePoids('prevention') }} / 100
+                      </span>
+                      <span *ngIf="countProtection > 0"
+                        [class]="sommePoids('protection') === 100 ? 'rounded-full bg-blue-100 px-2.5 py-1 text-blue-700' : 'rounded-full bg-red-100 px-2.5 py-1 text-red-700'">
+                        Protection : {{ sommePoids('protection') }} / 100
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Champ + deux boutons ajouter -->
                 <div class="flex gap-2 mb-3">
                   <input [(ngModel)]="nouvelleBonnePratique" [ngModelOptions]="{standalone: true}"
@@ -293,6 +383,11 @@
                   <button (click)="ajouterBonnesPratiqueTypee('protection')" type="button"
                     class="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 whitespace-nowrap">
                     + Protection
+                  </button>
+                  <button (click)="ajouterBonnesPratiqueTypee('les-deux')" type="button"
+                    title="La bonne pratique est à la fois préventive et protectrice"
+                    class="rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-teal-600 whitespace-nowrap">
+                    + Les deux
                   </button>
                 </div>
 
@@ -324,6 +419,14 @@
                         Non typé
                       </span>
                       <span class="text-sm text-slate-700 truncate">{{ cleanPratiqueText(pratique) }}</span>
+                    </div>
+                    <div *ngIf="modeCalculMaitrise === 'PONDERE'" class="flex flex-shrink-0 items-center gap-1">
+                      <input type="number" min="1" max="100" step="1"
+                        [(ngModel)]="poidsBonnesPratiques[pratique]" [ngModelOptions]="{standalone: true}"
+                        (ngModelChange)="bonnesPratiquesError = null"
+                        [attr.aria-label]="'Poids de ' + cleanPratiqueText(pratique)"
+                        class="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-sm focus:border-green-400 focus:outline-none" />
+                      <span class="text-xs text-slate-500">%</span>
                     </div>
                     <button (click)="supprimerBonnesPratiques(i)" type="button"
                       class="flex-shrink-0 text-slate-400 hover:text-red-600 transition"
@@ -365,7 +468,7 @@
               </button>
               <button type="submit" *ngIf="currentStep === steps.length - 1" [disabled]="loading"
                 class="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50">
-                {{ isEditMode ? 'Modifier' : 'Créer' }}
+                {{ isEditMode ? 'Modifier' : 'Ajouter' }}
               </button>
             </div>
           </div>

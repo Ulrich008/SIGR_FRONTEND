@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
 import { Component, ChangeDetectorRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -11,10 +13,13 @@ import { AuthService } from '../../../../core/services/auth.service';
 @Component({
   standalone: true,
   selector: 'app-alertes-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './alertes-detail.component.html'
 })
 export class AlertesDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
   notification: NotificationResponse | null = null;
   loading = false;
   error: string | null = null;
@@ -77,6 +82,16 @@ export class AlertesDetailComponent implements OnInit {
     if (this.estUnRisque(this.notification.type)) {
       return ['/risques', this.notification.codeElement];
     }
+    if (this.notification.type.startsWith('ACTION_')) {
+      return ['/actions', this.notification.codeElement];
+    }
+    // IGF 2.3 — circuit étendu et validation globale
+    const type = this.notification.type;
+    if (type.startsWith('PROCESSUS_')) return ['/processus', this.notification.codeElement];
+    if (type.startsWith('EVALUATION_')) return ['/evaluations', this.notification.codeElement];
+    if (type.startsWith('PLAN_MITIGATION_')) return ['/plans-mitigation', this.notification.codeElement];
+    if (type.startsWith('BLOC_')) return ['/validation-globale'];
+    if (type === 'RECOMMANDATION_CI_ECHUE') return ['/controle-interne/rapports', this.notification.codeElement];
     return ['/indicateurs', this.notification.codeElement];
   }
 
@@ -84,7 +99,8 @@ export class AlertesDetailComponent implements OnInit {
     return type === 'RISQUE_SANS_MITIGATION'
       || type === 'RISQUE_SANS_ACTIONS_EN_COURS'
       || type === 'RISQUE_EN_ATTENTE_VALIDATION'
-      || type === 'RISQUE_EN_ATTENTE_TRANSMISSION';
+      || type === 'RISQUE_EN_ATTENTE_TRANSMISSION'
+      || type === 'RISQUE_DECISION_VALIDATION';
   }
 
   getSeveriteBadgeClass(severite: string): string {
@@ -114,7 +130,21 @@ export class AlertesDetailComponent implements OnInit {
       case 'INDICATEUR_SEUIL_DEPASSE':      return 'Seuil dépassé';
       case 'INDICATEUR_ECHEANCE_PROCHE':    return 'Échéance proche';
       case 'RISQUE_EN_ATTENTE_VALIDATION':  return 'En attente de validation';
-      case 'RISQUE_EN_ATTENTE_TRANSMISSION': return 'En attente de transmission';
+      case 'RISQUE_EN_ATTENTE_TRANSMISSION': return 'À corriger et retransmettre';
+      case 'RISQUE_DECISION_VALIDATION':    return 'Décision de validation';
+      case 'ACTION_ECHEANCE_PROCHE':        return 'Échéance d\'action proche';
+      case 'ACTION_EN_RETARD':              return 'Action en retard';
+      case 'ACTION_ESCALADE':               return 'Escalade : retard persistant';
+      case 'RECOMMANDATION_CI_ECHUE':       return 'Recommandations CI échues';
+      case 'ACTION_FINANCIERE_HORS_PTA':    return 'Action financière hors PTA';
+      case 'PROCESSUS_EN_ATTENTE_VALIDATION':       return 'Processus en attente de validation';
+      case 'PROCESSUS_DECISION_VALIDATION':         return 'Décision sur un processus';
+      case 'EVALUATION_EN_ATTENTE_VALIDATION':      return 'Évaluation en attente de validation';
+      case 'EVALUATION_DECISION_VALIDATION':        return 'Décision sur une évaluation';
+      case 'PLAN_MITIGATION_EN_ATTENTE_VALIDATION': return 'Plan de mitigation en attente de validation';
+      case 'PLAN_MITIGATION_DECISION_VALIDATION':   return 'Décision sur un plan de mitigation';
+      case 'BLOC_EN_ATTENTE_VALIDATION':            return 'Cartographie consolidée à valider';
+      case 'BLOC_DECISION_VALIDATION':              return 'Décision sur la cartographie consolidée';
       default:                               return type;
     }
   }

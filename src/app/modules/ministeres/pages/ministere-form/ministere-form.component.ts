@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ImageUploadComponent } from '../../../../shared/image-upload/image-upload.component';
+import { ViewChild, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -15,11 +16,12 @@ import { PageHeaderComponent } from '../../../../shared/page-header/page-header.
 @Component({
   standalone: true,
   selector: 'app-ministere-form',
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ImageUploadComponent],
   templateUrl: './ministere-form.component.html'
 })
 export class MinistereFormComponent implements OnInit {
   form: FormGroup;
+  @ViewChild('logo') logo?: ImageUploadComponent;
   loading = false;
   error: string | null = null;
   ministereId: string | null = null;
@@ -83,11 +85,11 @@ export class MinistereFormComponent implements OnInit {
 
     const estEdition = !!this.ministereId;
     Swal.fire({
-      title: estEdition ? 'Enregistrer les modifications ?' : 'Créer ce ministère ?',
+      title: estEdition ? 'Enregistrer les modifications ?' : 'Ajouter ce ministère ?',
       text: estEdition ? 'Voulez-vous enregistrer les modifications de ce ministère ?' : 'Voulez-vous créer ce ministère ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: estEdition ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: estEdition ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {
@@ -107,6 +109,12 @@ export class MinistereFormComponent implements OnInit {
 
     action.subscribe({
       next: () => {
+        // Nouveau ministère : le logo choisi est envoyé une fois le ministère créé
+        if (!this.ministereId) {
+          this.logo?.envoyerEnAttente(request.code).subscribe({
+            error: e => Swal.fire({ title: 'Logo non enregistré', text: e?.message, icon: 'warning' })
+          });
+        }
         this.loading = false;
         const message = this.ministereId ? 'Ministère modifié avec succès' : 'Ministère créé avec succès';
         Swal.fire({

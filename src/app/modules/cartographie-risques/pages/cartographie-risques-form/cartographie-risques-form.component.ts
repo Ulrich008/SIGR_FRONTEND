@@ -142,11 +142,11 @@ export class CartographieRisquesFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer cette cartographie ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter cette cartographie ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de cette cartographie ?' : 'Voulez-vous créer cette cartographie ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {

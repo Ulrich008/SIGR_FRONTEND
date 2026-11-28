@@ -1,80 +1,71 @@
-<app-main-layout
-  [menuItems]="menuItems"
-  activeMenu="Suivi des Recommandations des CI"
-  searchPlaceholder="Rechercher..."
-  organizationName="Ministère de l'Économie et des Finances"
-  userInitials="AD">
+<app-main-layout [menuItems]="menuItems" activeMenu="Suivi des Recommandations des CI" searchPlaceholder="Rechercher...">
 
   <div class="p-4 md:p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
 
-      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div>
-          <p class="text-sm text-gray-500">Suivi des Risques</p>
-          <h1 class="text-2xl font-semibold text-slate-900">Suivi des Recommandations des CI</h1>
-        </div>
-        <button (click)="retour()" class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-          Retour
-        </button>
-      </div>
+      <!-- En-tête : identité de l'élément et toutes les actions -->
+      <app-page-header subtitle="Suivi · Recommandations du contrôle interne" [title]="rapport?.libelleUniteAdministrative || 'Suivi des recommandations'"
+        [description]="rapport ? 'Rapport ' + rapport.code + ' · ' + rapport.libelleProcessus : undefined">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <button actions type="button" (click)="retour()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="rapport && canDecider" type="button" (click)="ouvrirDecisionModal()" [class]="btn.secondaire">Donner la décision</button>
+        <button actions *ngIf="rapport && canModifierStatut" type="button" (click)="ouvrirStatutModal()" [class]="btn.principal">Mettre à jour le statut</button>
+      </app-page-header>
 
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement...</div>
 
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement...</span>
-      </div>
+      <div *ngIf="!loading && rapport" class="grid gap-6 lg:grid-cols-3">
 
-      <div *ngIf="!loading && rapport" class="rounded-3xl bg-white p-6 shadow-sm space-y-6">
+        <!-- Contenu -->
+        <div class="space-y-6 lg:col-span-2">
+          <app-detail-section titre="Recommandations" [compteur]="recommandations.length">
+            <p *ngIf="recommandations.length === 0" class="text-sm italic text-slate-400">Aucune recommandation.</p>
+            <ol *ngIf="recommandations.length > 0" class="space-y-2">
+              <li *ngFor="let r of recommandations; let i = index" class="flex gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                <span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">{{ i + 1 }}</span>
+                <span>{{ r }}</span>
+              </li>
+            </ol>
+          </app-detail-section>
 
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-6 border-b border-slate-200">
-          <div>
-            <div class="flex items-center gap-3 mb-2">
-              <span class="inline-block rounded-md bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700">{{ rapport.code }}</span>
-              <span [class]="'inline-block rounded-full px-3 py-1 text-sm font-medium ' + getStatutBadgeClass(rapport.statutSuivi)">
-                {{ getStatutLabel(rapport.statutSuivi) }}
-              </span>
+          <app-detail-section titre="Actions correctrices" [compteur]="rapport.actionsCorrectives?.length || 0">
+            <p *ngIf="!rapport.actionsCorrectives?.length" class="text-sm italic text-slate-400">Aucune action correctrice.</p>
+            <div *ngIf="rapport.actionsCorrectives?.length" class="divide-y divide-slate-100 rounded-2xl border border-slate-200">
+              <div *ngFor="let action of rapport.actionsCorrectives" class="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-slate-800">{{ action.libelle }}</p>
+                <p class="flex-shrink-0 text-xs text-slate-500">du {{ formatDate(action.dateDebut) }} au {{ formatDate(action.dateFin) }}</p>
+              </div>
             </div>
-            <h2 class="text-xl font-semibold text-slate-900">{{ rapport.libelleUniteAdministrative }}</h2>
-            <p class="text-sm text-slate-500">{{ rapport.libelleProcessus }} — émis le {{ formatDate(rapport.dateEmission) }}</p>
-          </div>
-
-          <div class="flex flex-col gap-2 items-end">
-            <button *ngIf="canModifierStatut" (click)="ouvrirStatutModal()"
-              class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600">
-              Mettre à jour le statut
-            </button>
-            <button *ngIf="canDecider" (click)="ouvrirDecisionModal()"
-              class="inline-flex items-center justify-center rounded-lg bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-200">
-              Donner la décision
-            </button>
-          </div>
+          </app-detail-section>
         </div>
 
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Recommandations</h3>
-          <p *ngIf="recommandations.length === 0" class="text-sm text-slate-400 italic">Aucune recommandation.</p>
-          <ul *ngIf="recommandations.length > 0" class="space-y-1">
-            <li *ngFor="let r of recommandations" class="text-sm text-slate-700">• {{ r }}</li>
-          </ul>
-        </div>
+        <!-- Colonne latérale -->
+        <aside class="space-y-6">
+          <app-detail-section titre="Informations clés">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Rapport">
+                <span class="inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-sm font-bold text-emerald-700">{{ rapport.code }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Statut du suivi">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-medium ' + getStatutBadgeClass(rapport.statutSuivi)">{{ getStatutLabel(rapport.statutSuivi) }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Unité administrative">{{ rapport.libelleUniteAdministrative }}</app-detail-champ>
+              <app-detail-champ libelle="Processus">{{ rapport.libelleProcessus }}</app-detail-champ>
+              <app-detail-champ libelle="Date d'émission">{{ formatDate(rapport.dateEmission) }}</app-detail-champ>
+            </div>
+          </app-detail-section>
 
-        <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide">Actions correctrices</h3>
-          <p *ngIf="!rapport.actionsCorrectives || rapport.actionsCorrectives.length === 0" class="text-sm text-slate-400 italic">Aucune action correctrice.</p>
-          <ul *ngIf="rapport.actionsCorrectives && rapport.actionsCorrectives.length > 0" class="space-y-1">
-            <li *ngFor="let action of rapport.actionsCorrectives" class="text-sm text-slate-700">
-              • {{ action.libelle }} <span class="text-xs text-slate-400">(du {{ formatDate(action.dateDebut) }} au {{ formatDate(action.dateFin) }})</span>
-            </li>
-          </ul>
-        </div>
-
-        <div *ngIf="rapport.decisionSuivi" class="rounded-xl bg-blue-50 p-4">
-          <p class="text-xs font-semibold uppercase tracking-wide text-blue-500 mb-1">Décision de la CCI — {{ formatDate(rapport.dateDecisionSuivi) }}</p>
-          <p class="text-sm text-blue-700 whitespace-pre-line">{{ rapport.decisionSuivi }}</p>
-        </div>
-
+          <app-detail-section titre="Décision de la CCI">
+            <ng-container *ngIf="rapport.decisionSuivi; else pasDeDecision">
+              <p class="mb-1 text-xs text-slate-500">Le {{ formatDate(rapport.dateDecisionSuivi) }}</p>
+              <p class="whitespace-pre-line rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{{ rapport.decisionSuivi }}</p>
+            </ng-container>
+          </app-detail-section>
+        </aside>
       </div>
-
     </div>
   </div>
 
@@ -180,3 +171,5 @@
   </div>
 
 </app-main-layout>
+
+<ng-template #pasDeDecision><span class="text-sm italic text-slate-400">Pas encore de décision.</span></ng-template>

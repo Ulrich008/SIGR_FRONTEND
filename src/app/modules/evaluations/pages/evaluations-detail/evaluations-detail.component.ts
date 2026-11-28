@@ -1,3 +1,6 @@
+import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
+import { CircuitValidationComponent } from '../../../../shared/circuit-validation/circuit-validation.component';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
@@ -11,10 +14,13 @@ import { AuthService } from '../../../../core/services/auth.service';
 @Component({
   standalone: true,
   selector: 'app-evaluations-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, RouterModule, MainLayoutComponent, CircuitValidationComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './evaluations-detail.component.html'
 })
 export class EvaluationsDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
   evaluation: EvaluationResponse | null = null;
   loading = false;
   error: string | null = null;

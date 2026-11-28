@@ -70,9 +70,52 @@ export class AuthService {
     );
   }
 
+  // ================= RENOUVELLEMENT DU JETON (DGI) =================
+  /**
+   * Renouvelle le jeton tant que l'utilisateur est actif (appelé par
+   * IdleTimeoutService), pour qu'une saisie longue ne soit pas coupée par
+   * l'expiration du jeton. Le jeton est réécrit dans le même stockage
+   * (session ou local) que celui choisi à la connexion.
+   */
+  renouveler(): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.API_URL}/renouveler`, {}).pipe(
+      tap(response => {
+        if (!this.isBrowser) return;
+        const storage = localStorage.getItem(this.TOKEN_KEY) ? localStorage : sessionStorage;
+        storage.setItem(this.TOKEN_KEY, response.token);
+        storage.setItem(this.USER_KEY, JSON.stringify(response));
+      })
+    );
+  }
+
+  /** Millisecondes restantes avant l'expiration du jeton courant (0 si absent ou illisible) */
+  getTokenRemainingMs(): number {
+    const token = this.getToken();
+    if (!token) return 0;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return Math.max(0, payload.exp * 1000 - Date.now());
+    } catch {
+      return 0;
+    }
+  }
+
   // ================= LOGOUT =================
-  logout(): void {
+  /**
+   * @param conserverBrouillons true pour une déconnexion subie (inactivité,
+   * jeton expiré) : les saisies en cours restent disponibles à la
+   * reconnexion. Une déconnexion volontaire les efface (poste partagé).
+   */
+  logout(conserverBrouillons = false): void {
     if (this.isBrowser) {
+      if (!conserverBrouillons) {
+        const matricule = this.getCurrentUser()?.matricule;
+        if (matricule) {
+          Object.keys(localStorage)
+            .filter(k => k.startsWith(`sigr_brouillon:${matricule}:`))
+            .forEach(k => localStorage.removeItem(k));
+        }
+      }
       this.clearStorages();
     }
     this.currentUserSubject.next(null);

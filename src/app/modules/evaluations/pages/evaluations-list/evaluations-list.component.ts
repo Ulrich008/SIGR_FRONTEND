@@ -7,6 +7,7 @@ import { MainLayoutComponent } from '../../../../layout/main-layout/main-layout.
 import { MenuItem } from '../../../../layout/sidebar/sidebar.component';
 import { MenuService } from '../../../../core/services/menu.service';
 import { EvaluationService } from '../../../../core/services/evaluation.service';
+import { RisqueService } from '../../../../core/services/risque.service';
 import { EvaluationResponse } from '../../../../core/models/evaluation.model';
 import { EtapeValidation } from '../../../../core/models/risque.model';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -24,6 +25,11 @@ export class EvaluationsListComponent implements OnInit {
   allEvaluations: EvaluationResponse[] = [];
   filteredEvaluations: EvaluationResponse[] = [];
   searchTerm: string = '';
+
+  /** DGI : filtre par catégorie de risques (catégorie du risque évalué) */
+  filtreCategorie = '';
+  categoriesPresentes: { code: string; libelle: string }[] = [];
+  private categorieParRisque = new Map<string, string>();
   loading = false;
   error: string | null = null;
   menuItems: MenuItem[];
@@ -35,6 +41,7 @@ export class EvaluationsListComponent implements OnInit {
 
   constructor(
     private evaluationService: EvaluationService,
+    private risqueService: RisqueService,
     private router: Router,
     private authService: AuthService,
     private menuService: MenuService,
@@ -66,6 +73,7 @@ export class EvaluationsListComponent implements OnInit {
         this.applyFilter();
         this.loading = false;
         this.cdr.detectChanges();
+        this.chargerCategories();
       },
       error: (err) => {
         this.loading = false;
@@ -75,11 +83,35 @@ export class EvaluationsListComponent implements OnInit {
     });
   }
 
+  /** Catégorie de chaque risque évalué, pour le filtre */
+  private chargerCategories(): void {
+    this.risqueService.getAll().subscribe({
+      next: risques => {
+        const vues = new Map<string, string>();
+        risques.forEach(r => {
+          const code = r.codeCategorie || r.typeRisque;
+          if (!code) return;
+          this.categorieParRisque.set(r.code, code);
+          if (!vues.has(code) && this.allEvaluations.some(e => e.codeRisque === r.code)) {
+            vues.set(code, r.libelleCategorie || String(r.typeRisque));
+          }
+        });
+        this.categoriesPresentes = [...vues.entries()].map(([code, libelle]) => ({ code, libelle }))
+          .sort((a, b) => a.libelle.localeCompare(b.libelle));
+        this.cdr.detectChanges();
+      },
+      error: () => { /* filtre par catégorie indisponible */ }
+    });
+  }
+
   applyFilter(): void {
     const terme = this.searchTerm.trim().toLowerCase();
-    this.filteredEvaluations = !terme
+    const parCategorie = !this.filtreCategorie
       ? this.allEvaluations
-      : this.allEvaluations.filter(e =>
+      : this.allEvaluations.filter(e => this.categorieParRisque.get(e.codeRisque) === this.filtreCategorie);
+    this.filteredEvaluations = !terme
+      ? parCategorie
+      : parCategorie.filter(e =>
           e.code.toLowerCase().includes(terme) ||
           e.libelleRisque?.toLowerCase().includes(terme) ||
           this.getAgentLabel(e).toLowerCase().includes(terme)

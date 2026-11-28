@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
@@ -21,10 +23,13 @@ import {
 @Component({
   standalone: true,
   selector: 'app-rapport-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './rapport-detail.component.html'
 })
 export class RapportDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
 
   menuItems: MenuItem[];
 

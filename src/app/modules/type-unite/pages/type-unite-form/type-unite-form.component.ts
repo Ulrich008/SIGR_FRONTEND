@@ -101,11 +101,11 @@ export class TypeUniteFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer ce type d\'unité ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter ce type d\'unité ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de ce type d\'unité ?' : 'Voulez-vous créer ce type d\'unité ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {

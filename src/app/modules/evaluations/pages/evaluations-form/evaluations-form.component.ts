@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { BrouillonService } from '../../../../core/services/brouillon.service';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -29,6 +30,34 @@ import { escapeHtml } from '../../../../core/utils/html-escape.util';
   templateUrl: './evaluations-form.component.html'
 })
 export class EvaluationsFormComponent implements OnInit {
+
+  // DGI : sauvegarde automatique de la saisie, reprise après une déconnexion
+  private brouillonService = inject(BrouillonService);
+  private destroyRefBrouillon = inject(DestroyRef);
+
+  private get cleBrouillon(): string {
+    return `evaluation:${this.code ?? 'nouveau'}`;
+  }
+
+  private demarrerBrouillon(): void {
+    this.brouillonService.demarrer({
+      cle: this.cleBrouillon,
+      form: this.form,
+      destroyRef: this.destroyRefBrouillon,
+      extra: {
+        lire: () => ({ existantes: this.existantesItems, aVenir: this.aVenirItems, pratiques: [...this.selectedBonnesPratiques] }),
+        restaurer: (v: any) => {
+          this.existantesItems = v?.existantes ?? this.existantesItems;
+          this.aVenirItems = v?.aVenir ?? this.aVenirItems;
+          if (Array.isArray(v?.pratiques)) this.selectedBonnesPratiques = new Set(v.pratiques);
+        }
+      }
+    }).then(() => this.cdr.detectChanges());
+  }
+
+  private effacerBrouillon(): void {
+    this.brouillonService.effacer(this.cleBrouillon);
+  }
   form: FormGroup;
   isEditMode = false;
   code?: string;
@@ -172,6 +201,7 @@ export class EvaluationsFormComponent implements OnInit {
 
           setTimeout(() => {
             this.patchForm(data.evaluation);
+            this.demarrerBrouillon();
             this.cdr.detectChanges();
           }, 0);
         },
@@ -226,6 +256,7 @@ export class EvaluationsFormComponent implements OnInit {
         this.allEvaluations = data.evaluations;
         this.loading = false;
         this.cdr.detectChanges();
+        this.demarrerBrouillon();
       },
       error: (err) => {
         this.loading = false;
@@ -368,10 +399,13 @@ export class EvaluationsFormComponent implements OnInit {
     for (const pratique of this.bonnesPratiquesRisque) {
       const texte = this.cleanPratiqueText(pratique);
       const texteMinuscule = texte.toLowerCase();
+      // Une bonne pratique à la fois préventive et protectrice (IGF 1.3)
+      // apparaît deux fois dans le risque avec le même libellé : on ne
+      // l'affiche qu'une fois.
       if (existantsText.includes(texteMinuscule)) {
-        this.existantesItems.push(texte);
+        if (!this.existantesItems.includes(texte)) this.existantesItems.push(texte);
       } else if (inexistantsText.includes(texteMinuscule)) {
-        this.aVenirItems.push(texte);
+        if (!this.aVenirItems.includes(texte)) this.aVenirItems.push(texte);
       } else {
         pratiquesRestantes.push(pratique);
       }
@@ -431,9 +465,9 @@ export class EvaluationsFormComponent implements OnInit {
   }
 
   /**
-   * Calcule automatiquement les scores de prévention et protection.
-   * Formule prévention : (nbre pratiques de prévention du risque présentes dans controleExistants * 3) / nbre total de prévention du risque
-   * Formule protection : (nbre pratiques de protection du risque présentes dans controleExistants * 3) / nbre total de protection du risque
+   * Calcule automatiquement les scores de prévention et protection, en
+   * mode linéaire ou pondéré selon le risque (même formule que
+   * EvaluationServiceImpl.calculerScoreMaitrise côté serveur).
    */
   calculateScoresFromExistants(): void {
     if (!this.currentRisque || !this.currentRisque.bonnesPratiques) {
@@ -447,28 +481,25 @@ export class EvaluationsFormComponent implements OnInit {
     const pratiquesPreventionRisque = allPratiques.filter(p => this.isPrevention(p));
     const pratiquesProtectionRisque = allPratiques.filter(p => this.isProtection(p));
 
-    // Compter combien de pratiques de prévention sont présentes dans controleExistants
-    const nbPreventionPresentes = pratiquesPreventionRisque.filter(p => {
-      const cleaned = this.cleanPratiqueText(p);
-      return existantsText.toLowerCase().includes(cleaned.toLowerCase());
-    }).length;
+    const texteExistants = existantsText.toLowerCase();
+    const estPresente = (p: string) => texteExistants.includes(this.cleanPratiqueText(p).toLowerCase());
 
-    // Compter combien de pratiques de protection sont présentes dans controleExistants
-    const nbProtectionPresentes = pratiquesProtectionRisque.filter(p => {
-      const cleaned = this.cleanPratiqueText(p);
-      return existantsText.toLowerCase().includes(cleaned.toLowerCase());
-    }).length;
+    // Score d'une catégorie (0 à 3) selon le mode du risque (IGF 1.2) :
+    // - LINEAIRE : arrondi(nb présentes × 3 / nb total de la catégorie)
+    // - PONDERE  : arrondi(Σ poids des présentes × 3 / 100)
+    const modePondere = this.currentRisque.modeCalculMaitrise === 'PONDERE';
+    const poids = this.currentRisque.poidsBonnesPratiques || {};
+    const score = (pratiques: string[]): number => {
+      if (pratiques.length === 0) return 0;
+      const presentes = pratiques.filter(estPresente);
+      const brut = modePondere
+        ? (presentes.reduce((total, p) => total + (poids[p] || 0), 0) * 3) / 100
+        : (presentes.length * 3) / pratiques.length;
+      return Math.min(3, Math.round(brut));
+    };
 
-    // Calculer les scores : (nbre_present * 3 / nbre_total), arrondi, plafonné à 3
-    let prevention = 0;
-    if (pratiquesPreventionRisque.length > 0) {
-      prevention = Math.min(3, Math.round((nbPreventionPresentes * 3) / pratiquesPreventionRisque.length));
-    }
-
-    let protection = 0;
-    if (pratiquesProtectionRisque.length > 0) {
-      protection = Math.min(3, Math.round((nbProtectionPresentes * 3) / pratiquesProtectionRisque.length));
-    }
+    const prevention = score(pratiquesPreventionRisque);
+    const protection = score(pratiquesProtectionRisque);
 
     // Mettre à jour les champs du formulaire sans émettre d'évènements pour éviter les boucles
     this.form.patchValue({ prevention, protection }, { emitEvent: false });
@@ -683,6 +714,7 @@ export class EvaluationsFormComponent implements OnInit {
 
     action$.subscribe({
       next: () => {
+        this.effacerBrouillon();
         this.loading = false;
         Swal.fire({
           title: this.isEditMode ? 'Modifié' : 'Créé',
@@ -727,15 +759,28 @@ export class EvaluationsFormComponent implements OnInit {
     return this.selectedBonnesPratiques.has(pratique);
   }
 
+  /**
+   * Retire de la liste les pratiques cochées ainsi que leurs « jumelles » :
+   * une bonne pratique à la fois préventive et protectrice (IGF 1.3) existe
+   * en deux exemplaires de même libellé, et le calcul de maîtrise (fait par
+   * correspondance de libellé) la compte déjà dans les deux catégories.
+   */
+  private retirerPratiquesSelectionneesEtJumelles(): void {
+    const libellesSelectionnes = new Set(
+      Array.from(this.selectedBonnesPratiques).map(p => this.cleanPratiqueText(p).toLowerCase())
+    );
+    this.bonnesPratiquesRisque = this.bonnesPratiquesRisque.filter(
+      p => !libellesSelectionnes.has(this.cleanPratiqueText(p).toLowerCase())
+    );
+  }
+
   addBonnesPratiquesToExistants(): void {
     const current = this.form.get('controleExistants')?.value || '';
     const nouvellesPratiques = Array.from(this.selectedBonnesPratiques).join('\n');
     this.form.patchValue({
       controleExistants: current ? `${current}\n${nouvellesPratiques}` : nouvellesPratiques
     });
-    this.bonnesPratiquesRisque = this.bonnesPratiquesRisque.filter(
-      p => !this.selectedBonnesPratiques.has(p)
-    );
+    this.retirerPratiquesSelectionneesEtJumelles();
     this.selectedBonnesPratiques.clear();
   }
 
@@ -745,9 +790,7 @@ export class EvaluationsFormComponent implements OnInit {
     this.form.patchValue({
       controleInexistants: current ? `${current}\n${nouvellesPratiques}` : nouvellesPratiques
     });
-    this.bonnesPratiquesRisque = this.bonnesPratiquesRisque.filter(
-      p => !this.selectedBonnesPratiques.has(p)
-    );
+    this.retirerPratiquesSelectionneesEtJumelles();
     this.selectedBonnesPratiques.clear();
   }
 }

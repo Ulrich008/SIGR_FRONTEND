@@ -1,3 +1,5 @@
+import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
@@ -14,10 +16,13 @@ import { RisqueResponse, StatutRisque, TypeRisque } from '../../../../core/model
 @Component({
   standalone: true,
   selector: 'app-risques-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './risques-detail.component.html'
 })
 export class RisquesDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
 
   risque: RisqueResponse | null = null;
 
@@ -104,6 +109,37 @@ export class RisquesDetailComponent implements OnInit {
         this.risque.code,
         'edit'
       ]);
+    }
+  }
+
+  /** Étape du risque dans le circuit (Manager → CCI → DG → CMMR) */
+  get etapeLibelle(): string {
+    const r = this.risque;
+    if (!r) return '';
+    if (r.definitif) return 'Définitif (CMMR)';
+    switch (r.etapeValidation) {
+      case 'CCI': return 'Pré-validation CCI';
+      case 'RESPONSABLE': return 'Validation DG';
+      case 'VALIDEE': return 'Validé (DG) — attente CMMR';
+      default:
+        if (r.avis === 'DIFFERE') return 'Différé — à corriger';
+        if (r.avis === 'REJETE') return 'Rejeté — à corriger';
+        return 'En formulation';
+    }
+  }
+
+  get etapeClasse(): string {
+    const r = this.risque;
+    if (!r) return '';
+    if (r.definitif) return 'bg-emerald-600 text-white';
+    switch (r.etapeValidation) {
+      case 'CCI': return 'bg-purple-100 text-purple-700';
+      case 'RESPONSABLE': return 'bg-sky-100 text-sky-700';
+      case 'VALIDEE': return 'bg-green-100 text-green-700';
+      default:
+        if (r.avis === 'DIFFERE') return 'bg-yellow-100 text-yellow-800';
+        if (r.avis === 'REJETE') return 'bg-red-100 text-red-700';
+        return 'bg-slate-100 text-slate-600';
     }
   }
 

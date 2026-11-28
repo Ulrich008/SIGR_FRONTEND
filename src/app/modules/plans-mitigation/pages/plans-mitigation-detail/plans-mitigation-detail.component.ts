@@ -1,3 +1,7 @@
+import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/detail.components';
+import { PreuvesContexteComponent } from '../../../../shared/preuves-contexte/preuves-contexte.component';
+import { CircuitValidationComponent } from '../../../../shared/circuit-validation/circuit-validation.component';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
@@ -6,6 +10,8 @@ import { MenuItem } from '../../../../layout/sidebar/sidebar.component';
 import { MenuService } from '../../../../core/services/menu.service';
 import { PlanMitigationService } from '../../../../core/services/plan-mitigation.service';
 import { ActionService } from '../../../../core/services/action.service';
+import { IndicateurPerformanceService } from '../../../../core/services/indicateur-performance.service';
+import { IndicateurPerformanceResponse } from '../../../../core/models/indicateur-performance.model';
 import { PlanMitigationResponse } from '../../../../core/models/plan-mitigation.model';
 import { ActionResponse } from '../../../../core/models/action.model';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -13,12 +19,17 @@ import { AuthService } from '../../../../core/services/auth.service';
 @Component({
   standalone: true,
   selector: 'app-plans-mitigation-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, RouterModule, MainLayoutComponent, CircuitValidationComponent, PreuvesContexteComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './plans-mitigation-detail.component.html'
 })
 export class PlansMitigationDetailComponent implements OnInit {
+  /** Classes des boutons de l'en-tête de fiche */
+  readonly btn = BOUTONS_FICHE;
+
   plan: PlanMitigationResponse | null = null;
   actions: ActionResponse[] = [];
+  indicateurs: IndicateurPerformanceResponse[] = [];
+  loadingIndicateurs = false;
   loading = false;
   loadingActions = false;
   error: string | null = null;
@@ -27,6 +38,7 @@ export class PlansMitigationDetailComponent implements OnInit {
   constructor(
     private planMitigationService: PlanMitigationService,
     private actionService: ActionService,
+    private indicateurService: IndicateurPerformanceService,
     private router: Router,
     private route: ActivatedRoute,
     private authService: AuthService,
@@ -74,11 +86,32 @@ export class PlansMitigationDetailComponent implements OnInit {
       next: (allActions) => {
         this.actions = allActions.filter(a => a.codePlan === planCode);
         this.loadingActions = false;
+        this.loadIndicateurs(planCode);
         this.cdr.detectChanges();
       },
       error: (err) => {
         this.loadingActions = false;
         console.error('Erreur chargement actions:', err);
+        this.loadIndicateurs(planCode);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  /** Indicateurs rattachés au plan, directement ou via une de ses actions */
+  loadIndicateurs(planCode: string): void {
+    this.loadingIndicateurs = true;
+    const codesActions = new Set(this.actions.map(a => a.code));
+    this.indicateurService.getAll().subscribe({
+      next: (all) => {
+        this.indicateurs = all.filter(i =>
+          i.codePlanMitigation === planCode || (!!i.codeAction && codesActions.has(i.codeAction)));
+        this.loadingIndicateurs = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.loadingIndicateurs = false;
+        console.error('Erreur chargement indicateurs:', err);
         this.cdr.detectChanges();
       }
     });

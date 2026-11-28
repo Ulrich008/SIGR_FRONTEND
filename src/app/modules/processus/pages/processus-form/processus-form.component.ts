@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { BrouillonService } from '../../../../core/services/brouillon.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -27,6 +28,30 @@ import { applyZodValidation, isRequired, zodError } from '../../../../core/valid
   templateUrl: './processus-form.component.html'
 })
 export class ProcessusFormComponent implements OnInit {
+
+  // DGI : sauvegarde automatique de la saisie, reprise après une déconnexion
+  private brouillonService = inject(BrouillonService);
+  private destroyRefBrouillon = inject(DestroyRef);
+
+  private get cleBrouillon(): string {
+    return `processus:${this.code ?? 'nouveau'}`;
+  }
+
+  private demarrerBrouillon(): void {
+    this.brouillonService.demarrer({
+      cle: this.cleBrouillon,
+      form: this.form,
+      destroyRef: this.destroyRefBrouillon,
+      extra: {
+        lire: () => this.finalites,
+        restaurer: (v: any) => { if (Array.isArray(v)) this.finalites = v; }
+      }
+    }).then(() => this.cdr.detectChanges());
+  }
+
+  private effacerBrouillon(): void {
+    this.brouillonService.effacer(this.cleBrouillon);
+  }
   form: FormGroup;
   isEditMode = false;
   code?: string;
@@ -124,6 +149,7 @@ export class ProcessusFormComponent implements OnInit {
           }
 
           this.cdr.detectChanges();
+          this.demarrerBrouillon();
         },
         error: (err) => {
           this.loadingUnites = false;
@@ -137,6 +163,7 @@ export class ProcessusFormComponent implements OnInit {
     } else {
       this.loadUnites();
       this.loadAgents();
+      this.demarrerBrouillon();
     }
   }
 
@@ -187,11 +214,11 @@ export class ProcessusFormComponent implements OnInit {
     }
 
     Swal.fire({
-      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Créer ce processus ?',
+      title: this.isEditMode ? 'Enregistrer les modifications ?' : 'Ajouter ce processus ?',
       text: this.isEditMode ? 'Voulez-vous enregistrer les modifications de ce processus ?' : 'Voulez-vous créer ce processus ?',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, créer',
+      confirmButtonText: this.isEditMode ? 'Oui, enregistrer' : 'Oui, ajouter',
       cancelButtonText: 'Annuler',
       reverseButtons: true
     }).then(result => {
@@ -220,6 +247,7 @@ export class ProcessusFormComponent implements OnInit {
     if (this.isEditMode && this.code) {
       this.processusService.update(this.code, request).subscribe({
         next: () => {
+          this.effacerBrouillon();
           this.loading = false;
           Swal.fire({
             title: 'Modifié',
@@ -239,6 +267,7 @@ export class ProcessusFormComponent implements OnInit {
     } else {
       this.processusService.create(request).subscribe({
         next: () => {
+          this.effacerBrouillon();
           this.loading = false;
           Swal.fire({
             title: 'Créé',

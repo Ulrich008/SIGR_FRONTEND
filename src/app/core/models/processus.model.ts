@@ -1,3 +1,4 @@
+import { EtatValidationFields } from './circuit-validation.model';
 export enum TypeProcessus {
   METIER = 'METIER',
   SUPPORT = 'SUPPORT',
@@ -13,7 +14,7 @@ export interface ProcessusRequest {
   idProprietaire?: string;
 }
 
-export interface ProcessusResponse {
+export interface ProcessusResponse extends EtatValidationFields {
   id: string;
   code: string;
   libelle: string;

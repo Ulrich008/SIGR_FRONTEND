@@ -50,6 +50,13 @@
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6 sm:space-y-8">
 
+          <!-- Photo de l'agent (gardée en vie entre les étapes pour ne pas perdre un choix en attente) -->
+          <div [class.hidden]="currentStep !== 0" class="rounded-2xl border border-slate-200 p-4">
+            <app-image-upload #photo categorie="agents" forme="rond" libelle="Photo de l'agent"
+              [cle]="isEditMode ? matricule : null"
+              [initiales]="((form.get('prenoms')?.value || '').charAt(0) + (form.get('nom')?.value || '').charAt(0)).toUpperCase()"></app-image-upload>
+          </div>
+
           <!-- ═══════════════════════════════════════
                SECTION 1 — Informations personnelles
           ════════════════════════════════════════ -->
@@ -280,7 +287,7 @@
               </button>
               <button type="submit" *ngIf="currentStep === steps.length - 1" [disabled]="loading || form.invalid"
                 class="rounded-lg bg-emerald-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50 order-1 sm:order-3">
-                {{ loading ? 'Enregistrement...' : (isEditMode ? 'Modifier' : 'Créer') }}
+                {{ loading ? 'Enregistrement...' : (isEditMode ? 'Modifier' : 'Ajouter') }}
               </button>
             </div>
           </div>

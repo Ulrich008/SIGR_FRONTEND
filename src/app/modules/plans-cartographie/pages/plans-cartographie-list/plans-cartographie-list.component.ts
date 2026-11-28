@@ -51,17 +51,33 @@ export class PlansCartographieListComponent implements OnInit {
     this.loadRisques();
   }
 
-  // Correspondant Risque, Manager Risque et CCI relaient le dossier (action
-  // "Transmettre", sans avis) ; Responsable Risque/CMMR ne font que se
-  // prononcer via validerAvis().
+  // Circuit IGF 2.3 : le Manager Risque transmet au CCI ; le CCI
+  // (pré-validation) puis le Responsable Risque / DG (validation) rendent
+  // un avis. Différer ou rejeter ramène le risque chez le Manager Risque.
   get canTransmettre(): boolean {
-    return this.authService.hasAnyRole(['SUPER_ADMIN', 'MANAGER_RISQUE', 'CORRESPONDANT_RISQUE', 'CCI']);
+    return this.authService.hasAnyRole(['SUPER_ADMIN', 'MANAGER_RISQUE']);
   }
 
-  // Seuls les profils qui rendent un véritable avis (Valider/Différer/
-  // Rejeter) ; le CCI et le Manager Risque ne font que relayer.
   get canValiderAvis(): boolean {
-    return this.authService.hasAnyRole(['SUPER_ADMIN', 'RESPONSABLE_RISQUES', 'CMMR']);
+    return this.authService.hasAnyRole(['SUPER_ADMIN', 'CCI', 'RESPONSABLE_RISQUES']);
+  }
+
+  /** Titre du formulaire d'avis selon l'étape du risque ouvert */
+  get titreAvis(): string {
+    return this.selectedRisque?.etapeValidation === EtapeValidation.RESPONSABLE
+      ? 'Validation (Responsable Risque / DG)'
+      : 'Pré-validation (CCI)';
+  }
+
+  /** Conséquence de l'avis sélectionné, affichée avant l'enregistrement */
+  get effetAvis(): string {
+    if (this.avisSelectionne === AvisRisque.VALIDE) {
+      return this.selectedRisque?.etapeValidation === EtapeValidation.RESPONSABLE
+        ? 'Le risque sera validé. Le CCI et le Manager Risque en seront notifiés.'
+        : 'Le risque sera transmis au Responsable Risque (DG) pour validation.';
+    }
+    return 'Le risque reviendra en formulation chez le Manager Risque, avec votre motif.'
+      + (this.selectedRisque?.etapeValidation === EtapeValidation.RESPONSABLE ? ' Le CCI sera aussi notifié.' : '');
   }
 
   get filteredRisques(): RisqueResponse[] {
@@ -108,8 +124,8 @@ export class PlansCartographieListComponent implements OnInit {
     this.error = null;
     this.risqueService.getAll().subscribe({
       next: (data) => {
-        // Chacun ne voit que les dossiers actuellement à sa propre étape
-        // du circuit de validation (Formalisation -> Pilote -> CCI -> CMMR).
+        // Chacun ne voit que les dossiers à sa propre étape du circuit
+        // (Manager Risque -> CCI -> Responsable Risque / DG).
         this.risques = data.filter(r => this.estAMonEtape(r));
         this.loading = false;
         this.cdr.detectChanges();
@@ -126,30 +142,22 @@ export class PlansCartographieListComponent implements OnInit {
     const etape = risque.etapeValidation ?? EtapeValidation.FORMALISATION;
 
     if (this.authService.hasAnyRole(['SUPER_ADMIN'])) {
-      // Vue d'ensemble : tout ce qui n'est pas encore finalisé
-      return etape !== EtapeValidation.VALIDEE && etape !== EtapeValidation.REJETEE;
-    }
-    // Un risque non évalué ne peut pas être transmis : il n'apparaît donc
-    // pas encore dans le projet de cartographie (voir aussi le contrôle
-    // équivalent côté backend, RisqueServiceImpl.transmettre()).
-    if (this.authService.hasAnyRole(['CORRESPONDANT_RISQUE'])) {
-      return etape === EtapeValidation.FORMALISATION && risque.evalue;
+      // Vue d'ensemble : tout ce qui n'est pas encore validé
+      return etape !== EtapeValidation.VALIDEE;
     }
     if (this.authService.hasAnyRole(['MANAGER_RISQUE'])) {
-      // Le Manager Risque transmet aussi bien les dossiers fraîchement
-      // évalués (Formalisation) que ceux qui lui reviennent d'un différé,
-      // pour les relayer au CCI ou les renvoyer au Correspondant.
-      return (etape === EtapeValidation.FORMALISATION && risque.evalue)
-          || etape === EtapeValidation.MANAGER_RISQUE;
+      // Risques en formulation : nouveaux, ou revenus d'un différé / rejet
+      // du CCI ou du DG (le motif est visible dans le détail). IGF 2.3 : les
+      // risques identifiés sont validés AVANT leur évaluation ; seul le
+      // processus doit déjà être validé (contrôle côté backend,
+      // RisqueServiceImpl.transmettre()).
+      return etape === EtapeValidation.FORMALISATION;
     }
     if (this.authService.hasAnyRole(['CCI'])) {
-      return etape === EtapeValidation.CCI_VERS_RESPONSABLE || etape === EtapeValidation.CCI_VERS_CMMR;
+      return etape === EtapeValidation.CCI;
     }
     if (this.authService.hasAnyRole(['RESPONSABLE_RISQUES'])) {
       return etape === EtapeValidation.RESPONSABLE;
-    }
-    if (this.authService.hasAnyRole(['CMMR'])) {
-      return etape === EtapeValidation.CMMR;
     }
     return false;
   }
@@ -170,8 +178,10 @@ export class PlansCartographieListComponent implements OnInit {
   voirDetails(risque: RisqueResponse): void {
     // Ouvrir le modal avec les détails du risque
     this.selectedRisque = risque;
-    this.avisSelectionne = risque.avis || AvisRisque.EN_ATTENTE;
-    this.motif = risque.motif || '';
+    // Aucun avis présélectionné : l'avis affiché sur le risque est celui de
+    // l'étape précédente (ex. « Validé » par le CCI quand le DG l'ouvre).
+    this.avisSelectionne = AvisRisque.EN_ATTENTE;
+    this.motif = '';
     this.showAvisModal = true;
     this.cdr.detectChanges();
   }
@@ -187,6 +197,16 @@ export class PlansCartographieListComponent implements OnInit {
   enregistrerAvis(): void {
     if (!this.selectedRisque || !this.canValiderAvis) return;
 
+    if (this.avisSelectionne === AvisRisque.EN_ATTENTE) {
+      Swal.fire({
+        title: 'Avis requis',
+        text: 'Choisissez Validé, Différé ou Rejeté.',
+        icon: 'warning',
+        confirmButtonText: 'OK'
+      });
+      return;
+    }
+
     // Valider que le motif est obligatoire pour DIFFERE et REJETE
     if ((this.avisSelectionne === AvisRisque.DIFFERE || this.avisSelectionne === AvisRisque.REJETE) && !this.motif.trim()) {
       Swal.fire({
@@ -199,8 +219,7 @@ export class PlansCartographieListComponent implements OnInit {
     }
 
     // Action dédiée : ne modifie que l'avis et le motif, jamais le
-    // contenu du risque (CMMR/CCI/PILOTE n'ont pas le droit de le
-    // modifier, seulement de se prononcer dessus).
+    // contenu du risque (CCI et DG se prononcent sans pouvoir le modifier).
     this.risqueService.validerAvis(this.selectedRisque!.code, {
       avis: this.avisSelectionne,
       motif: this.motif
@@ -240,10 +259,10 @@ export class PlansCartographieListComponent implements OnInit {
     }
 
     // Transmettre les risques : fait entrer chaque dossier dans le
-    // circuit de validation (étape Pilote de processus).
+    // circuit de validation (pré-validation par le CCI).
     Swal.fire({
       title: 'Confirmer la transmission',
-      text: `Êtes-vous sûr de vouloir transmettre ${this.selectedRisques.size} risque(s) au Pilote de processus ?`,
+      text: `Êtes-vous sûr de vouloir transmettre ${this.selectedRisques.size} risque(s) au CCI pour pré-validation ?`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Oui, transmettre',
@@ -260,7 +279,7 @@ export class PlansCartographieListComponent implements OnInit {
         this.selectedRisques.clear();
         Swal.fire({
           title: 'Transmission réussie',
-          text: 'Les risques ont été transmis au Pilote de processus.',
+          text: 'Les risques ont été transmis au CCI pour pré-validation.',
           icon: 'success',
           timer: 1500,
           showConfirmButton: false

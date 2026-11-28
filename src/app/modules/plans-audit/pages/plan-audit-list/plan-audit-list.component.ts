@@ -121,7 +121,7 @@ export class PlanAuditListComponent implements OnInit {
 
   editPlanAudit(code: string): void {
     if (!this.canWrite) return;
-    this.router.navigate(['/plans-audit', code]);
+    this.router.navigate(['/plans-audit', code, 'edit']);
   }
 
   deletePlanAudit(code: string): void {

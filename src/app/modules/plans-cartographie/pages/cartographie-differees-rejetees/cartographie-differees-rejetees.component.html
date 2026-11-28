@@ -1,7 +1,7 @@
 <app-main-layout [menuItems]="menuItems" activeMenu="Cartographie des risques" searchPlaceholder="Rechercher..."
   organizationName="Ministère de l'Économie et des Finances" userInitials="AD">
 
-  <div class="p-6">
+  <div class="p-4 md:p-6">
     <div class="max-w-[1600px] mx-auto space-y-6">
 
       <!-- En-tête -->
@@ -22,13 +22,13 @@
       </div>
 
       <!-- Liste des risques -->
-      <div *ngIf="!loading" class="rounded-3xl bg-white p-6 shadow-sm">
-        <div *ngIf="risques.length === 0" class="text-center py-10 text-slate-500">
+      <div *ngIf="!loading" class="rounded-3xl bg-white shadow-sm">
+        <div *ngIf="risques.length === 0" class="text-center px-6 py-10 text-slate-500">
           Aucun risque différé ou rejeté pour le moment.
         </div>
 
-        <div *ngIf="risques.length > 0" class="overflow-x-auto">
-          <table class="w-full">
+        <div *ngIf="risques.length > 0" class="overflow-x-auto rounded-t-3xl">
+          <table class="w-full table-auto border-collapse">
             <thead class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900">
               <tr class="border-b border-slate-200">
                 <th class="px-4 py-3 text-left text-xs font-semibold text-slate-200 uppercase tracking-wider">Code</th>
@@ -38,8 +38,8 @@
                 <th class="px-4 py-3 text-right text-xs font-semibold text-slate-200 uppercase tracking-wider">Motif</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-200">
-              <tr *ngFor="let risque of risques" class="hover:bg-slate-50 transition">
+            <tbody>
+              <tr *ngFor="let risque of risquesPage" class="border-t border-slate-200 hover:bg-slate-50 transition">
                 <td class="px-4 py-4 whitespace-nowrap text-sm font-medium text-slate-900">
                   {{ risque.code }}
                 </td>
@@ -68,6 +68,16 @@
             </tbody>
           </table>
         </div>
+
+        <!-- Contrôles de pagination -->
+        <app-pagination
+          [currentPage]="currentPage"
+          (currentPageChange)="goToPage($event)"
+          [totalItems]="risques.length"
+          [itemsPerPage]="itemsPerPage"
+          (itemsPerPageChange)="onItemsPerPageChange($event)"
+          itemLabel="risques"
+        ></app-pagination>
       </div>
     </div>
   </div>

@@ -44,7 +44,7 @@
         <div *ngIf="item.children">
           <button
             type="button"
-            (click)="onMenuItemClick(item)"
+            (click)="onMenuItemClick(item, visibleMenuItems)"
             [attr.aria-expanded]="item.expanded"
             [attr.title]="!showLabels ? item.label : null"
             class="sigr-item w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sigr-700)]">
@@ -59,49 +59,10 @@
                [class.rotate-180]="item.expanded"></i>
           </button>
 
-          <!-- SOUS-MENU -->
-          <ul *ngIf="item.expanded && showLabels" class="ml-4 pl-3 mt-1 mb-1 space-y-1 border-l-2 border-white/10">
-            <li *ngFor="let child of visibleChildren(item)">
-
-              <!-- SOUS-MENU AVEC ENFANTS -->
-              <div *ngIf="child.children">
-                <button
-                  type="button"
-                  (click)="onMenuItemClick(child)"
-                  [attr.aria-expanded]="child.expanded"
-                  class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sigr-700)]">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <i [class]="child.icon" class="w-4 text-center flex-shrink-0 text-[13px]"></i>
-                    <span class="truncate">{{ child.label }}</span>
-                  </div>
-                  <i class="fas fa-chevron-down w-3 text-center text-gray-400 transition-transform duration-200 flex-shrink-0"
-                     [class.rotate-180]="child.expanded"></i>
-                </button>
-
-                <!-- SOUS-SOUS-MENU -->
-                <ul *ngIf="child.expanded" class="ml-3 pl-3 mt-1 space-y-1 border-l-2 border-white/10">
-                  <li *ngFor="let subChild of visibleChildren(child)">
-                    <a *ngIf="subChild.path"
-                       [routerLink]="subChild.path"
-                       [class.sigr-active]="isActivePath(subChild.path, visibleChildren(child))"
-                       (click)="onMenuItemClick(subChild)"
-                       class="sigr-item block w-full px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sigr-700)]">
-                      {{ subChild.label }}
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- SOUS-MENU SANS ENFANTS -->
-              <a *ngIf="!child.children && child.path"
-                 [routerLink]="child.path"
-                 [class.sigr-active]="isActivePath(child.path, visibleChildren(item))"
-                 (click)="onMenuItemClick(child)"
-                 class="sigr-item block w-full px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sigr-700)]">
-                {{ child.label }}
-              </a>
-            </li>
-          </ul>
+          <!-- SOUS-MENUS (récursifs, profondeur libre) -->
+          <ng-container *ngIf="item.expanded && showLabels">
+            <ng-container *ngTemplateOutlet="sousMenu; context: { $implicit: item, niveau: 1 }"></ng-container>
+          </ng-container>
         </div>
 
         <!-- MENU AVEC ROUTE -->
@@ -152,6 +113,46 @@
 <div *ngIf="isMobileMenuOpen && !isLgScreen"
      class="fixed inset-0 bg-black/40 z-20 backdrop-blur-[1px]"
      (click)="closeMobileMenu()"></div>
+
+
+<ng-template #sousMenu let-parent let-niveau="niveau">
+  <ul class="mt-1 mb-1 space-y-0.5 border-l-2 border-white/10"
+      [ngClass]="niveau === 1 ? 'ml-4 pl-2' : 'ml-3 pl-2'">
+    <li *ngFor="let child of visibleChildren(parent)">
+      <ng-container *ngIf="child.children; else feuille">
+        <button
+          type="button"
+          (click)="onMenuItemClick(child, visibleChildren(parent))"
+          [attr.aria-expanded]="child.expanded"
+          [ngClass]="child.expanded ? 'text-white bg-white/5' : 'text-slate-300'"
+          class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-sm hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sigr-700)]">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <i [class]="child.icon" class="w-4 text-center flex-shrink-0 text-[13px]"></i>
+            <span class="truncate" [attr.title]="child.label">{{ child.label }}</span>
+          </span>
+          <i class="fas fa-chevron-down w-3 text-center text-[10px] text-gray-400 transition-transform duration-200 flex-shrink-0"
+             [class.rotate-180]="child.expanded"></i>
+        </button>
+        <ng-container *ngIf="child.expanded">
+          <ng-container *ngTemplateOutlet="sousMenu; context: { $implicit: child, niveau: niveau + 1 }"></ng-container>
+        </ng-container>
+      </ng-container>
+
+      <ng-template #feuille>
+        <a *ngIf="child.path"
+           [routerLink]="child.path"
+           [class.sigr-active]="isActivePath(child.path, visibleChildren(parent))"
+           [attr.aria-current]="isActivePath(child.path, visibleChildren(parent)) ? 'page' : null"
+           [attr.title]="child.label"
+           (click)="onMenuItemClick(child)"
+           class="sigr-item flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sigr-700)]">
+          <i *ngIf="niveau > 1" [class]="child.icon" class="w-4 text-center flex-shrink-0 text-[12px] opacity-70"></i>
+          <span class="truncate">{{ child.label }}</span>
+        </a>
+      </ng-template>
+    </li>
+  </ul>
+</ng-template>
 
 <style>
 .sigr-sidebar {

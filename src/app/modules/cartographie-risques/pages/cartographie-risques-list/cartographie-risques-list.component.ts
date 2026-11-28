@@ -27,6 +27,10 @@ export class CartographieRisquesListComponent implements OnInit {
   allRisques: RisqueResponse[] = [];
   filteredRisques: RisqueResponse[] = [];
   searchTerm: string = '';
+
+  /** DGI : filtre par catégorie de risques */
+  filtreCategorie = '';
+  categoriesPresentes: { code: string; libelle: string }[] = [];
   loading = false;
   error: string | null = null;
   menuItems: MenuItem[];
@@ -83,7 +87,16 @@ export class CartographieRisquesListComponent implements OnInit {
         // La cartographie définitive ne montre que les risques ayant reçu
         // la validation finale du CMMR — pas simplement "transmis" (ce qui
         // inclurait des dossiers encore en cours chez Pilote/CCI).
-        this.allRisques = risques.filter(r => r.etapeValidation === EtapeValidation.VALIDEE);
+        // Cartographie définitive : risques validés par le SGM (CMMR) lors de
+        // la validation finale du bloc global, pas seulement par le DG
+        this.allRisques = risques.filter(r => r.definitif);
+        const vues = new Map<string, string>();
+        this.allRisques.forEach(r => {
+          const code = r.codeCategorie || r.typeRisque;
+          if (code && !vues.has(code)) vues.set(code, r.libelleCategorie || String(r.typeRisque));
+        });
+        this.categoriesPresentes = [...vues.entries()].map(([code, libelle]) => ({ code, libelle }))
+          .sort((a, b) => a.libelle.localeCompare(b.libelle));
 
         this.applyFilter();
         this.loading = false;
@@ -99,9 +112,12 @@ export class CartographieRisquesListComponent implements OnInit {
 
   applyFilter(): void {
     const terme = this.searchTerm.trim().toLowerCase();
-    this.filteredRisques = !terme
+    const parCategorie = !this.filtreCategorie
       ? this.allRisques
-      : this.allRisques.filter(r =>
+      : this.allRisques.filter(r => (r.codeCategorie || r.typeRisque) === this.filtreCategorie);
+    this.filteredRisques = !terme
+      ? parCategorie
+      : parCategorie.filter(r =>
           r.code.toLowerCase().includes(terme) ||
           r.libelle?.toLowerCase().includes(terme) ||
           r.nomProcessus?.toLowerCase().includes(terme)
@@ -171,6 +187,14 @@ export class CartographieRisquesListComponent implements OnInit {
   }
 
   genererCartographieDefinitive(): void {
+    if (!this.allRisques.length) {
+      Swal.fire({
+        title: 'Aucun risque définitif',
+        text: 'La cartographie définitive ne contient que les risques validés par le SGM (CMMR) lors de la validation globale. Aucun risque ne l\'est encore.',
+        icon: 'info'
+      });
+      return;
+    }
     Swal.fire({
       title: 'Générer la cartographie',
       html: `

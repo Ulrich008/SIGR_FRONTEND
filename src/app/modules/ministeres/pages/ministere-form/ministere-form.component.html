@@ -7,7 +7,7 @@
 
   <div class="p-6">
     <div class="max-w-3xl mx-auto space-y-6">
-      <app-page-header subtitle="Administration" [title]="ministereId ? 'Modifier un ministère' : 'Créer un ministère'"
+      <app-page-header subtitle="Administration" [title]="ministereId ? 'Modifier un ministère' : 'Ajouter un ministère'"
         description="Remplissez le formulaire pour enregistrer les informations du ministère.">
         <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 21h18M4 21V8l8-5 8 5v13M9 21v-6h6v6"/>
@@ -26,6 +26,10 @@
       </div>
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-5 rounded-3xl bg-white p-6 shadow-sm">
+        <!-- Logo, affiché sur le graphe de l'organisation du tableau de bord -->
+        <app-image-upload #logo categorie="ministeres" forme="carre" libelle="Logo du ministère"
+          [cle]="ministereId ? form.get('code')?.value : null" [initiales]="form.get('sigle')?.value || form.get('code')?.value || ''"></app-image-upload>
+
         <div class="grid gap-4 md:grid-cols-2">
           <div>
             <label class="mb-2 block text-sm font-semibold text-slate-700">
@@ -65,7 +69,7 @@
             Annuler
           </button>
           <button type="submit" [disabled]="loading" class="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60">
-            {{ ministereId ? 'Enregistrer' : 'Créer' }}
+            {{ ministereId ? 'Enregistrer' : 'Ajouter' }}
           </button>
         </div>
       </form>
