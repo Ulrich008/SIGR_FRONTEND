@@ -30,9 +30,22 @@ interface Noeud {
   image?: HTMLImageElement;
   imageUrl?: string;
   initiales: string;
+  /** Instant (ms après la construction) où le nœud commence à apparaître */
+  delai: number;
 }
 
-interface Lien { a: Noeud; b: Noeud; longueur: number; force: number; }
+interface Lien { a: Noeud; b: Noeud; longueur: number; force: number; phase: number; }
+
+/** Durée d'apparition d'un nœud (ms) */
+const DUREE_APPARITION = 520;
+/** Au-delà, les flux ne parcourent plus les liens vers les agents (fluidité) */
+const MAX_LIENS_ANIMES = 260;
+
+/** Courbe « ease-out-back » : léger rebond en fin d'apparition */
+function rebond(t: number): number {
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
 
 /** Au-delà, les agents sont masqués par défaut pour garder un graphe lisible */
 const SEUIL_AGENTS_AFFICHES = 350;
@@ -53,10 +66,10 @@ const PALETTE = ['#059669', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2
   selector: 'app-graphe-organisation',
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="grid gap-4 lg:grid-cols-[1fr_290px]">
+    <div class="grid gap-4 lg:grid-cols-[1fr_260px]">
       <!-- Graphe -->
       <div class="relative overflow-hidden rounded-2xl border border-slate-200 shadow-inner">
-        <canvas #canevas class="block h-[400px] w-full touch-none" [style.cursor]="curseur"
+        <canvas #canevas class="block h-[320px] w-full touch-none" [style.cursor]="curseur"
           (mousedown)="appui($event)" (mousemove)="deplacement($event)" (mouseup)="relache($event)" (mouseleave)="sortie()"
           (wheel)="molette($event)" (dblclick)="recentrer()"
           role="img" aria-label="Graphe des ministères, unités administratives et agents"></canvas>
@@ -82,22 +95,28 @@ const PALETTE = ['#059669', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2
           <button type="button" (click)="recentrer()" class="h-8 w-8 border-t border-slate-200 text-slate-700 hover:bg-slate-100" title="Recentrer" aria-label="Recentrer">
             <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
           </button>
+          <button type="button" (click)="basculerAnimation()" class="h-8 w-8 border-t border-slate-200 hover:bg-slate-100"
+            [class.text-emerald-600]="animation" [class.text-slate-400]="!animation"
+            [title]="titreAnimation" [attr.aria-pressed]="animation" aria-label="Animation du graphe">
+            <svg *ngIf="animation" xmlns="http://www.w3.org/2000/svg" class="mx-auto h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg *ngIf="!animation" xmlns="http://www.w3.org/2000/svg" class="mx-auto h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+          </button>
         </div>
         <p class="pointer-events-none absolute bottom-2 left-3 text-[11px] text-slate-400">Glisser pour déplacer · molette pour zoomer · double-clic pour recentrer</p>
       </div>
 
       <!-- Panneau -->
-      <aside class="flex flex-col gap-3">
+      <aside class="flex flex-col gap-2.5 lg:h-[320px] lg:overflow-y-auto lg:pr-1">
         <div class="grid grid-cols-3 gap-2">
-          <div class="rounded-2xl bg-slate-50 p-3">
+          <div class="rounded-2xl bg-slate-50 px-3 py-2">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Ministères</p>
             <p class="text-lg font-bold text-slate-900">{{ ministeres.length }}</p>
           </div>
-          <div class="rounded-2xl bg-slate-50 p-3">
+          <div class="rounded-2xl bg-slate-50 px-3 py-2">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Unités</p>
             <p class="text-lg font-bold text-slate-900">{{ unites.length }}</p>
           </div>
-          <div class="rounded-2xl bg-slate-50 p-3">
+          <div class="rounded-2xl bg-slate-50 px-3 py-2">
             <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Agents</p>
             <p class="text-lg font-bold text-slate-900">{{ agents.length }}</p>
           </div>
@@ -130,7 +149,7 @@ const PALETTE = ['#059669', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2
         </div>
 
         <!-- Fiche du nœud sélectionné -->
-        <div class="rounded-2xl border border-slate-200 p-4">
+        <div class="rounded-2xl border border-slate-200 p-3">
           <ng-container *ngIf="selection as n; else invite">
             <div class="flex items-center gap-2">
               <span class="h-3 w-3 rounded-full" [style.background]="n.couleur"></span>
@@ -159,14 +178,17 @@ const PALETTE = ['#059669', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2
         </div>
 
         <!-- Légende -->
-        <div class="space-y-1.5 text-[11px] text-slate-500">
+        <details class="text-[11px] text-slate-500">
+          <summary class="cursor-pointer select-none font-semibold text-slate-600">Légende</summary>
+          <div class="mt-1.5 space-y-1.5">
           <p class="flex items-center gap-2"><span class="h-3.5 w-3.5 rounded-full bg-slate-800"></span> Ensemble des ministères</p>
           <p class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-emerald-600"></span> Ministère : son logo, sinon son sigle</p>
           <p class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span> Unité administrative, reliée à son unité parente</p>
           <p class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-300"></span> Agent : sa photo, sinon ses initiales</p>
           <p>La taille d'un nœud suit son nombre d'agents.</p>
-          <p *ngIf="agentsMasquesParDefaut" class="text-amber-700">Agents masqués par défaut ({{ agents.length }}) pour garder le graphe lisible : filtrez un ministère puis cochez « Afficher les agents ».</p>
-        </div>
+          </div>
+        </details>
+        <p *ngIf="agentsMasquesParDefaut" class="text-[11px] text-amber-700">Agents masqués par défaut ({{ agents.length }}) pour garder le graphe lisible : filtrez un ministère puis cochez « Afficher les agents ».</p>
       </aside>
     </div>
   `,
@@ -208,6 +230,15 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
   private navigateur: boolean;
   private choixAgentsFait = false;
 
+  // Animation : apparition en cascade, flux sur les liens, pulsation
+  animation = true;
+  private mouvementReduit = false;
+  private debutApparition = 0;
+  private finApparition = 0;
+  private maintenant = 0;
+  private enVue = true;
+  private observateurVue?: IntersectionObserver;
+
   // Interactions
   private glisse: Noeud | null = null;
   private panoramique: { x: number; y: number; vx: number; vy: number } | null = null;
@@ -220,6 +251,11 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
 
   constructor(private cdr: ChangeDetectorRef, private images: ImageReferentielService, @Inject(PLATFORM_ID) platformId: object) {
     this.navigateur = isPlatformBrowser(platformId);
+    if (this.navigateur) {
+      // Respecte le réglage système « réduire les animations »
+      this.mouvementReduit = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      this.animation = !this.mouvementReduit;
+    }
   }
 
   ngOnChanges(): void {
@@ -239,6 +275,12 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
     this.ctx = c.getContext('2d')!;
     this.observateur = new ResizeObserver(() => this.redimensionner());
     this.observateur.observe(c);
+    // Hors de l'écran, l'animation continue est suspendue (économie de CPU)
+    this.observateurVue = new IntersectionObserver(e => {
+      this.enVue = e[0]?.isIntersecting ?? true;
+      if (this.enVue) this.demarrerBoucle();
+    });
+    this.observateurVue.observe(c);
     this.redimensionner();
     this.construire();
     // Quels ministères ont un logo, quels agents ont une photo : puis on redessine avec les images
@@ -279,7 +321,9 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
 
   ngOnDestroy(): void {
     cancelAnimationFrame(this.anim);
+    this.anim = 0;
     this.observateur?.disconnect();
+    this.observateurVue?.disconnect();
   }
 
   // ================= CONSTRUCTION DU GRAPHE =================
@@ -290,7 +334,7 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
     const liens: Lien[] = [];
     const parId = new Map<string, Noeud>();
     const ajouter = (n: Noeud) => { noeuds.push(n); parId.set(n.id, n); return n; };
-    const relier = (a: Noeud, b: Noeud, longueur: number, force: number) => liens.push({ a, b, longueur, force });
+    const relier = (a: Noeud, b: Noeud, longueur: number, force: number) => liens.push({ a, b, longueur, force, phase: Math.random() });
 
     const ministeres = this.filtreMinistere ? this.ministeres.filter(m => m.code === this.filtreMinistere) : this.ministeres;
     const codesMin = new Set(ministeres.map(m => m.code));
@@ -330,6 +374,7 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
       const angle = (2 * Math.PI * i) / Math.max(1, ministeres.length);
       const rayon = racine ? 260 : 0;
       n.x = Math.cos(angle) * rayon; n.y = Math.sin(angle) * rayon;
+      n.delai = 120 + i * (500 / Math.max(1, ministeres.length));
       if (racine) relier(racine, n, 190, 0.7);
     });
 
@@ -347,6 +392,7 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
       const parent = (u.idUniteParent && uniteParId.get(u.idUniteParent)) || parId.get(`m:${u.codeMinistere}`);
       if (!parent) return;
       relier(parent, n, parent.type === 'ministere' ? 75 : 50, 0.9);
+      n.delai = parent.delai + 260 + Math.random() * 260;
       n.x = parent.x + (Math.random() - 0.5) * 80; n.y = parent.y + (Math.random() - 0.5) * 80;
     });
 
@@ -362,6 +408,7 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
       n.initiales = ((a.prenoms || '').charAt(0) + (a.nom || '').charAt(0)).toUpperCase();
       this.attacherImage(n, 'agents', a.matricule);
       relier(parent, n, 34, 1);
+      n.delai = parent.delai + 220 + Math.random() * 380;
       n.x = parent.x + (Math.random() - 0.5) * 40; n.y = parent.y + (Math.random() - 0.5) * 40;
     });
 
@@ -383,6 +430,10 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
     this.alpha = 1;
     for (let i = 0; i < 120; i++) this.pas();
     this.recentrer(false);
+    this.debutApparition = performance.now();
+    this.finApparition = this.animation
+      ? Math.max(0, ...noeuds.map(n => n.delai)) + DUREE_APPARITION
+      : 0;
     this.relancer(0.3);
     this.cdr.detectChanges();
   }
@@ -390,20 +441,51 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
   private noeud(id: string, type: TypeNoeud, libelle: string, titre: string, sousTitre: string, couleur: string,
                 r: number, nbAgents: number, nbUnites: number, ministere?: string): Noeud {
     return { id, type, libelle, titre, sousTitre, couleur, r, x: (Math.random() - 0.5) * 50, y: (Math.random() - 0.5) * 50,
-      vx: 0, vy: 0, fx: null, fy: null, nbAgents, nbUnites, ministere, initiales: '' };
+      vx: 0, vy: 0, fx: null, fy: null, nbAgents, nbUnites, ministere, initiales: '', delai: 0 };
   }
 
   // ================= SIMULATION DE FORCES =================
 
   private relancer(alpha = 0.5): void {
     this.alpha = Math.max(this.alpha, alpha);
-    cancelAnimationFrame(this.anim);
+    this.demarrerBoucle();
+  }
+
+  /**
+   * Boucle d'affichage unique : tourne tant que la simulation bouge, que
+   * l'apparition est en cours ou que l'animation continue est active
+   * (et le graphe visible). S'arrête seule sinon.
+   */
+  private demarrerBoucle(): void {
+    if (this.anim || !this.ctx) return;
     const boucle = () => {
-      this.pas();
+      const simulation = this.alpha > 0.004 || !!this.glisse;
+      if (simulation) this.pas();
       this.dessiner();
-      if (this.alpha > 0.004 || this.glisse) this.anim = requestAnimationFrame(boucle);
+      const apparition = performance.now() - this.debutApparition < this.finApparition;
+      const continu = this.animation && this.enVue && !document.hidden;
+      this.anim = simulation || apparition || continu ? requestAnimationFrame(boucle) : 0;
     };
     this.anim = requestAnimationFrame(boucle);
+  }
+
+  get titreAnimation(): string {
+    return this.animation ? "Arrêter l'animation" : 'Animer le graphe';
+  }
+
+  basculerAnimation(): void {
+    this.animation = !this.animation;
+    if (this.animation) this.demarrerBoucle();
+    else this.dessiner();
+  }
+
+  /** Avancement de l'apparition d'un nœud, de 0 (absent) à ~1 (rebond compris) */
+  private echelle(n: Noeud): number {
+    if (!this.finApparition) return 1;
+    const t = (this.maintenant - this.debutApparition - n.delai) / DUREE_APPARITION;
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return rebond(t);
   }
 
   private pas(): void {
@@ -466,22 +548,41 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
     ctx.translate(this.largeur / 2 + x, this.hauteur / 2 + y);
     ctx.scale(k, k);
 
+    this.maintenant = performance.now();
+    const temps = this.maintenant / 1000;
     const focus = this.selection || this.survol;
     const proches = focus ? this.voisins.get(focus.id) || new Set<string>() : null;
     const actif = (n: Noeud) => !focus || n === focus || proches!.has(n.id);
 
-    // Liens
+    // Liens : tracés progressivement pendant l'apparition de leur nœud enfant
     for (const l of this.liens) {
+      const e = Math.min(1, this.echelle(l.b));
+      if (e <= 0 || this.echelle(l.a) <= 0) continue;
       const enEvidence = focus && (l.a === focus || l.b === focus);
       ctx.strokeStyle = enEvidence ? focus!.couleur : focus ? 'rgba(148,163,184,0.18)' : 'rgba(148,163,184,0.55)';
       ctx.lineWidth = (enEvidence ? 2.2 : l.b.type === 'agent' ? 0.7 : 1.2) / Math.sqrt(k);
-      ctx.beginPath(); ctx.moveTo(l.a.x, l.a.y); ctx.lineTo(l.b.x, l.b.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(l.a.x, l.a.y);
+      ctx.lineTo(l.a.x + (l.b.x - l.a.x) * e, l.a.y + (l.b.y - l.a.y) * e); ctx.stroke();
+    }
+
+    if (this.animation) {
+      this.dessinerPulsations(temps, focus, k);
+      this.dessinerFlux(temps, focus, k);
     }
 
     // Nœuds : logo / photo dans un médaillon, sinon pastille avec sigle ou initiales
     for (const n of this.noeuds) {
-      ctx.globalAlpha = actif(n) ? 1 : 0.2;
-      this.dessinerNoeud(n, n === focus, k);
+      const e = this.echelle(n);
+      if (e <= 0) continue;
+      ctx.globalAlpha = (actif(n) ? 1 : 0.2) * Math.min(1, e * 1.6);
+      if (e !== 1) {
+        ctx.save();
+        ctx.translate(n.x, n.y); ctx.scale(e, e); ctx.translate(-n.x, -n.y);
+        this.dessinerNoeud(n, n === focus, k);
+        ctx.restore();
+      } else {
+        this.dessinerNoeud(n, n === focus, k);
+      }
     }
 
     // Libellés (selon le zoom, toujours pour le nœud survolé et ses voisins)
@@ -492,15 +593,76 @@ export class GrapheOrganisationComponent implements OnChanges, AfterViewInit, On
         || (n.type === 'unite' && (k > 1.15 || (focus && actif(n))))
         || (n.type === 'agent' && (k > 2.4 || n === focus));
       if (!visible || !actif(n)) continue;
+      const e = Math.min(1, this.echelle(n));
+      if (e < 0.6) continue;
       const texte = n.type === 'agent' ? n.titre : n.libelle;
       const taille = (n.type === 'racine' ? 14 : n.type === 'ministere' ? 12.5 : 10.5) / Math.max(1, Math.sqrt(k));
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = (e - 0.6) / 0.4;
       ctx.font = `${n.type === 'unite' || n.type === 'agent' ? 500 : 700} ${taille}px system-ui, sans-serif`;
       ctx.lineWidth = 3 / k;
       ctx.strokeStyle = 'rgba(255,255,255,0.9)';
       ctx.strokeText(texte, n.x, n.y + n.r + 3 / k);
       ctx.fillStyle = '#0f172a';
       ctx.fillText(texte, n.x, n.y + n.r + 3 / k);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Halo qui s'élargit et s'estompe autour de la racine, des ministères et du nœud ciblé */
+  private dessinerPulsations(temps: number, focus: Noeud | null, k: number): void {
+    const ctx = this.ctx;
+    for (const n of this.noeuds) {
+      const cible = n === focus;
+      if (!cible && n.type !== 'racine' && n.type !== 'ministere') continue;
+      if (this.echelle(n) < 1) continue;
+      if (focus && !cible && !(this.voisins.get(focus.id)?.has(n.id))) continue;
+      const periode = cible ? 1.4 : 2.8;
+      // Décalage par nœud pour que les ministères ne battent pas à l'unisson
+      const decalage = (n.delai / 1000) % periode;
+      const p = ((temps + decalage) % periode) / periode;
+      const rayon = n.r + (cible ? 18 : 14) * p;
+      ctx.globalAlpha = (1 - p) * (cible ? 0.55 : 0.35);
+      ctx.beginPath(); ctx.arc(n.x, n.y, rayon, 0, Math.PI * 2);
+      ctx.lineWidth = (cible ? 2.5 : 2) / Math.sqrt(k);
+      ctx.strokeStyle = n.type === 'racine' ? '#10b981' : n.couleur;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * Petites lueurs qui circulent du parent vers l'enfant le long des liens.
+   * Calcul sans état (position = temps + phase du lien), donc gratuit à
+   * maintenir ; les liens vers les agents ne sont animés que s'ils sont
+   * peu nombreux ou mis en évidence.
+   */
+  private dessinerFlux(temps: number, focus: Noeud | null, k: number): void {
+    const ctx = this.ctx;
+    const liensAgents = this.liens.length > MAX_LIENS_ANIMES;
+    const rayon = 2.4 / Math.sqrt(k);
+    for (const l of this.liens) {
+      const enEvidence = !!focus && (l.a === focus || l.b === focus);
+      if (focus && !enEvidence) continue;
+      if (!enEvidence && liensAgents && l.b.type === 'agent') continue;
+      if (this.echelle(l.b) < 1 || this.echelle(l.a) < 1) continue;
+      const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y;
+      const longueur = Math.sqrt(dx * dx + dy * dy) || 1;
+      // Vitesse constante en pixels : les longs liens ne paraissent pas plus rapides
+      const vitesse = (enEvidence ? 90 : 45) / longueur;
+      const t = (temps * vitesse + l.phase) % 1;
+      // On ne dessine pas la lueur à l'intérieur des médaillons
+      const debut = l.a.r / longueur, fin = 1 - l.b.r / longueur;
+      if (t < debut || t > fin) continue;
+      const x = l.a.x + dx * t, y = l.a.y + dy * t;
+      const couleur = l.b.couleur;
+      ctx.globalAlpha = Math.sin(Math.PI * (t - debut) / Math.max(0.0001, fin - debut)) * (enEvidence ? 1 : 0.8);
+      const lueur = ctx.createRadialGradient(x, y, 0, x, y, rayon * 3);
+      lueur.addColorStop(0, couleur);
+      lueur.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = lueur;
+      ctx.beginPath(); ctx.arc(x, y, rayon * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(x, y, rayon * 0.55, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
