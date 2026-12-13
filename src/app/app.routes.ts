@@ -333,6 +333,12 @@ export const routes: Routes = [
     path: 'controle-interne/controles-second-niveau/:code',
     canActivate: [AuthGuard, RoleGuard],
     data: { roles: CONTROLE_INTERNE_ROLES },
+    loadComponent: () => import('./modules/controle-interne/pages/controle-second-niveau-detail/controle-second-niveau-detail.component').then(c => c.ControleSecondNiveauDetailComponent)
+  },
+  {
+    path: 'controle-interne/controles-second-niveau/:code/edit',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: CONTROLE_INTERNE_ROLES },
     loadComponent: () => import('./modules/controle-interne/pages/controle-second-niveau-form/controle-second-niveau-form.component').then(c => c.ControleSecondNiveauFormComponent)
   },
   {

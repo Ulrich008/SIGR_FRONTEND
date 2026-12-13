@@ -107,11 +107,7 @@
             placeholder="Rechercher par code, libellé, processus..."
             class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none" />
           <!-- DGI : filtre par catégorie de risques -->
-          <select [(ngModel)]="filtreCategorie" (ngModelChange)="applyFilter()"
-            class="md:w-64 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
-            <option value="">Toutes les catégories</option>
-            <option *ngFor="let c of categoriesPresentes" [value]="c.code">{{ c.libelle }}</option>
-          </select>
+          <app-searchable-select class="block w-full md:w-64" [compact]="true" [options]="categoriesPresentes | optionsRecherche:'code':'libelle'" placeholder="Toutes les catégories (rechercher)" [ngModel]="filtreCategorie" (ngModelChange)="filtreCategorie = $event || ''; applyFilter()"></app-searchable-select>
           <!-- INStaD n° 2 : hiérarchisation des risques -->
           <select [(ngModel)]="tri" (ngModelChange)="applyFilter()"
             class="md:w-64 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">

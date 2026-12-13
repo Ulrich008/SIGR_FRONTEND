@@ -1,0 +1,63 @@
+<app-main-layout [menuItems]="menuItems" activeMenu="Contrôle de second niveau" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
+
+      <app-page-header subtitle="Contrôle interne · Contrôle de second niveau"
+        [title]="controle?.libelleUniteAdministrative || 'Détails du contrôle'"
+        [description]="controle ? 'Code ' + controle.code + ' · contrôle du ' + formatDate(controle.dateControle) : undefined">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <button actions type="button" (click)="retour()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="controle && canWrite" type="button" (click)="supprimer()" [class]="btn.danger">Supprimer</button>
+        <button actions *ngIf="controle && canWrite" type="button" (click)="modifier()" [class]="btn.principal">Modifier</button>
+      </app-page-header>
+
+      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des données"></app-chargement></div>
+
+      <div *ngIf="!loading && controle" class="grid gap-6 lg:grid-cols-3">
+
+        <!-- Contenu -->
+        <div class="space-y-6 lg:col-span-2">
+          <app-detail-section *ngFor="let g of groupes" [titre]="g.titre">
+            <div class="space-y-5">
+              <div *ngFor="let v of g.volets">
+                <h4 *ngIf="v.titre" class="mb-3 text-sm font-bold text-emerald-700">{{ v.titre }}</h4>
+                <dl class="grid gap-4 md:grid-cols-2">
+                  <div *ngFor="let r of v.rubriques">
+                    <dt class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ r.libelle }}</dt>
+                    <dd *ngIf="texte(r.valeur); else nonRenseigne" class="whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ texte(r.valeur) }}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </app-detail-section>
+        </div>
+
+        <!-- Colonne latérale -->
+        <aside class="space-y-6">
+          <app-detail-section titre="Informations générales">
+            <div class="grid gap-4">
+              <app-detail-champ libelle="Code">
+                <span class="inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-sm font-bold text-emerald-700">{{ controle.code }}</span>
+              </app-detail-champ>
+              <app-detail-champ libelle="Date du contrôle">{{ formatDate(controle.dateControle) }}</app-detail-champ>
+              <app-detail-champ libelle="Unité administrative">
+                <p class="font-medium">{{ controle.libelleUniteAdministrative }}</p>
+                <p class="text-xs text-slate-500">{{ controle.codeUniteAdministrative }}</p>
+              </app-detail-champ>
+              <app-detail-champ libelle="Processus">
+                <a [routerLink]="['/processus', controle.codeProcessus]" class="font-semibold text-emerald-700 hover:underline">{{ controle.codeProcessus }}</a>
+                <p class="text-xs text-slate-500">{{ controle.libelleProcessus }}</p>
+              </app-detail-champ>
+              <app-detail-champ *ngIf="controle.creePar" libelle="Créé par">{{ controle.creePar }}</app-detail-champ>
+            </div>
+          </app-detail-section>
+        </aside>
+      </div>
+    </div>
+  </div>
+</app-main-layout>
+
+<ng-template #nonRenseigne><dd class="text-sm italic text-slate-400">Non renseigné</dd></ng-template>

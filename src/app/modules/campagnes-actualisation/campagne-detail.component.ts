@@ -16,10 +16,11 @@ import { echeanceCampagne, formatDateFr, telechargerBlob, tailleFichier } from '
 type FiltreEtat = 'TOUS' | 'A_ACTUALISER' | 'ACTUALISES';
 
 /** Suivi d'une campagne d'actualisation, ou version figée si clôturée (INStaD n° 4) */
+import { SearchableSelectComponent, OptionsRecherchePipe } from '../../shared/searchable-select/searchable-select.component';
 @Component({
   standalone: true,
   selector: 'app-campagne-detail',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [SearchableSelectComponent, OptionsRecherchePipe, CommonModule, FormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent],
   templateUrl: './campagne-detail.component.html'
 })
 export class CampagneDetailComponent implements OnInit {

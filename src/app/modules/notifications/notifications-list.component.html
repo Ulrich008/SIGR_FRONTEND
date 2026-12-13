@@ -16,7 +16,7 @@
               <p class="mt-1 text-sm text-slate-300"><span *ngIf="lectureSeule" class="font-semibold text-emerald-400">{{ ministereLibelle }} · </span>{{ nonLues > 0 ? nonLues + ' non lue' + (nonLues > 1 ? 's' : '') : 'Aucune notification non lue' }}</p>
             </div>
           </div>
-          <div class="flex items-center gap-2 self-start lg:self-center">
+          <div class="flex flex-wrap items-center gap-2 self-start lg:self-center">
             <button *ngIf="!lectureSeule" type="button" (click)="toutLire()" [disabled]="nonLues === 0"
               class="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">
               <i class="fa-solid fa-check-double"></i> Tout marquer comme lu
@@ -46,35 +46,33 @@
       </div>
 
       <!-- Onglets + recherche -->
-      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+      <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div class="inline-flex self-start rounded-xl bg-slate-100 p-1">
           <button type="button" (click)="choisirOnglet('NON_LUES')"
-            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+            class="inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4"
             [ngClass]="onglet === 'NON_LUES' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
             <i class="fa-solid fa-envelope"></i> Non lues
             <span class="rounded-full px-2 py-0.5 text-xs" [ngClass]="nonLues ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'">{{ nonLues }}</span>
           </button>
           <button type="button" (click)="choisirOnglet('LUES')"
-            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+            class="inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4"
             [ngClass]="onglet === 'LUES' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
             <i class="fa-solid fa-envelope-open"></i> Lues
             <span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-600">{{ lues }}</span>
           </button>
         </div>
-        <div class="flex items-center gap-2">
-          <select *ngIf="estSuperAdmin" [ngModel]="ministereChoisi" (ngModelChange)="choisirMinistere($event)" title="Ministère"
-            class="rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100">
-            <option value="">Mes notifications</option>
-            <option *ngFor="let m of ministeres" [value]="m.code">{{ m.sigle ? m.sigle + ' — ' : '' }}{{ m.nom }}</option>
-          </select>
+        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:flex-nowrap xl:justify-end">
+          <app-searchable-select *ngIf="estSuperAdmin" class="block w-full sm:w-72" [compact]="true"
+            [options]="optionsMinisteres" placeholder="Filtrer par ministère..." title="Ministère (vide : mes notifications)"
+            [ngModel]="ministereChoisi" (ngModelChange)="choisirMinistere($event || '')"></app-searchable-select>
           <span *ngIf="genreFiltre" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600">
             Catégorie : {{ libelleGenre(genreFiltre) }}
             <button type="button" (click)="choisirGenre(null)" class="text-slate-400 hover:text-slate-700" title="Retirer le filtre"><i class="fa-solid fa-xmark"></i></button>
           </span>
-          <div class="relative w-full md:w-80">
+          <div class="relative w-full sm:min-w-[14rem] sm:flex-1 xl:w-80 xl:flex-none">
             <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
             <input type="text" [(ngModel)]="recherche" (ngModelChange)="regrouper()" placeholder="Rechercher une notification, un élément..."
-              class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+              class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100">
           </div>
         </div>
       </div>

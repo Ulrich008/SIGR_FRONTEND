@@ -9,6 +9,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { NotificationResponse, SeveriteAlerte } from '../../../../core/models/notification.model';
 import { depuis, libelleTypeNotification, lienNotification } from '../../../../core/utils/notification-libelles';
 import { MinistereService } from '../../../../core/services/ministere.service';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/searchable-select/searchable-select.component';
 import { AuthService } from '../../../../core/services/auth.service';
 
 interface GroupeSeverite {
@@ -25,7 +26,7 @@ interface GroupeSeverite {
 @Component({
   standalone: true,
   selector: 'app-alertes-list',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, SearchableSelectComponent],
   templateUrl: './alertes-list.component.html'
 })
 export class AlertesListComponent implements OnInit {
@@ -89,7 +90,19 @@ export class AlertesListComponent implements OnInit {
     return m ? (m.sigle || m.nom) : '';
   }
 
+  get optionsMinisteres(): SearchableSelectOption[] {
+    if (this.optionsCache.source !== this.ministeres) {
+      this.optionsCache = {
+        source: this.ministeres,
+        options: this.ministeres.map(m => ({ value: m.code, label: (m.sigle ? m.sigle + ' — ' : '') + m.nom }))
+      };
+    }
+    return this.optionsCache.options;
+  }
+  private optionsCache: { source: unknown; options: SearchableSelectOption[] } = { source: null, options: [] };
+
   choisirMinistere(code: string): void {
+    if (code === this.ministereChoisi) return;
     this.ministereChoisi = code;
     this.charger();
   }

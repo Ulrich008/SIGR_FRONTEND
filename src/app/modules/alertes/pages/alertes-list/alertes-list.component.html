@@ -40,35 +40,33 @@
       </div>
 
       <!-- Onglets + recherche -->
-      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+      <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div class="inline-flex self-start rounded-xl bg-slate-100 p-1">
           <button type="button" (click)="choisirOnglet('A_TRAITER')"
-            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+            class="inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4"
             [ngClass]="onglet === 'A_TRAITER' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
             <i class="fa-solid fa-inbox"></i> À traiter
             <span class="rounded-full px-2 py-0.5 text-xs" [ngClass]="aTraiter.length ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-600'">{{ aTraiter.length }}</span>
           </button>
           <button type="button" (click)="choisirOnglet('TRAITEES')"
-            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+            class="inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4"
             [ngClass]="onglet === 'TRAITEES' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
             <i class="fa-solid fa-circle-check"></i> Traitées
             <span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-600">{{ traitees.length }}</span>
           </button>
         </div>
-        <div class="flex items-center gap-2">
-          <select *ngIf="estSuperAdmin" [ngModel]="ministereChoisi" (ngModelChange)="choisirMinistere($event)" title="Ministère"
-            class="rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100">
-            <option value="">Mes alertes</option>
-            <option *ngFor="let m of ministeres" [value]="m.code">{{ m.sigle ? m.sigle + ' — ' : '' }}{{ m.nom }}</option>
-          </select>
+        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:flex-nowrap xl:justify-end">
+          <app-searchable-select *ngIf="estSuperAdmin" class="block w-full sm:w-72" [compact]="true"
+            [options]="optionsMinisteres" placeholder="Filtrer par ministère..." title="Ministère (vide : mes alertes)"
+            [ngModel]="ministereChoisi" (ngModelChange)="choisirMinistere($event || '')"></app-searchable-select>
           <span *ngIf="severite && onglet === 'A_TRAITER'" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600">
             Sévérité : {{ severite | titlecase }}
             <button type="button" (click)="choisirSeverite(null)" class="text-slate-400 hover:text-slate-700" title="Retirer le filtre"><i class="fa-solid fa-xmark"></i></button>
           </span>
-          <div class="relative w-full md:w-80">
+          <div class="relative w-full sm:min-w-[14rem] sm:flex-1 xl:w-80 xl:flex-none">
             <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
             <input type="text" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Rechercher une alerte, un élément..."
-              class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100">
+              class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100">
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import { MenuItem } from '../../layout/sidebar/sidebar.component';
 import { MenuService } from '../../core/services/menu.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { MinistereService } from '../../core/services/ministere.service';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../shared/searchable-select/searchable-select.component';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationResponse } from '../../core/models/notification.model';
 import { depuis, libelleTypeNotification, lienNotification } from '../../core/utils/notification-libelles';
@@ -26,7 +27,7 @@ interface Jour {
 @Component({
   standalone: true,
   selector: 'app-notifications-list',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent],
+  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, SearchableSelectComponent],
   templateUrl: './notifications-list.component.html'
 })
 export class NotificationsListComponent implements OnInit {
@@ -89,7 +90,19 @@ export class NotificationsListComponent implements OnInit {
     return m ? (m.sigle || m.nom) : '';
   }
 
+  get optionsMinisteres(): SearchableSelectOption[] {
+    if (this.optionsCache.source !== this.ministeres) {
+      this.optionsCache = {
+        source: this.ministeres,
+        options: this.ministeres.map(m => ({ value: m.code, label: (m.sigle ? m.sigle + ' — ' : '') + m.nom }))
+      };
+    }
+    return this.optionsCache.options;
+  }
+  private optionsCache: { source: unknown; options: SearchableSelectOption[] } = { source: null, options: [] };
+
   choisirMinistere(code: string): void {
+    if (code === this.ministereChoisi) return;
     this.ministereChoisi = code;
     this.charger();
   }

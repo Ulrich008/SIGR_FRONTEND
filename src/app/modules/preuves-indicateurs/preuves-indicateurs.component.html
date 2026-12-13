@@ -18,21 +18,9 @@
           placeholder="Rechercher par fichier, description, indicateur, plan, action, déposant..."
           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none" />
         <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <select [(ngModel)]="filtrePlan" (ngModelChange)="applyFilter()" aria-label="Filtrer par plan"
-            class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
-            <option value="">Tous les plans</option>
-            <option *ngFor="let o of plans" [value]="o.value">{{ o.label }}</option>
-          </select>
-          <select [(ngModel)]="filtreIndicateur" (ngModelChange)="applyFilter()" aria-label="Filtrer par indicateur"
-            class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
-            <option value="">Tous les indicateurs</option>
-            <option *ngFor="let o of indicateurs" [value]="o.value">{{ o.label }}</option>
-          </select>
-          <select [(ngModel)]="filtreDeposant" (ngModelChange)="applyFilter()" aria-label="Filtrer par déposant"
-            class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
-            <option value="">Tous les déposants</option>
-            <option *ngFor="let o of deposants" [value]="o.value">{{ o.label }}</option>
-          </select>
+          <app-searchable-select class="block w-full" [compact]="true" [options]="plans" placeholder="Tous les plans (rechercher)" [ngModel]="filtrePlan" (ngModelChange)="filtrePlan = $event || ''; applyFilter()"></app-searchable-select>
+          <app-searchable-select class="block w-full" [compact]="true" [options]="indicateurs" placeholder="Tous les indicateurs (rechercher)" [ngModel]="filtreIndicateur" (ngModelChange)="filtreIndicateur = $event || ''; applyFilter()"></app-searchable-select>
+          <app-searchable-select class="block w-full" [compact]="true" [options]="deposants" placeholder="Tous les déposants (rechercher)" [ngModel]="filtreDeposant" (ngModelChange)="filtreDeposant = $event || ''; applyFilter()"></app-searchable-select>
           <div class="flex gap-2">
             <select [(ngModel)]="filtreJours" (ngModelChange)="applyFilter()" aria-label="Filtrer par période"
               class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">

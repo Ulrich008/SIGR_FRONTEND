@@ -17,10 +17,11 @@ import { PaginationComponent } from '../../../../shared/pagination/pagination.co
 import { escapeHtml } from '../../../../core/utils/html-escape.util';
 
 import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
+import { SearchableSelectComponent, OptionsRecherchePipe } from '../../../../shared/searchable-select/searchable-select.component';
 @Component({
   standalone: true,
   selector: 'app-cartographie-risques-list',
-  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [SearchableSelectComponent, OptionsRecherchePipe, ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './cartographie-risques-list.component.html'
 })
 export class CartographieRisquesListComponent implements OnInit {

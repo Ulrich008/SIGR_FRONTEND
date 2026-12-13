@@ -17,10 +17,11 @@ import { PaginationComponent } from '../../../../shared/pagination/pagination.co
 import { TriListe, comparerCriticite } from '../../../../core/utils/criticite.util';
 
 import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
+import { SearchableSelectComponent, OptionsRecherchePipe } from '../../../../shared/searchable-select/searchable-select.component';
 @Component({
   standalone: true,
   selector: 'app-evaluations-list',
-  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [SearchableSelectComponent, OptionsRecherchePipe, ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './evaluations-list.component.html'
 })
 export class EvaluationsListComponent implements OnInit {

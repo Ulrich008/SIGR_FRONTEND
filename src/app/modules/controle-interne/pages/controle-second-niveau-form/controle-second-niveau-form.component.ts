@@ -303,7 +303,9 @@ export class ControleSecondNiveauFormComponent implements OnInit {
           icon: 'success',
           timer: 1500,
           showConfirmButton: false
-        }).then(() => this.router.navigate(['/controle-interne/controles-second-niveau']));
+        }).then(() => this.router.navigate(this.isEditMode && this.code
+          ? ['/controle-interne/controles-second-niveau', this.code]
+          : ['/controle-interne/controles-second-niveau']));
       },
       error: (err) => {
         this.loading = false;
@@ -315,7 +317,10 @@ export class ControleSecondNiveauFormComponent implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(['/controle-interne/controles-second-niveau']);
+    // En modification, on revient à la fiche ; en création, à la liste
+    this.router.navigate(this.isEditMode && this.code
+      ? ['/controle-interne/controles-second-niveau', this.code]
+      : ['/controle-interne/controles-second-niveau']);
   }
 
   private formatDateForInput(date: string): string {

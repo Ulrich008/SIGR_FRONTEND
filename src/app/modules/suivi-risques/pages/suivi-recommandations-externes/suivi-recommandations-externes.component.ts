@@ -39,10 +39,11 @@ interface Formulaire {
  * (audit externe, IGFR, IGF, Cour des comptes, PTF). Un seul écran,
  * paramétré par la source présente dans l'URL.
  */
+import { SearchableSelectComponent, OptionsRecherchePipe } from '../../../../shared/searchable-select/searchable-select.component';
 @Component({
   standalone: true,
   selector: 'app-suivi-recommandations-externes',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, DatePickerComponent],
+  imports: [SearchableSelectComponent, OptionsRecherchePipe, CommonModule, FormsModule, RouterModule, MainLayoutComponent, DatePickerComponent],
   templateUrl: './suivi-recommandations-externes.component.html'
 })
 export class SuiviRecommandationsExternesComponent implements OnInit, OnDestroy {

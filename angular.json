@@ -18,6 +18,9 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "allowedCommonJsDependencies": [
+              "flatpickr/dist/l10n/fr.js"
+            ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/assets"

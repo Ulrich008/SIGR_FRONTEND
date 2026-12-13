@@ -100,11 +100,7 @@
           <option value="">Toutes priorités</option>
           <option *ngFor="let p of priorites" [value]="p.value">Priorité {{ p.label.toLowerCase() }}</option>
         </select>
-        <select [(ngModel)]="filtreUnite" (ngModelChange)="appliquerFiltres()"
-          class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none lg:max-w-xs">
-          <option value="">Toutes les structures</option>
-          <option *ngFor="let u of unitesPresentes" [value]="u.code">{{ u.code }} — {{ u.libelle }}</option>
-        </select>
+        <app-searchable-select class="block w-full lg:max-w-xs" [compact]="true" [options]="unitesPresentes | optionsRecherche:'code':'libelle':'code'" placeholder="Toutes les structures (rechercher)" [ngModel]="filtreUnite" (ngModelChange)="filtreUnite = $event || ''; appliquerFiltres()"></app-searchable-select>
         <button *ngIf="filtresActifs" (click)="reinitialiserFiltres()"
           class="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">
           <i class="fas fa-xmark"></i> Effacer

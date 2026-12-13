@@ -18,10 +18,11 @@ interface Option { value: string; label: string; }
  * IGF 1.4 : toutes les preuves de mise en œuvre du périmètre de
  * l'utilisateur, pour les contrôler sans ouvrir les indicateurs un à un.
  */
+import { SearchableSelectComponent } from '../../shared/searchable-select/searchable-select.component';
 @Component({
   standalone: true,
   selector: 'app-preuves-indicateurs',
-  imports: [ChargementComponent, CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, PaginationComponent, ApercuPreuveComponent],
+  imports: [SearchableSelectComponent, ChargementComponent, CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, PaginationComponent, ApercuPreuveComponent],
   templateUrl: './preuves-indicateurs.component.html'
 })
 export class PreuvesIndicateursComponent implements OnInit {

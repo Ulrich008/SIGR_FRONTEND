@@ -5,7 +5,9 @@ import {
   Input,
   OnChanges,
   SimpleChanges,
-  forwardRef
+  forwardRef,
+  Pipe,
+  PipeTransform
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -28,6 +30,7 @@ export interface SearchableSelectOption {
   imports: [CommonModule],
   template: `
     <div class="relative">
+      <i *ngIf="compact" class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
       <input
         #inputRef
         type="text"
@@ -37,7 +40,7 @@ export interface SearchableSelectOption {
         [value]="searchText"
         (input)="onInput($event)"
         (focus)="onFocus()"
-        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none focus:ring-1 focus:ring-green-400 transition-colors disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
+        [class]="compact ? classeCompacte : classeNormale"
       />
       <div *ngIf="showDropdown && (filteredOptions.length > 0 || saisieLibrePossible)"
         class="absolute z-50 mt-1 w-full max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
@@ -69,6 +72,11 @@ export interface SearchableSelectOption {
 export class SearchableSelectComponent implements ControlValueAccessor, OnChanges {
   @Input() options: SearchableSelectOption[] = [];
   @Input() placeholder = 'Rechercher...';
+  /** Variante compacte pour les barres de filtres (loupe, hauteur réduite) */
+  @Input() compact = false;
+
+  readonly classeNormale = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none focus:ring-1 focus:ring-green-400 transition-colors disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed';
+  readonly classeCompacte = 'w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-100 disabled:text-slate-400';
 
   /**
    * Autorise une valeur hors liste : le texte saisi devient la valeur
@@ -106,7 +114,9 @@ export class SearchableSelectComponent implements ControlValueAccessor, OnChange
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['options']) {
-      this.syncSearchTextWithValue();
+      // Pendant la saisie, on refiltre sans écraser le texte tapé
+      if (this.showDropdown) this.filterOptions();
+      else this.syncSearchTextWithValue();
     }
   }
 
@@ -182,5 +192,20 @@ export class SearchableSelectComponent implements ControlValueAccessor, OnChange
 
   setDisabledState(isDisabled: boolean): void {
     this.cvaDisabled = isDisabled;
+  }
+}
+
+/**
+ * Transforme une liste d'objets en options de recherche (pur : même tableau
+ * en entrée => mêmes options, ce qui évite de réinitialiser la saisie).
+ * Ex. : unites | optionsRecherche:'code':'libelle':'code' => « CODE — Libellé ».
+ */
+@Pipe({ name: 'optionsRecherche', standalone: true, pure: true })
+export class OptionsRecherchePipe implements PipeTransform {
+  transform(items: any[] | null | undefined, cleValeur: string, cleLibelle: string, clePrefixe?: string): SearchableSelectOption[] {
+    return (items ?? []).map(i => ({
+      value: String(i?.[cleValeur] ?? ''),
+      label: (clePrefixe && i?.[clePrefixe] ? i[clePrefixe] + ' — ' : '') + (i?.[cleLibelle] ?? '')
+    }));
   }
 }

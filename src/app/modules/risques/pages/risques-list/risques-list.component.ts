@@ -15,10 +15,11 @@ import { PaginationComponent } from '../../../../shared/pagination/pagination.co
 import { TriListe, comparerCriticite, libelleCriticite, classeCriticite } from '../../../../core/utils/criticite.util';
 
 import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
+import { SearchableSelectComponent, OptionsRecherchePipe } from '../../../../shared/searchable-select/searchable-select.component';
 @Component({
   standalone: true,
   selector: 'app-risques-list',
-  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [SearchableSelectComponent, OptionsRecherchePipe, ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './risques-list.component.html'
 })
 export class RisquesListComponent implements OnInit {

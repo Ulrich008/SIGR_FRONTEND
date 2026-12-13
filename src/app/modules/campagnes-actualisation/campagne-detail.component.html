@@ -161,11 +161,7 @@
               <input [(ngModel)]="recherche" (ngModelChange)="appliquerFiltres()" placeholder="Rechercher un risque, un processus, un propriétaire…"
                 class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm focus:border-emerald-400 focus:bg-white focus:outline-none" />
             </div>
-            <select [(ngModel)]="filtreUnite" (ngModelChange)="appliquerFiltres()"
-              class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
-              <option value="">Toutes les structures</option>
-              <option *ngFor="let u of unites" [value]="u.code">{{ u.code }} — {{ u.libelle }}</option>
-            </select>
+            <app-searchable-select class="block w-full md:w-72" [compact]="true" [options]="unites | optionsRecherche:'code':'libelle':'code'" placeholder="Toutes les structures (rechercher)" [ngModel]="filtreUnite" (ngModelChange)="filtreUnite = $event || ''; appliquerFiltres()"></app-searchable-select>
           </div>
 
           <div *ngIf="!lignes.length" class="px-6 py-12 text-center text-sm text-slate-500">
