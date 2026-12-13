@@ -21,10 +21,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { processusSchema } from './processus-form.schema';
 import { applyZodValidation, isRequired, zodError } from '../../../../core/validation/zod-form.util';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-processus-form',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MainLayoutComponent, SearchableSelectComponent, PageHeaderComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, ReactiveFormsModule, MainLayoutComponent, SearchableSelectComponent, PageHeaderComponent],
   templateUrl: './processus-form.component.html'
 })
 export class ProcessusFormComponent implements OnInit {

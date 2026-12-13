@@ -32,10 +32,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { risqueSchema } from './risques-form.schema';
 import { applyZodValidation, isRequired, zodError } from '../../../../core/validation/zod-form.util';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-risques-form',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent],
   templateUrl: './risques-form.component.html'
 })
 export class RisquesFormComponent implements OnInit {

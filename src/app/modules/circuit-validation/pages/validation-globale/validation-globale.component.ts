@@ -22,10 +22,11 @@ import {
 } from '../../../../core/models/circuit-validation.model';
 
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-validation-globale',
-  imports: [CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './validation-globale.component.html'
 })
 export class ValidationGlobaleComponent implements OnInit {
@@ -91,6 +92,28 @@ export class ValidationGlobaleComponent implements OnInit {
     if (this.authService.hasAnyRole(['SUPER_ADMIN'])) return bloc.etape === 'DG' || bloc.etape === 'CMMR';
     return (bloc.etape === 'DG' && this.authService.hasAnyRole(['RESPONSABLE_RISQUES']))
       || (bloc.etape === 'CMMR' && this.authService.hasAnyRole(['CMMR']));
+  }
+
+  /** Ex. « 4 risques, 3 évaluations, 2 plans de mitigation » */
+  resumeBloquants(etat: EtatConsolidation): string {
+    const pluriels: Record<string, [string, string]> = {
+      PROCESSUS: ['processus', 'processus'],
+      RISQUE: ['risque', 'risques'],
+      EVALUATION: ['évaluation', 'évaluations'],
+      PLAN_MITIGATION: ['plan de mitigation', 'plans de mitigation']
+    };
+    const nb = new Map<string, number>();
+    etat.elementsBloquants.forEach(el => nb.set(el.type, (nb.get(el.type) ?? 0) + 1));
+    return Array.from(nb.entries())
+      .map(([type, n]) => {
+        const [sing, plur] = pluriels[type] ?? [this.libelleType(type), this.libelleType(type)];
+        return `${n} ${n > 1 ? plur : sing}`;
+      })
+      .join(', ');
+  }
+
+  voirBloquants(): void {
+    document.getElementById('elements-bloquants')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   rangEtape(etape: EtapeBloc): number {

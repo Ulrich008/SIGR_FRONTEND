@@ -13,10 +13,11 @@ import { RapportControleInterneService } from '../../../../core/services/rapport
 import { RapportControleInterneResponse, StatutRapportCI } from '../../../../core/models/controle-interne.model';
 import { StatutSuiviRecommandation } from '../../../../core/models/suivi-recommandation.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-suivi-recommandations-ci',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
   templateUrl: './suivi-recommandations-ci.component.html'
 })
 export class SuiviRecommandationsCiComponent implements OnInit {

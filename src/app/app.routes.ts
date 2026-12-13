@@ -2,31 +2,30 @@ import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
 import { RoleGuard } from './core/guards/role.guard';
 
-const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN'];
-// RESPONSABLE_RISQUES (lecture + visa, sans CRUD) et CORRESPONDANT_RISQUE
-// (mêmes droits d'écriture que MANAGER_RISQUE mais cantonné à sa propre UA,
-// voir le filtre Hibernate dédié) voient ces mêmes écrans que MANAGER_RISQUE ;
-// la distinction lecture/écriture se fait au niveau des canWrite/@PreAuthorize,
-// pas ici (ce tableau ne gouverne que la visibilité de la page).
-export const GESTION_RISQUE_ROLES = ['SUPER_ADMIN', 'CMMR', 'CCI', 'PILOTE', 'MANAGER_RISQUE', 'RESPONSABLE_RISQUES', 'CORRESPONDANT_RISQUE', 'RESPONSABLE_ACTION', 'AUDITEUR'];
-// Mêmes modules que GESTION_RISQUE_ROLES, mais aussi accessibles (en lecture
-// seule côté UI) au Contrôleur Interne — sans lui donner Formalisation du
-// risque, volontairement absent de cette liste (voir Processus/Risques
-// ci-dessous qui restent sur GESTION_RISQUE_ROLES). Exportée pour être
-// réutilisée par cartographie-risques-routing.module.ts (restriction fine
-// par sous-route : seule "Cartographie définitive" doit l'inclure).
-export const GESTION_RISQUE_ROLES_PLUS_CI = [...GESTION_RISQUE_ROLES, 'CONTROLEUR_INTERNE'];
-export const AUDIT_ROLES = ['SUPER_ADMIN', 'AUDITEUR', 'PILOTE', 'CCI', 'CMMR', 'CONTROLEUR_INTERNE', 'MANAGER_RISQUE', 'RESPONSABLE_RISQUES', 'CORRESPONDANT_RISQUE'];
-export const PROJET_CARTOGRAPHIE_ROLES = ['SUPER_ADMIN', 'MANAGER_RISQUE', 'PILOTE', 'CCI', 'CMMR', 'RESPONSABLE_RISQUES', 'CORRESPONDANT_RISQUE'];
-// IGF 2.3 — circuit de validation et validation globale
-export const CIRCUIT_VALIDATION_ROLES = ['SUPER_ADMIN', 'MANAGER_RISQUE', 'CCI', 'RESPONSABLE_RISQUES'];
-export const VALIDATION_GLOBALE_ROLES = ['SUPER_ADMIN', 'MANAGER_RISQUE', 'CCI', 'RESPONSABLE_RISQUES', 'CMMR'];
-export const CONTROLE_INTERNE_ROLES = ['SUPER_ADMIN', 'CONTROLEUR_INTERNE'];
-export const RAPPORT_CI_ROLES = ['SUPER_ADMIN', 'CCI', 'RESPONSABLE_RISQUES', 'CMMR'];
-// "Suivi des recommandations" (menu transverse du document de référence) :
-// seuls le Contrôleur Interne (statut d'avancement) et la CCI (décision)
-// y ont accès — plus restreint que GESTION_RISQUE_ROLES_PLUS_CI.
-export const SUIVI_RECOMMANDATIONS_CI_ROLES = ['SUPER_ADMIN', 'CONTROLEUR_INTERNE', 'CCI'];
+import {
+  ADMIN_ROLES,
+  GESTION_RISQUE_ROLES,
+  GESTION_RISQUE_ROLES_PLUS_CI,
+  AUDIT_ROLES,
+  PROJET_CARTOGRAPHIE_ROLES,
+  CIRCUIT_VALIDATION_ROLES,
+  VALIDATION_GLOBALE_ROLES,
+  CONTROLE_INTERNE_ROLES,
+  RAPPORT_CI_ROLES,
+  SUIVI_RECOMMANDATIONS_CI_ROLES
+} from './core/constants/roles';
+// Réexportées pour les fichiers qui les importaient depuis ici.
+export {
+  GESTION_RISQUE_ROLES,
+  GESTION_RISQUE_ROLES_PLUS_CI,
+  AUDIT_ROLES,
+  PROJET_CARTOGRAPHIE_ROLES,
+  CIRCUIT_VALIDATION_ROLES,
+  VALIDATION_GLOBALE_ROLES,
+  CONTROLE_INTERNE_ROLES,
+  RAPPORT_CI_ROLES,
+  SUIVI_RECOMMANDATIONS_CI_ROLES
+};
 
 export const routes: Routes = [
   {
@@ -37,6 +36,12 @@ export const routes: Routes = [
     path: 'dashboard',
     canActivate: [AuthGuard],
     loadComponent: () => import('./modules/dashboard/dashboard.component').then(c => c.DashboardComponent)
+  },
+  {
+    // INStaD n° 7 : Plan de Travail Annuel relatif aux risques, ouvert à tous les profils
+    path: 'pta',
+    canActivate: [AuthGuard],
+    loadComponent: () => import('./modules/pta/pta.component').then(c => c.PtaComponent)
   },
   {
     path: 'me',
@@ -66,6 +71,13 @@ export const routes: Routes = [
     canActivate: [AuthGuard, RoleGuard],
     data: { roles: GESTION_RISQUE_ROLES },
     loadChildren: () => import('./modules/processus/processus.module').then(m => m.ProcessusModule)
+  },
+  {
+    // INStaD n° 3 : répertoire des processus et synoptique des risques par structure
+    path: 'repertoire-processus',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: GESTION_RISQUE_ROLES_PLUS_CI },
+    loadComponent: () => import('./modules/repertoire-processus/repertoire-processus.component').then(c => c.RepertoireProcessusComponent)
   },
   {
     path: 'plans-cartographie',
@@ -205,6 +217,27 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/suivi-risques/pages/suivi-recommandations-audit/suivi-recommandations-audit.component').then(c => c.SuiviRecommandationsAuditComponent)
   },
   {
+    // INStaD n° 4 : campagnes semestrielles d'actualisation de la cartographie
+    path: 'campagnes-actualisation',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: GESTION_RISQUE_ROLES_PLUS_CI },
+    loadComponent: () => import('./modules/campagnes-actualisation/campagnes-list.component').then(c => c.CampagnesListComponent)
+  },
+  {
+    path: 'campagnes-actualisation/:code',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: GESTION_RISQUE_ROLES_PLUS_CI },
+    loadComponent: () => import('./modules/campagnes-actualisation/campagne-detail.component').then(c => c.CampagneDetailComponent)
+  },
+  {
+    // INStaD n° 9 : recommandations des autres périmètres de contrôle
+    // (audit externe, IGFR, IGF, Cour des comptes, PTF) — un écran par source
+    path: 'suivi-risques/recommandations/:source',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: GESTION_RISQUE_ROLES_PLUS_CI },
+    loadComponent: () => import('./modules/suivi-risques/pages/suivi-recommandations-externes/suivi-recommandations-externes.component').then(c => c.SuiviRecommandationsExternesComponent)
+  },
+  {
     // Page de détail dédiée au suivi d'un risque (distincte de /risques/:code
     // qui est la fiche de formalisation) : doit rester APRÈS les routes
     // littérales ci-dessus (recommandations-ci/-audit), sans quoi ':code'
@@ -246,9 +279,18 @@ export const routes: Routes = [
       import('./modules/profils/profils.module').then(m => m.ProfilsModule)
   },
   {
+    // Alertes : action attendue non faite au-delà du délai (72 h par défaut)
     path: 'alertes',
     canActivate: [AuthGuard],
+    data: { categorie: 'ALERTE' },
     loadChildren: () => import('./modules/alertes/alertes.module').then(m => m.AlertesModule)
+  },
+  {
+    // Notifications : actions faites par d'autres profils et qui vous concernent
+    path: 'notifications',
+    canActivate: [AuthGuard],
+    data: { categorie: 'NOTIFICATION' },
+    loadChildren: () => import('./modules/notifications/notifications.routes').then(m => m.NOTIFICATIONS_ROUTES)
   },
   {
     path: 'plans-audit',

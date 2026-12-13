@@ -13,13 +13,17 @@ export const evaluationBaseSchema = z.object({
   prevention: z.coerce.number()
     .min(0, "Le niveau de prévention doit être compris entre 0 et 3")
     .max(3, "Le niveau de prévention doit être compris entre 0 et 3"),
-  controleExistants: z.string()
-    .min(1, "Les bonnes pratiques existantes sont obligatoires"),
-  controleInexistants: z.string()
-    .min(1, "Les bonnes pratiques inexistantes sont obligatoires"),
+  // Les deux listes sont facultatives prises séparément (toutes les bonnes
+  // pratiques peuvent exister, ou aucune) ; au moins l'une des deux doit
+  // être renseignée (voir superRefine ci-dessous).
+  controleExistants: z.string().optional(),
+  controleInexistants: z.string().optional(),
   dejaSurvenu: z.boolean().optional(),
   dateDebut: z.string().min(1, "La date de début est obligatoire"),
   dateFin: z.string().min(1, "La date de fin est obligatoire"),
+  frequence: z.enum(['MENSUELLE', 'TRIMESTRIELLE', 'SEMESTRIELLE', 'ANNUELLE'], {
+    message: "La fréquence de l'opération est obligatoire"
+  }),
   recommandation: z.string()
     .max(1000, "La recommandation ne doit pas dépasser 1000 caractères")
     .optional(),
@@ -29,6 +33,14 @@ export const evaluationBaseSchema = z.object({
 });
 
 export const evaluationSchema = evaluationBaseSchema.superRefine((data, ctx) => {
+  if (!data.controleExistants?.trim() && !data.controleInexistants?.trim()) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['controleExistants'],
+      message: 'Renseignez au moins une bonne pratique (existante ou inexistante)'
+    });
+  }
+
   if (data.dateDebut && data.dateFin && new Date(data.dateFin) <= new Date(data.dateDebut)) {
     ctx.addIssue({
       code: 'custom',

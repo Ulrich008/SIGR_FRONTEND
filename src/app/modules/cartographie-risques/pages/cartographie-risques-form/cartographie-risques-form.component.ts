@@ -17,10 +17,11 @@ import { UniteAdministrativeResponse } from '../../../../core/models/unite-admin
 import { cartographieRisquesSchema } from './cartographie-risques-form.schema';
 import { applyZodValidation, isRequired, zodError } from '../../../../core/validation/zod-form.util';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-cartographie-risques-form',
-  imports: [CommonModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent],
+  imports: [ChargementComponent, CommonModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent],
   templateUrl: './cartographie-risques-form.component.html'
 })
 export class CartographieRisquesFormComponent implements OnInit {

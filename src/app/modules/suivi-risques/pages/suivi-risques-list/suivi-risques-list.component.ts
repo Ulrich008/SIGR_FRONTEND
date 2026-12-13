@@ -20,6 +20,7 @@ import { RisqueResponse } from '../../../../core/models/risque.model';
 import { EvaluationResponse } from '../../../../core/models/evaluation.model';
 import { IndicateurPerformanceResponse } from '../../../../core/models/indicateur-performance.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 interface RisqueSuiviVM {
   risque: RisqueResponse;
   evaluations: EvaluationResponse[];
@@ -36,7 +37,7 @@ interface RisqueSuiviVM {
 @Component({
   standalone: true,
   selector: 'app-suivi-risques-list',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './suivi-risques-list.component.html'
 })
 export class SuiviRisquesListComponent implements OnInit {

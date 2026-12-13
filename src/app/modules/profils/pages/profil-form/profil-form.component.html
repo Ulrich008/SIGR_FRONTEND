@@ -44,7 +44,7 @@
           *ngIf="loading"
           class="absolute inset-0 z-10 flex items-center justify-center bg-white/70 rounded-2xl sm:rounded-3xl"
         >
-          <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-700"></div>
+          <app-chargement libelle="Chargement des données"></app-chargement>
         </div>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5 sm:space-y-6">

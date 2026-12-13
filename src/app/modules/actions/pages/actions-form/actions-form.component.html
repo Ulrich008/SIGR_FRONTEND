@@ -29,15 +29,23 @@
 
       <!-- Loader -->
       <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des données...</span>
+        <span class="text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des données"></app-chargement></span>
       </div>
+
+      <!-- Étapes -->
+      <app-form-stepper *ngIf="!loading" [steps]="steps" [currentStep]="currentStep" [maxReachedStep]="maxReachedStep"
+        (stepClick)="goToStep($event)"></app-form-stepper>
 
       <!-- Formulaire -->
       <div *ngIf="!loading" class="rounded-3xl bg-white p-6 shadow-sm">
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
 
-          <div class="space-y-4">
-            <h3 class="text-lg font-semibold text-slate-900">Informations générales</h3>
+          <!-- Étape 1 : risque traité et libellés -->
+          <div *ngIf="currentStep === 0" class="space-y-4">
+            <div>
+              <h3 class="text-lg font-semibold text-slate-900">Risque et action</h3>
+              <p class="mt-0.5 text-xs text-slate-500">Le risque traité, la bonne pratique inexistante visée et les libellés de l'action.</p>
+            </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Le plan n'est plus saisi ici : il est généré depuis « Plans de mitigation » -->
@@ -150,6 +158,17 @@
                 </p>
               </div>
 
+            </div>
+          </div>
+
+          <!-- Étape 2 : calendrier et responsable -->
+          <div *ngIf="currentStep === 1" class="space-y-4">
+            <div>
+              <h3 class="text-lg font-semibold text-slate-900">Calendrier et responsable</h3>
+              <p class="mt-0.5 text-xs text-slate-500">Statut, période d'exécution et agent responsable de l'action.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Statut -->
               <div>
                 <label class="mb-2 block text-sm font-semibold text-slate-700">Statut <span *ngIf="isRequired('statut')" class="text-red-500">*</span></label>
@@ -199,6 +218,17 @@
                 </p>
               </div>
 
+            </div>
+          </div>
+
+          <!-- Étape 3 : budget -->
+          <div *ngIf="currentStep === 2" class="space-y-4">
+            <div>
+              <h3 class="text-lg font-semibold text-slate-900">Budget</h3>
+              <p class="mt-0.5 text-xs text-slate-500">Coût, financement et inscription au Plan de Travail Annuel.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Coût estimatif -->
               <div>
                 <label class="mb-2 block text-sm font-semibold text-slate-700">Coût estimatif / budget prévu (FCFA)</label>
@@ -217,8 +247,40 @@
                 <p class="mt-1 text-xs text-slate-500">Un coût supérieur à 0 fait de l'action une action à incidence financière.</p>
               </div>
 
+              <!-- Code budget (colonne « Code budgétaire » du PTA) -->
+              <div>
+                <label for="code-budget" class="mb-2 block text-sm font-semibold text-slate-700">Code budget</label>
+                <input id="code-budget" formControlName="codeBudget" type="text" maxlength="100"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"
+                  placeholder="Ex. : 029.001.002.1" />
+                <p *ngIf="form.get('codeBudget')?.invalid && form.get('codeBudget')?.touched"
+                   class="mt-1 text-xs text-red-600">{{ getFieldError('codeBudget') }}</p>
+                <p class="mt-1 text-xs text-slate-500">Repris dans la colonne « Code budgétaire » du PTA.</p>
+              </div>
+
+              <!-- Rubrique « Coût » (INStaD n° 6) : financement de l'action -->
+              <div *ngIf="form.get('coutEstimatif')?.value > 0" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="mb-2 block text-sm font-semibold text-slate-700">Source de financement</label>
+                  <input formControlName="sourceFinancement" type="text" maxlength="255"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"
+                    placeholder="Ex. : Budget national, PTF..." />
+                  <p *ngIf="form.get('sourceFinancement')?.invalid && form.get('sourceFinancement')?.touched"
+                     class="mt-1 text-xs text-red-600">{{ getFieldError('sourceFinancement') }}</p>
+                </div>
+                <div>
+                  <label class="mb-2 block text-sm font-semibold text-slate-700">Ligne budgétaire</label>
+                  <input formControlName="ligneBudgetaire" type="text" maxlength="255"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"
+                    placeholder="Imputation budgétaire" />
+                  <p *ngIf="form.get('ligneBudgetaire')?.invalid && form.get('ligneBudgetaire')?.touched"
+                     class="mt-1 text-xs text-red-600">{{ getFieldError('ligneBudgetaire') }}</p>
+                </div>
+                <p class="md:col-span-2 text-xs text-slate-500">Le responsable et l'échéance (date de fin) de l'action complètent la rubrique « Coût ».</p>
+              </div>
+
               <!-- Inscription au PTA (IGF 1.5) -->
-              <div *ngIf="form.get('coutEstimatif')?.value > 0" class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <div *ngIf="form.get('coutEstimatif')?.value > 0" class="md:col-span-2 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <input id="inscritPta" type="checkbox" formControlName="inscritPta"
                   class="mt-0.5 h-4 w-4 rounded border-slate-300 text-green-600 focus:ring-green-500" />
                 <label for="inscritPta" class="text-sm text-amber-900">
@@ -230,22 +292,158 @@
             </div>
           </div>
 
-          <!-- Actions -->
-          <div class="flex justify-end gap-3 pt-4">
-            <button
-              type="button"
-              (click)="cancel()"
-              class="rounded-lg border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              Annuler
+          <!-- Étape 4 : programmation PTA (INStaD n° 7) -->
+          <div *ngIf="currentStep === 3" class="space-y-5">
+            <div>
+              <h3 class="text-lg font-semibold text-slate-900">Programmation PTA</h3>
+              <p class="mt-0.5 text-xs text-slate-500">Ces informations alimentent le Plan de Travail Annuel relatif aux risques.</p>
+            </div>
+
+            <!-- Mode d'exécution -->
+            <div>
+              <p class="mb-2 text-sm font-semibold text-slate-700">Mode d'exécution</p>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Mode d'exécution">
+                <button type="button" role="radio" [attr.aria-checked]="form.get('modeExecution')?.value === 'DIRECT'" (click)="choisirModeExecution('DIRECT')"
+                  class="rounded-xl border px-4 py-2.5 text-left transition"
+                  [ngClass]="form.get('modeExecution')?.value === 'DIRECT' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100' : 'border-slate-200 bg-slate-50 hover:border-slate-300'">
+                  <span class="block text-sm font-semibold text-slate-900">Direct</span>
+                  <span class="block text-xs text-slate-500">L'exécution est faite par l'UA elle-même</span>
+                </button>
+                <button type="button" role="radio" [attr.aria-checked]="form.get('modeExecution')?.value === 'INDIRECT'" (click)="choisirModeExecution('INDIRECT')"
+                  class="rounded-xl border px-4 py-2.5 text-left transition"
+                  [ngClass]="form.get('modeExecution')?.value === 'INDIRECT' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100' : 'border-slate-200 bg-slate-50 hover:border-slate-300'">
+                  <span class="block text-sm font-semibold text-slate-900">Indirect</span>
+                  <span class="block text-xs text-slate-500">L'exécution est confiée à un prestataire</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Taux d'exécution prévus par trimestre -->
+            <div>
+              <p class="mb-2 text-sm font-semibold text-slate-700">Taux d'exécution prévus par trimestre</p>
+              <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div *ngFor="let t of trimestres">
+                  <label [for]="'taux-t' + t" class="mb-1 block text-xs font-semibold text-slate-500">Trimestre {{ t }}</label>
+                  <div class="relative">
+                    <input [id]="'taux-t' + t" type="number" min="0" max="100" step="1" [formControlName]="'tauxPrevuT' + t" placeholder="0"
+                      class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-3 pr-8 text-sm focus:border-green-400 focus:outline-none">
+                    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">%</span>
+                  </div>
+                  <p *ngIf="form.get('tauxPrevuT' + t)?.invalid && form.get('tauxPrevuT' + t)?.touched && (t < 4 || valeurPrevue <= 100)" class="mt-1 text-xs text-red-600">{{ getFieldError('tauxPrevuT' + t) }}</p>
+                </div>
+              </div>
+              <p class="mt-2 text-xs" [ngClass]="valeurPrevue > 100 ? 'font-semibold text-red-600' : 'text-slate-500'">
+                Valeur physique prévue (somme des trimestres) : {{ valeurPrevue }} %<span *ngIf="valeurPrevue > 100"> — ne doit pas dépasser 100 %</span>
+              </p>
+            </div>
+
+            <!-- Poids de l'action parmi les actions du risque -->
+            <div>
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm font-semibold text-slate-700">Poids de l'action</p>
+                <div *ngIf="form.get('codeRisque')?.value" class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" role="radiogroup" aria-label="Pondération des actions">
+                  <button type="button" role="radio" [attr.aria-checked]="modePoids === 'LINEAIRE'" (click)="choisirModePoids('LINEAIRE')"
+                    class="rounded-md px-3 py-1.5 transition" [ngClass]="modePoids === 'LINEAIRE' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">Linéaire</button>
+                  <button type="button" role="radio" [attr.aria-checked]="modePoids === 'PONDERE'" (click)="choisirModePoids('PONDERE')"
+                    class="rounded-md px-3 py-1.5 transition" [ngClass]="modePoids === 'PONDERE' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">Pondéré</button>
+                </div>
+              </div>
+
+              <p *ngIf="!form.get('codeRisque')?.value" class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Choisissez d'abord le risque associé.</p>
+              <app-chargement *ngIf="form.get('codeRisque')?.value && chargementPonderation"></app-chargement>
+
+              <ng-container *ngIf="form.get('codeRisque')?.value && !chargementPonderation">
+                <p *ngIf="modePoids === 'LINEAIRE'" class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                  {{ nombreActionsPonderees }} action{{ nombreActionsPonderees > 1 ? 's' : '' }} sur ce risque :
+                  chacune pèse <span class="font-semibold">{{ poidsLineaire }} %</span>.
+                </p>
+
+                <div *ngIf="modePoids === 'PONDERE'" class="overflow-hidden rounded-xl border border-slate-200">
+                  <p class="bg-slate-50 px-4 py-2 text-xs text-slate-500">Les poids de toutes les actions du risque doivent totaliser 100 %. Ceux des autres actions sont enregistrés avec celle-ci.</p>
+                  <ul class="divide-y divide-slate-100">
+                    <li *ngIf="actionComptee" class="flex items-center gap-3 bg-emerald-50/50 px-4 py-2.5">
+                      <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-slate-900">Cette action</p>
+                        <p class="truncate text-xs text-slate-500">{{ libelles[0] || 'Nouvelle action' }}</p>
+                      </div>
+                      <div class="relative w-24 shrink-0">
+                        <input type="number" min="0" max="100" step="1" [(ngModel)]="poidsCourant" [ngModelOptions]="{standalone: true}" aria-label="Poids de cette action"
+                          class="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-7 text-sm focus:border-green-400 focus:outline-none">
+                        <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-slate-400">%</span>
+                      </div>
+                    </li>
+                    <li *ngFor="let a of autresActions" class="flex items-center gap-3 px-4 py-2.5">
+                      <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-slate-700">{{ a.code }}</p>
+                        <p class="truncate text-xs text-slate-500">{{ a.libelle }}</p>
+                      </div>
+                      <div class="relative w-24 shrink-0">
+                        <input type="number" min="0" max="100" step="1" [(ngModel)]="a.poids" [ngModelOptions]="{standalone: true}" [attr.aria-label]="'Poids de ' + a.code"
+                          class="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-7 text-sm focus:border-green-400 focus:outline-none">
+                        <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-slate-400">%</span>
+                      </div>
+                    </li>
+                  </ul>
+                  <div class="flex items-center justify-between border-t border-slate-200 px-4 py-2.5 text-sm font-semibold"
+                    [ngClass]="ponderationValide ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'">
+                    <span>Total</span>
+                    <span>{{ totalPoids }} %<span *ngIf="!ponderationValide" class="font-normal"> — {{ poidsManquant ? 'chaque action doit avoir un poids' : 'doit être 100 %' }}</span></span>
+                  </div>
+                </div>
+              </ng-container>
+              <p *ngIf="erreurPonderation" class="mt-2 text-xs text-red-600">{{ erreurPonderation }}</p>
+            </div>
+
+            <!-- Suivi : valeur réalisée et PPG -->
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label for="valeur-realisee" class="mb-2 block text-sm font-semibold text-slate-700">Valeur réalisée</label>
+                <div class="relative">
+                  <input id="valeur-realisee" type="number" min="0" max="100" step="1" formControlName="valeurRealisee" placeholder="Selon l'avancement de l'action"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-4 pr-9 text-sm focus:border-green-400 focus:outline-none">
+                  <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-slate-400">%</span>
+                </div>
+                <p *ngIf="form.get('valeurRealisee')?.invalid && form.get('valeurRealisee')?.touched" class="mt-1 text-xs text-red-600">{{ getFieldError('valeurRealisee') }}</p>
+              </div>
+              <div>
+                <p class="mb-2 text-sm font-semibold text-slate-700">Performance physique globale (PPG)</p>
+                <div *ngIf="apercuPpg as p; else sansPpg" class="flex items-center gap-3 rounded-xl px-4 py-2.5 ring-1" [ngClass]="styleEtat[p.etat]">
+                  <span class="text-xl font-bold">{{ p.ppg | number:'1.0-2' }}</span>
+                  <span class="text-sm font-semibold">{{ p.libelle }}</span>
+                </div>
+                <ng-template #sansPpg>
+                  <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Renseignez les taux prévus des trimestres.</p>
+                </ng-template>
+                <p class="mt-1 text-xs text-slate-500">Valeur réalisée / valeur physique prévue</p>
+              </div>
+              <div class="md:col-span-2">
+                <label for="commentaire-ecart" class="mb-2 block text-sm font-semibold text-slate-700">Commentaire sur les écarts</label>
+                <textarea id="commentaire-ecart" rows="2" maxlength="1000" formControlName="commentaireEcart" placeholder="Facultatif"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Navigation -->
+          <div class="flex justify-between gap-3 border-t border-slate-100 pt-5">
+            <button type="button" *ngIf="currentStep > 0" (click)="previousStep()"
+              class="rounded-lg border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+              Précédent
             </button>
-            <button
-              type="submit"
-              [disabled]="loading"
-              class="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50"
-            >
-              {{ isEditMode ? 'Modifier' : 'Ajouter' }}
-            </button>
+            <div class="ml-auto flex gap-3">
+              <button type="button" (click)="cancel()"
+                class="rounded-lg border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                Annuler
+              </button>
+              <button type="button" *ngIf="currentStep < steps.length - 1" (click)="nextStep()"
+                class="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600">
+                Suivant
+              </button>
+              <button type="submit" *ngIf="currentStep === steps.length - 1" [disabled]="loading"
+                class="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:opacity-50">
+                {{ isEditMode ? 'Modifier' : 'Ajouter' }}
+              </button>
+            </div>
           </div>
 
         </form>

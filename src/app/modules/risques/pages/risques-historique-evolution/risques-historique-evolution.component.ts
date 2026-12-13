@@ -14,10 +14,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { RisqueResponse } from '../../../../core/models/risque.model';
 import { EvaluationResponse } from '../../../../core/models/evaluation.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-risques-historique-evolution',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent],
   templateUrl: './risques-historique-evolution.component.html'
 })
 export class RisquesHistoriqueEvolutionComponent implements OnInit, OnDestroy {

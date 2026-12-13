@@ -36,4 +36,21 @@ export interface PlanMitigationResponse extends EtatValidationFields {
   /** Unités administratives de ces processus */
   codesUnites?: string[];
   libellesUnites?: string[];
+  /** Rubrique « Coût » consolidée (INStaD n° 6) */
+  coutTotal?: number;
+  coutInscritPta?: number;
+  nbActionsIncidenceFinanciere?: number;
+  lignesCout?: LigneCoutPlan[];
+}
+
+/** Action à incidence financière d'un plan de mitigation */
+export interface LigneCoutPlan {
+  codeAction: string;
+  libelleAction: string;
+  montant: number;
+  sourceFinancement?: string;
+  ligneBudgetaire?: string;
+  responsable?: string;
+  echeance?: string;
+  inscritPta?: boolean;
 }

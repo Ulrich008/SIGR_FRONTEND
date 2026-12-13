@@ -8,11 +8,12 @@ import { PageHeaderComponent } from '../../../../shared/page-header/page-header.
 import { SigrSwal as Swal } from '../../../../core/utils/sigr-swal';
 import { ParametreSysteme, ParametreSystemeService } from '../../../../core/services/parametre-systeme.service';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 /** DGI : délais des alertes et relances réglables par l'administrateur */
 @Component({
   standalone: true,
   selector: 'app-parametres-systeme',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
   templateUrl: './parametres-systeme.component.html'
 })
 export class ParametresSystemeComponent implements OnInit {

@@ -1,0 +1,182 @@
+<app-main-layout
+  [menuItems]="menuItems"
+  activeMenu="PTA"
+  searchPlaceholder="Rechercher..."
+  organizationName="Ministère de l'Économie et des Finances"
+  userInitials="AD">
+
+  <div class="p-6">
+    <div class="mx-auto max-w-[1600px] space-y-6">
+
+      <!-- Bande unique -->
+      <section class="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg md:p-8">
+        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Mitigation</p>
+        <h1 class="mt-1 text-2xl font-bold md:text-3xl">Plan de Travail Annuel</h1>
+        <p *ngIf="apercu" class="mt-1 text-sm text-slate-300">
+          {{ apercu.nombreActions }} action{{ apercu.nombreActions > 1 ? 's' : '' }} · année {{ apercu.annee }}
+        </p>
+      </section>
+
+      <app-chargement *ngIf="chargementPerimetre" taille="moyen" libelle="Chargement des ministères"></app-chargement>
+
+      <!-- Choix du périmètre -->
+      <div *ngIf="!chargementPerimetre" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+        <p *ngIf="!perimetre.length" class="text-sm text-slate-500">Votre compte n'est rattaché à aucun ministère : aucun PTA à générer.</p>
+
+        <div *ngIf="perimetre.length" class="grid gap-4 md:grid-cols-[2fr_2fr_1fr_auto] md:items-end">
+          <div>
+            <label for="pta-ministere" class="mb-1.5 block text-sm font-semibold text-slate-700">Ministère <span class="text-red-500">*</span></label>
+            <select id="pta-ministere" [(ngModel)]="codeMinistere" (ngModelChange)="changerMinistere()" [disabled]="perimetre.length === 1"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none disabled:text-slate-700">
+              <option value="" disabled>Choisir un ministère</option>
+              <option *ngFor="let m of perimetre" [value]="m.code">{{ libelleMinistere(m.sigle, m.nom, m.code) }}</option>
+            </select>
+          </div>
+          <div>
+            <label for="pta-unite" class="mb-1.5 block text-sm font-semibold text-slate-700">Unité administrative</label>
+            <select id="pta-unite" [(ngModel)]="codeUnite" [disabled]="!ministere || ministere.unites.length <= 1"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none disabled:text-slate-700">
+              <option *ngIf="(ministere?.unites?.length || 0) !== 1" value="">Toutes les UA</option>
+              <option *ngFor="let u of ministere?.unites" [value]="u.code">{{ u.libelle }}</option>
+            </select>
+          </div>
+          <div>
+            <label for="pta-annee" class="mb-1.5 block text-sm font-semibold text-slate-700">Année</label>
+            <select id="pta-annee" [(ngModel)]="annee"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+              <option *ngFor="let a of annees" [ngValue]="a">{{ a }}</option>
+            </select>
+          </div>
+          <button type="button" (click)="previsualiser()" [disabled]="!codeMinistere || chargementApercu"
+            class="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">
+            Prévisualiser
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="erreur" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ erreur }}</div>
+
+      <app-chargement *ngIf="chargementApercu" taille="moyen" libelle="Construction du PTA"></app-chargement>
+
+      <!-- Aperçu -->
+      <ng-container *ngIf="apercu && !chargementApercu">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm text-slate-600">
+            <span *ngIf="apercuPerime" class="font-semibold text-red-600">Les critères ont changé : prévisualisez à nouveau avant de générer. </span>
+            <span *ngIf="!apercuPerime">Vérifiez l'aperçu, puis générez le PTA.</span>
+          </p>
+          <div class="flex gap-2">
+            <button type="button" (click)="generer('excel')" [disabled]="apercuPerime || !!generation || !apercu.nombreActions"
+              class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
+              <i *ngIf="generation === 'excel'" class="fas fa-spinner fa-spin"></i>Générer en Excel
+            </button>
+            <button type="button" (click)="generer('pdf')" [disabled]="apercuPerime || !!generation || !apercu.nombreActions"
+              class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+              <i *ngIf="generation === 'pdf'" class="fas fa-spinner fa-spin"></i>Générer en PDF
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="!apercu.nombreActions" class="rounded-2xl border-2 border-dashed border-slate-200 bg-white px-6 py-14 text-center">
+          <p class="font-semibold text-slate-800">Aucune action de mitigation programmée en {{ apercu.annee }} sur un risque élevé ou moyen</p>
+          <p class="mt-1 text-sm text-slate-500">Le PTA reprend les actions (non annulées) dont la période d'exécution touche l'année choisie, pour les risques élevés et moyens d'après leur dernière évaluation.
+            <span *ngIf="apercu.nombreRisquesExclus">{{ apercu.nombreRisquesExclus }} risque(s) acceptable(s) ou non évalué(s) écarté(s).</span></p>
+        </div>
+
+        <!-- Document, au format du canevas -->
+        <article *ngIf="apercu.nombreActions" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
+          <header class="mb-5 text-center">
+            <h2 class="text-lg font-bold text-slate-900">Plan de Travail Annuel Relatif aux Risques — Année : {{ apercu.annee }}</h2>
+            <p class="mt-0.5 text-sm text-slate-500">{{ libelleMinistere(apercu.sigleMinistere, apercu.nomMinistere, apercu.codeMinistere) }} · {{ libelleUnite }}</p>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[1400px] border-collapse text-xs text-slate-800">
+              <thead>
+                <tr class="bg-[#D9D9D9]">
+                  <th *ngFor="let c of colonnes" class="border border-slate-400 px-2 py-2 text-center font-bold">{{ c }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="14" class="border border-slate-400 px-2 py-1.5 font-bold">Ministère : {{ libelleMinistere(apercu.sigleMinistere, apercu.nomMinistere, apercu.codeMinistere) }}</td>
+                </tr>
+                <ng-container *ngFor="let u of apercu.unites">
+                  <tr class="bg-[#FCE4D6] font-bold">
+                    <td class="border border-slate-400 px-2 py-1.5">{{ u.code }}</td>
+                    <td colspan="13" class="border border-slate-400 px-2 py-1.5">{{ u.libelle }}</td>
+                  </tr>
+                  <ng-container *ngFor="let p of u.processus">
+                    <tr class="bg-[#A9D08E] font-bold">
+                      <td class="border border-slate-400 px-2 py-1.5">{{ p.code }}</td>
+                      <td colspan="13" class="border border-slate-400 px-2 py-1.5">Processus : {{ p.libelle }}</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-400"></td>
+                      <td class="border border-slate-400 bg-[#FCE4D6] px-2 py-1.5 font-bold">Objectif intermédiaire / Finalité :</td>
+                      <td colspan="12" class="border border-slate-400 px-2 py-1.5">{{ p.finalite || '—' }}</td>
+                    </tr>
+                    <ng-container *ngFor="let r of p.risques">
+                      <tr class="bg-[#D9D9D9] font-bold">
+                        <td class="border border-slate-400 px-2 py-1.5">{{ r.numero }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5">Intitulé du risque : {{ r.libelle }}</td>
+                        <td colspan="2" class="border border-slate-400 px-2 py-1.5 font-normal">
+                          <span *ngIf="r.rangPriorite" class="inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1" [ngClass]="styleNiveau[r.rangPriorite >= 3 ? 3 : 2]">Niveau : {{ r.niveau }}</span>
+                        </td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-center font-normal">{{ r.modePoidsActions === 'PONDERE' ? 'Pondéré' : 'Linéaire' }}</td>
+                        <td colspan="8" class="border border-slate-400"></td>
+                        <td class="border border-slate-400 px-2 py-1.5 font-normal">
+                          <span *ngIf="!r.poidsValides" class="font-semibold text-red-700">Poids à revoir : somme {{ r.sommePoids }} % (doit être 100 %, chaque action pondérée)</span>
+                        </td>
+                      </tr>
+                      <tr *ngFor="let a of r.actions; let k = index" class="align-top">
+                        <td class="border border-slate-400 px-2 py-1.5">{{ a.codeBudgetaire }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5">
+                          Action de mitigation {{ k + 1 }} : {{ a.libelle }}
+                          <span class="block text-[11px] text-slate-400">{{ a.code }}</span>
+                        </td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-right">{{ a.montantProgramme !== null && a.montantProgramme !== undefined ? (a.montantProgramme | number:'1.0-2') : '' }}</td>
+                        <td class="whitespace-nowrap border border-slate-400 px-2 py-1.5 text-center">
+                          {{ a.dateDebut | date:'dd/MM/yyyy' }}<br>{{ a.dateFin | date:'dd/MM/yyyy' }}
+                        </td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-center">{{ a.poids !== null && a.poids !== undefined ? (a.poids | number:'1.0-2') : '' }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-center">{{ taux(a.prevuT1) }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-center">{{ taux(a.prevuT2) }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-center">{{ taux(a.prevuT3) }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-center">{{ taux(a.prevuT4) }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5">{{ a.uaResponsable }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5">
+                          <span *ngFor="let i of a.indicateurs" class="block">{{ i }}</span>
+                        </td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-center">
+                          <span *ngIf="a.ppg !== null && a.ppg !== undefined && a.etatPerformance"
+                            class="inline-block rounded-full px-2 py-0.5 font-semibold ring-1" [ngClass]="styleEtat[a.etatPerformance]">
+                            {{ a.ppg | number:'1.0-2' }}<span class="block text-[10px] font-normal">{{ a.libelleEtatPerformance }}</span>
+                          </span>
+                        </td>
+                        <td class="border border-slate-400 px-2 py-1.5 text-center">{{ a.modeExecution }}</td>
+                        <td class="border border-slate-400 px-2 py-1.5">{{ a.commentaireEcart }}</td>
+                      </tr>
+                    </ng-container>
+                  </ng-container>
+                </ng-container>
+                <tr class="bg-[#D9D9D9] font-bold">
+                  <td class="border border-slate-400"></td>
+                  <td class="border border-slate-400 px-2 py-1.5">Total</td>
+                  <td class="border border-slate-400 px-2 py-1.5 text-right">{{ apercu.montantTotal | number:'1.0-2' }}</td>
+                  <td colspan="11" class="border border-slate-400"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mt-4 space-y-1 text-xs text-slate-500">
+            <p><span class="font-semibold text-slate-700">PPG valeurs cibles :</span> performance physique globale = valeur réalisée / valeur physique prévue (somme des taux prévus des trimestres), plafonnée à 1.
+              PPG = 1 : atteint ; PPG &lt; 1 : non atteint, ou en cours si la date butoir n'est pas encore venue.</p>
+            <p><span class="font-semibold text-slate-700">Mode d'exécution :</span> Direct si l'exécution est faite par l'UA même ; Indirect si l'exécution est faite par un prestataire.</p>
+          </div>
+        </article>
+      </ng-container>
+    </div>
+  </div>
+</app-main-layout>

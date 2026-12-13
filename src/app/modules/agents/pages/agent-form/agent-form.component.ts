@@ -29,10 +29,11 @@ import { MinistereResponse } from '../../../../core/models/ministere.model';    
 import { agentBaseSchema, agentSchema } from './agent-form.schema';
 import { applyZodValidation, isRequired, zodError } from '../../../../core/validation/zod-form.util';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-agent-form',
-  imports: [CommonModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent, ImageUploadComponent],
+  imports: [ChargementComponent, CommonModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent, ImageUploadComponent],
   templateUrl: './agent-form.component.html'
 })
 export class AgentFormComponent implements OnInit, OnDestroy {

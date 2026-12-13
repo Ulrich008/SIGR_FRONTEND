@@ -21,13 +21,13 @@
       </div>
 
       <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des données...</span>
+        <span class="text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des données"></app-chargement></span>
       </div>
 
       <div *ngIf="!loading && risque" class="rounded-3xl bg-white p-6 shadow-sm space-y-3">
 
         <div *ngIf="loadingHistorique" class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
-          Chargement de l'historique...
+          <app-chargement taille="petit" libelle="Chargement de l'historique"></app-chargement>
         </div>
 
         <div *ngIf="!loadingHistorique && historique.length === 0" class="rounded-xl bg-slate-50 p-4 flex items-center justify-between gap-4">

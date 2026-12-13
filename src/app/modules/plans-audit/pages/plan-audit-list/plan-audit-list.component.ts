@@ -12,10 +12,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   selector: 'app-plan-audit-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, RouterModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './plan-audit-list.component.html',
   styleUrls: ['./plan-audit-list.component.css']
 })

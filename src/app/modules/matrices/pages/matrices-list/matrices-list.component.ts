@@ -10,10 +10,11 @@ import { EvaluationResponse } from '../../../../core/models/evaluation.model';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-matrices-list',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
   templateUrl: './matrices-list.component.html'
 })
 export class MatricesListComponent implements OnInit {

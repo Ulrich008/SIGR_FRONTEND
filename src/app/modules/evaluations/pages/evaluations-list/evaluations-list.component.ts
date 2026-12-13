@@ -14,10 +14,13 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
 
+import { TriListe, comparerCriticite } from '../../../../core/utils/criticite.util';
+
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-evaluations-list',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './evaluations-list.component.html'
 })
 export class EvaluationsListComponent implements OnInit {
@@ -63,12 +66,7 @@ export class EvaluationsListComponent implements OnInit {
     this.error = null;
     this.evaluationService.getAll().subscribe({
       next: (evaluations) => {
-        // Trier les évaluations par date de fin (le plus récent en haut)
-        this.allEvaluations = evaluations.sort((a, b) => {
-          const dateA = a.dateFin ? new Date(a.dateFin).getTime() : 0;
-          const dateB = b.dateFin ? new Date(b.dateFin).getTime() : 0;
-          return dateB - dateA;
-        });
+        this.allEvaluations = evaluations;
 
         this.applyFilter();
         this.loading = false;
@@ -104,6 +102,16 @@ export class EvaluationsListComponent implements OnInit {
     });
   }
 
+  /** Hiérarchisation (INStaD n° 2) : criticité décroissante par défaut */
+  tri: TriListe = 'criticite';
+
+  private trier(liste: EvaluationResponse[]): EvaluationResponse[] {
+    const parDate = (a: EvaluationResponse, b: EvaluationResponse) =>
+      (b.dateFin ? new Date(b.dateFin).getTime() : 0) - (a.dateFin ? new Date(a.dateFin).getTime() : 0);
+    return [...liste].sort((a, b) =>
+      this.tri === 'criticite' ? (comparerCriticite(a, b) || parDate(a, b)) : parDate(a, b));
+  }
+
   applyFilter(): void {
     const terme = this.searchTerm.trim().toLowerCase();
     const parCategorie = !this.filtreCategorie
@@ -116,6 +124,7 @@ export class EvaluationsListComponent implements OnInit {
           e.libelleRisque?.toLowerCase().includes(terme) ||
           this.getAgentLabel(e).toLowerCase().includes(terme)
         );
+    this.filteredEvaluations = this.trier(this.filteredEvaluations);
     this.currentPage = 1;
     this.updatePagination();
   }

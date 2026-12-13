@@ -14,7 +14,7 @@
       </app-page-header>
 
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement...</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement"></app-chargement></div>
 
       <!-- Bloc en cours -->
       <div *ngIf="!loading && blocEnCours as bloc" class="rounded-3xl bg-white p-6 shadow-sm space-y-5">
@@ -27,7 +27,7 @@
           <div class="flex flex-wrap gap-2">
             <button *ngIf="estCci && bloc.etape === 'CONSOLIDATION'" type="button" (click)="transmettre(bloc)"
               [disabled]="enCours || !bloc.consolidation?.complet"
-              [title]="bloc.consolidation?.complet ? '' : 'Tous les éléments doivent être validés'"
+              [title]="bloc.consolidation?.complet ? '' : (bloc.consolidation?.elementsBloquants?.length || 0) + ' élément(s) restent à valider'"
               class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
               Transmettre au DG
             </button>
@@ -39,6 +39,28 @@
               class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50">
               {{ bloc.etape === 'DG' ? 'Validation globale (DG)' : 'Validation finale (SGM / CMMR)' }}
             </button>
+          </div>
+        </div>
+
+        <!-- Transmission au DG impossible : on explique pourquoi -->
+        <div *ngIf="bloc.etape === 'CONSOLIDATION' && bloc.consolidation && !bloc.consolidation.complet"
+          class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div>
+            <p class="font-semibold">Transmission au DG impossible pour le moment</p>
+            <p *ngIf="bloc.consolidation.elementsBloquants.length > 0">
+              {{ bloc.consolidation.elementsBloquants.length }} élément(s) restent à valider
+              ({{ resumeBloquants(bloc.consolidation) }}).
+              Tous les processus, risques, évaluations et plans du ministère doivent avoir terminé le circuit
+              Manager Risque → CCI → DG, et chaque risque doit être évalué.
+              <button type="button" (click)="voirBloquants()" class="font-semibold underline">Voir la liste ci-dessous</button>.
+            </p>
+            <p *ngIf="bloc.consolidation.elementsBloquants.length === 0">
+              Aucun processus ni risque à consolider pour ce ministère.
+            </p>
           </div>
         </div>
 
@@ -80,7 +102,7 @@
           </div>
         </div>
 
-        <div *ngIf="etat.elementsBloquants.length > 0">
+        <div *ngIf="etat.elementsBloquants.length > 0" id="elements-bloquants" class="scroll-mt-6">
           <p class="mb-2 text-sm font-semibold text-slate-700">Éléments à valider avant la transmission au DG ({{ etat.elementsBloquants.length }})</p>
           <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="w-full text-sm">

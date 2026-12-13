@@ -1,0 +1,169 @@
+<app-main-layout [menuItems]="menuItems" activeMenu="Évaluations partagées" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="mx-auto max-w-[1400px] space-y-6">
+
+      <!-- En-tête -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/5 blur-3xl"></div>
+        <div class="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Évaluations</p>
+            <h1 class="mt-1 text-2xl font-bold md:text-3xl">Évaluations partagées</h1>
+            <p class="mt-1 text-sm text-slate-300">{{ enAttenteRecus > 0 ? enAttenteRecus + ' partage(s) reçu(s) en attente de votre réponse' : 'Aucun partage reçu en attente' }}</p>
+          </div>
+          <nav class="flex gap-2" aria-label="Partages reçus ou envoyés">
+            <button type="button" (click)="choisirOnglet('recus')"
+              class="rounded-xl px-4 py-2 text-sm font-semibold transition"
+              [ngClass]="onglet === 'recus' ? 'bg-white text-slate-900' : 'bg-white/10 text-white hover:bg-white/20'">
+              Reçus <span class="ml-1 opacity-70">{{ recus.length }}</span>
+            </button>
+            <button type="button" (click)="choisirOnglet('envoyes')"
+              class="rounded-xl px-4 py-2 text-sm font-semibold transition"
+              [ngClass]="onglet === 'envoyes' ? 'bg-white text-slate-900' : 'bg-white/10 text-white hover:bg-white/20'">
+              Envoyés <span class="ml-1 opacity-70">{{ envoyes.length }}</span>
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <div *ngIf="error" class="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        {{ error }}
+        <button (click)="charger()" class="ml-auto rounded-lg bg-white px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-100">Réessayer</button>
+      </div>
+
+      <div *ngIf="loading" class="rounded-2xl bg-white p-10 text-center shadow-sm">
+        <app-chargement taille="moyen" libelle="Chargement des partages"></app-chargement>
+      </div>
+
+      <ng-container *ngIf="!loading">
+        <!-- Filtre par statut -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" (click)="filtreStatut = ''"
+            class="rounded-full px-3 py-1 text-xs font-semibold ring-1 transition"
+            [ngClass]="filtreStatut === '' ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">Tous</button>
+          <button *ngFor="let s of statutsFiltre" type="button" (click)="filtreStatut = $any(s)"
+            class="rounded-full px-3 py-1 text-xs font-semibold ring-1 transition"
+            [ngClass]="filtreStatut === s ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'">
+            {{ libelleFiltre[s] }}
+            <span class="ml-1 opacity-60">{{ compter($any(s)) }}</span>
+          </button>
+        </div>
+
+        <div *ngIf="!liste.length" class="rounded-2xl border-2 border-dashed border-slate-200 bg-white px-6 py-14 text-center">
+          <p class="font-semibold text-slate-800">
+            {{ onglet === 'recus' ? 'Aucune évaluation partagée avec votre structure' : 'Votre structure n\'a partagé aucune évaluation' }}
+          </p>
+          <p class="mt-1 text-sm text-slate-500">
+            {{ onglet === 'recus' ? 'Les risques transférés par d\'autres structures apparaîtront ici.' : 'Utilisez le bouton « Partager » de la fiche d\'une évaluation.' }}
+          </p>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+          <article *ngFor="let p of liste" class="flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  {{ onglet === 'recus' ? 'De' : 'À' }}
+                  {{ onglet === 'recus' ? p.libelleUniteOrigine : p.libelleUniteDestinataire }}
+                  <span class="normal-case">· {{ onglet === 'recus' ? p.sigleMinistereOrigine : (p.externe ? 'hors système' : p.sigleMinistereDestinataire) }}</span>
+                </p>
+                <h2 class="mt-1 text-base font-bold text-slate-900">{{ p.libelleRisque }}</h2>
+                <p class="text-xs text-slate-500">{{ p.codeRisque }}<span *ngIf="p.libelleProcessus"> · {{ p.libelleProcessus }}</span></p>
+              </div>
+              <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1" [ngClass]="statutClasse(p.statut)">{{ p.libelleStatut }}</span>
+            </div>
+
+            <dl class="mt-4 grid grid-cols-3 gap-3 rounded-xl bg-slate-50 p-3 text-center">
+              <div><dt class="text-[11px] text-slate-500">Score résiduel</dt><dd class="text-lg font-bold text-slate-900">{{ p.scoreResiduel ?? '—' }}<span class="text-xs font-normal text-slate-400"> /25</span></dd></div>
+              <div><dt class="text-[11px] text-slate-500">Transfert</dt><dd class="text-sm font-semibold text-slate-900 leading-7">{{ p.typeTransfert === 'GLOBAL' ? 'Global' : 'Partiel' }}</dd></div>
+              <div><dt class="text-[11px] text-slate-500">Échéance</dt><dd class="text-sm font-semibold text-slate-900 leading-7">{{ p.echeance ? (p.echeance | date:'dd/MM/yyyy') : '—' }}</dd></div>
+            </dl>
+
+            <div class="mt-4">
+              <ng-container *ngTemplateOutlet="etendue; context: { $implicit: p }"></ng-container>
+            </div>
+            <div *ngIf="p.pieces.length" class="mt-3">
+              <p class="text-xs font-semibold text-slate-500">Pièces justificatives</p>
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                <button *ngFor="let pc of p.pieces" type="button" (click)="telechargerPiece(pc)" [title]="'Télécharger ' + pc.nomFichier"
+                  class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700 hover:bg-slate-200">
+                  <i class="fas fa-paperclip text-slate-400"></i><span class="truncate">{{ pc.nomFichier }}</span>
+                </button>
+              </div>
+            </div>
+            <p *ngIf="p.message" class="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><span class="font-semibold">Message :</span> {{ p.message }}</p>
+            <p *ngIf="p.commentaireReponse" class="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              <span class="font-semibold">Réponse de {{ p.nomReponduPar }} :</span> {{ p.commentaireReponse }}
+            </p>
+
+            <div class="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
+              <p class="text-[11px] text-slate-400">
+                Partagé le {{ p.datePartage | date:'dd/MM/yyyy' }} par {{ p.nomPartagePar }}
+                <span *ngIf="p.dateReponse"> · {{ p.statut === 'ANNULE' ? 'annulé' : 'réponse' }} le {{ p.dateReponse | date:'dd/MM/yyyy' }}</span>
+              </p>
+              <div class="flex gap-2">
+                <a *ngIf="onglet === 'envoyes'" [routerLink]="['/evaluations', p.codeEvaluation]"
+                  class="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">Voir l'évaluation</a>
+                <button *ngIf="onglet === 'envoyes' && p.peutAnnuler" type="button" (click)="annuler(p)"
+                  class="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 ring-1 ring-red-200 hover:bg-red-50">Annuler</button>
+                <ng-container *ngIf="onglet === 'recus' && p.peutRepondre">
+                  <button type="button" (click)="ouvrirReponse(p, false)"
+                    class="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 ring-1 ring-red-200 hover:bg-red-50">Refuser</button>
+                  <button type="button" (click)="ouvrirReponse(p, true)"
+                    class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500">Accepter</button>
+                </ng-container>
+              </div>
+            </div>
+          </article>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+</app-main-layout>
+
+<!-- ===== Fenêtre : accepter / refuser ===== -->
+<div *ngIf="enReponse" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" (click)="fermerReponse()">
+  <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="titre-reponse">
+    <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-4 text-white">
+      <h2 id="titre-reponse" class="text-lg font-bold">{{ accepte ? 'Accepter le partage' : 'Refuser le partage' }}</h2>
+      <p class="mt-0.5 text-xs text-slate-300">{{ enReponse.libelleRisque }} · de {{ enReponse.libelleUniteOrigine }}</p>
+    </div>
+    <div class="space-y-4 px-6 py-5">
+      <p class="text-sm text-slate-700">
+        {{ accepte
+          ? (enReponse.typeTransfert === 'GLOBAL' ? 'Votre structure prend en charge la totalité de ce risque.' : 'Votre structure prend en charge les bonnes pratiques ci-dessous.')
+          : 'La structure d\'origine sera informée de votre refus et de son motif.' }}
+      </p>
+      <div class="rounded-xl bg-slate-50 px-4 py-3">
+        <ng-container *ngTemplateOutlet="etendue; context: { $implicit: enReponse }"></ng-container>
+      </div>
+      <div>
+        <label for="commentaire" class="mb-1.5 block text-sm font-semibold text-slate-700">
+          {{ accepte ? 'Commentaire' : 'Motif du refus' }} <span *ngIf="!accepte" class="text-red-500">*</span>
+        </label>
+        <textarea id="commentaire" rows="3" [(ngModel)]="commentaire" maxlength="1000" [placeholder]="accepte ? 'Facultatif' : 'Expliquez pourquoi'"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"></textarea>
+      </div>
+      <div *ngIf="erreurReponse" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ erreurReponse }}</div>
+    </div>
+    <div class="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+      <button type="button" (click)="fermerReponse()" [disabled]="envoi" class="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 disabled:opacity-50">Retour</button>
+      <button type="button" (click)="envoyerReponse()" [disabled]="!reponseValide || envoi"
+        class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+        [ngClass]="accepte ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-red-600 hover:bg-red-500'">
+        <i *ngIf="envoi" class="fas fa-spinner fa-spin"></i>{{ accepte ? 'Accepter' : 'Refuser' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Étendue du transfert : global, ou bonnes pratiques confiées -->
+<ng-template #etendue let-p>
+  <p class="text-xs font-semibold text-slate-500">{{ p.libelleTypeTransfert }}</p>
+  <p *ngIf="p.typeTransfert === 'GLOBAL'" class="mt-1 text-sm text-slate-800">Tout le risque est confié.</p>
+  <ul *ngIf="p.typeTransfert === 'PARTIEL'" class="mt-1 space-y-1">
+    <li *ngFor="let pr of p.pratiquesTransferees" class="flex gap-2 text-sm leading-relaxed text-slate-800">
+      <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-slate-400"></span>{{ pr }}
+    </li>
+  </ul>
+</ng-template>

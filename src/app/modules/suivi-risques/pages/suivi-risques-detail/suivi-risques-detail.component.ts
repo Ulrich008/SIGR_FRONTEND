@@ -23,10 +23,11 @@ import { EvaluationResponse } from '../../../../core/models/evaluation.model';
 import { IndicateurPerformanceResponse } from '../../../../core/models/indicateur-performance.model';
 import { StatutSuiviRecommandation } from '../../../../core/models/suivi-recommandation.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-suivi-risques-detail',
-  imports: [CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './suivi-risques-detail.component.html'
 })
 export class SuiviRisquesDetailComponent implements OnInit {

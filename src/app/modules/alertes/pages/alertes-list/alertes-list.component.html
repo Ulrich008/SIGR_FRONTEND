@@ -1,260 +1,200 @@
-<app-main-layout
-  [menuItems]="menuItems"
-  activeMenu="Alertes"
-  searchPlaceholder="Rechercher une alerte..."
-  organizationName="Ministère de l'Économie et des Finances"
-  userInitials="AD">
-
+<app-main-layout [menuItems]="menuItems" activeMenu="Alertes" searchPlaceholder="Rechercher...">
   <div class="p-4 md:p-6 lg:p-8">
-    <div class="max-w-[1600px] mx-auto space-y-6">
+    <div class="max-w-[1400px] mx-auto space-y-6">
 
-      <!-- En-tête avec gradient -->
-      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 md:p-8">
-        <div class="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2 mb-2">
-              <div class="p-1.5 bg-white/10 rounded-lg backdrop-blur-sm">
-                <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-              </div>
-              <p class="text-xs font-medium text-emerald-400 uppercase tracking-wider">Système de notifications</p>
+      <!-- En-tête : ce qui attend une action -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 md:p-8 text-white shadow-lg">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/5 blur-3xl"></div>
+
+        <div class="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex items-center gap-5">
+            <div class="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/10 backdrop-blur-sm">
+              <i class="fa-solid fa-triangle-exclamation text-2xl text-red-400"></i>
             </div>
-            <h1 class="text-2xl md:text-3xl font-bold text-white">Centre de notifications</h1>
-            <p class="text-slate-300 text-sm mt-1">
-              {{ nombreNonLues > 0 ? nombreNonLues + ' notification(s) non lue(s)' : 'Vous êtes à jour' }}
-            </p>
+            <div>
+              <h1 class="text-2xl font-bold md:text-3xl">Alertes</h1>
+              <p class="mt-1 text-sm text-slate-300"><span *ngIf="lectureSeule" class="font-semibold text-emerald-400">{{ ministereLibelle }} · </span>{{ aTraiter.length > 0 ? aTraiter.length + ' à traiter' : 'Aucune alerte à traiter' }}</p>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button
-              *ngIf="nombreNonLues > 0"
-              (click)="marquerToutesCommeLues()"
-              class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            >
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-              </svg>
-              Tout marquer comme lu
-            </button>
-            <button
-              (click)="loadNotifications()"
-              class="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 backdrop-blur-sm px-4 py-2 text-sm font-medium text-white transition-all hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/30"
-            >
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                <path d="M3 3v5h5"/>
-                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-                <path d="M16 16h5v5"/>
-              </svg>
-              Rafraîchir
-            </button>
+          <button type="button" (click)="charger()"
+            class="inline-flex items-center gap-2 self-start rounded-xl bg-white/10 px-4 py-2 text-sm font-medium backdrop-blur-sm transition hover:bg-white/20 lg:self-center">
+            <i class="fa-solid fa-rotate-right"></i> Actualiser
+          </button>
+        </div>
+
+        <!-- Répartition par sévérité (cliquable = filtre) -->
+        <div class="relative mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <button *ngFor="let s of SEVERITES" type="button" (click)="choisirSeverite(s.code)"
+            class="group flex items-center justify-between rounded-xl border px-4 py-3 text-left transition"
+            [ngClass]="severite === s.code ? 'border-white/60 bg-white/20' : 'border-white/10 bg-white/5 hover:bg-white/10'">
+            <span class="flex items-center gap-2 text-sm text-slate-200">
+              <span class="h-2.5 w-2.5 rounded-full" [ngClass]="style(s.code).barre"></span>{{ s.libelle }}
+            </span>
+            <span class="text-2xl font-bold">{{ compter(s.code) }}</span>
+          </button>
+        </div>
+      </section>
+
+      <div *ngIf="error" class="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <i class="fa-solid fa-circle-exclamation"></i>{{ error }}
+      </div>
+
+      <!-- Onglets + recherche -->
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+          <button type="button" (click)="choisirOnglet('A_TRAITER')"
+            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+            [ngClass]="onglet === 'A_TRAITER' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
+            <i class="fa-solid fa-inbox"></i> À traiter
+            <span class="rounded-full px-2 py-0.5 text-xs" [ngClass]="aTraiter.length ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-600'">{{ aTraiter.length }}</span>
+          </button>
+          <button type="button" (click)="choisirOnglet('TRAITEES')"
+            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+            [ngClass]="onglet === 'TRAITEES' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
+            <i class="fa-solid fa-circle-check"></i> Traitées
+            <span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-600">{{ traitees.length }}</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <select *ngIf="estSuperAdmin" [ngModel]="ministereChoisi" (ngModelChange)="choisirMinistere($event)" title="Ministère"
+            class="rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+            <option value="">Mes alertes</option>
+            <option *ngFor="let m of ministeres" [value]="m.code">{{ m.sigle ? m.sigle + ' — ' : '' }}{{ m.nom }}</option>
+          </select>
+          <span *ngIf="severite && onglet === 'A_TRAITER'" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600">
+            Sévérité : {{ severite | titlecase }}
+            <button type="button" (click)="choisirSeverite(null)" class="text-slate-400 hover:text-slate-700" title="Retirer le filtre"><i class="fa-solid fa-xmark"></i></button>
+          </span>
+          <div class="relative w-full md:w-80">
+            <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+            <input type="text" [(ngModel)]="recherche" (ngModelChange)="filtrer()" placeholder="Rechercher une alerte, un élément..."
+              class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100">
           </div>
         </div>
       </div>
 
-      <!-- Erreur -->
-      <div *ngIf="error" class="rounded-xl border border-red-200 bg-gradient-to-r from-red-50 to-orange-50 p-4 text-sm text-red-700 flex items-center gap-3">
-        <div class="p-1.5 bg-red-100 rounded-lg">
-          <svg class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-        </div>
-        {{ error }}
+      <!-- Chargement -->
+      <div *ngIf="loading" class="space-y-3">
+        <div *ngFor="let i of [1,2,3]" class="h-28 animate-pulse rounded-2xl border border-slate-100 bg-white"></div>
       </div>
 
-      <!-- Chargement avec skeleton -->
-      <div *ngIf="loading" class="space-y-4">
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <div *ngFor="let i of [1,2,3,4,5]" class="bg-slate-50 rounded-xl p-4 animate-pulse">
-            <div class="h-3 bg-slate-200 rounded w-16 mb-2"></div>
-            <div class="h-8 bg-slate-200 rounded w-12"></div>
-          </div>
+      <!-- ===== À traiter ===== -->
+      <ng-container *ngIf="!loading && onglet === 'A_TRAITER'">
+        <div *ngIf="nombreAffichees === 0" class="flex flex-col items-center rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/50 px-6 py-14 text-center">
+          <div class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><i class="fa-solid fa-check text-2xl"></i></div>
+          <p class="mt-4 text-base font-semibold text-slate-800">{{ aTraiter.length ? 'Aucune alerte ne correspond aux filtres' : 'Tout est à jour' }}</p>
+          <p class="mt-1 text-sm text-slate-500">{{ aTraiter.length ? 'Modifiez la recherche ou la sévérité.' : 'Aucune action ne vous attend au-delà du délai de 72 h.' }}</p>
         </div>
-        <div *ngFor="let i of [1,2,3]" class="bg-white rounded-xl border border-slate-100 p-4 animate-pulse">
-          <div class="flex items-start gap-3">
-            <div class="flex-1">
-              <div class="flex gap-2 mb-2">
-                <div class="h-5 bg-slate-200 rounded w-24"></div>
-                <div class="h-5 bg-slate-200 rounded w-16"></div>
+
+        <section *ngFor="let g of groupes" class="space-y-3">
+          <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+            <span class="h-2.5 w-2.5 rounded-full" [ngClass]="style(g.severite).barre"></span>
+            Sévérité {{ g.libelle | lowercase }}
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ g.alertes.length }}</span>
+          </h2>
+
+          <article *ngFor="let a of g.alertes"
+            class="group relative flex overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="w-1.5 flex-shrink-0" [ngClass]="style(a.severite).barre"></div>
+            <div class="flex flex-1 flex-col gap-4 p-4 md:flex-row md:items-center md:p-5">
+              <div class="flex flex-1 items-start gap-4 min-w-0">
+                <div class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ring-4" [ngClass]="style(a.severite).icone">
+                  <i class="fa-solid text-lg" [ngClass]="icone(a)"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide" [ngClass]="style(a.severite).badge">{{ a.severite }}</span>
+                    <span class="text-xs font-medium text-slate-500">{{ libelleType(a) }}</span>
+                  </div>
+                  <h3 class="mt-1 truncate text-base font-semibold text-slate-900">{{ a.titre }}</h3>
+                  <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ a.description }}</p>
+                  <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <span *ngIf="lectureSeule && a.nomDestinataire" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800">
+                      <i class="fa-solid fa-user text-emerald-500"></i>{{ a.nomDestinataire }}<span *ngIf="a.profilDestinataire" class="text-emerald-600">· {{ a.profilDestinataire }}</span>
+                    </span>
+                    <span *ngIf="a.codeElement" class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+                      <i class="fa-solid fa-tag text-slate-400"></i>
+                      <span class="font-mono">{{ a.codeElement }}</span>
+                      <span *ngIf="a.libelleElement && a.libelleElement !== a.codeElement" class="truncate">· {{ a.libelleElement }}</span>
+                    </span>
+                    <span *ngIf="a.libelleProcessus" class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">
+                      <i class="fa-solid fa-diagram-project text-slate-400"></i>{{ a.libelleProcessus }}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div class="h-4 bg-slate-200 rounded w-3/4 mb-2"></div>
-              <div class="h-3 bg-slate-200 rounded w-full"></div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <ng-container *ngIf="!loading">
-
-        <!-- Cartes de statistiques avec gradient -->
-        <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
-          <div class="group relative overflow-hidden bg-gradient-to-br from-slate-50 to-white rounded-xl p-5 border border-slate-100 transition-all hover:shadow-lg hover:-translate-y-0.5 cursor-pointer" (click)="appliquerFiltre('TOUTES')">
-            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Total</p>
-            <p class="text-3xl font-bold text-slate-800">{{ notifications.length }}</p>
-            <p class="text-xs text-slate-400 mt-1">Notifications</p>
-          </div>
-
-          <div class="group relative overflow-hidden bg-gradient-to-br from-emerald-50 to-white rounded-xl p-5 border border-emerald-100 transition-all hover:shadow-lg hover:-translate-y-0.5 cursor-pointer" (click)="appliquerFiltre('NON_LUES')">
-            <p class="text-xs font-semibold text-emerald-500 uppercase tracking-wider mb-2">Non lues</p>
-            <p class="text-3xl font-bold text-emerald-700">{{ nombreNonLues }}</p>
-            <p class="text-xs text-emerald-500 mt-1">À traiter</p>
-          </div>
-
-          <div class="group relative overflow-hidden bg-gradient-to-br from-red-50 to-white rounded-xl p-5 border border-red-100 transition-all hover:shadow-lg hover:-translate-y-0.5 cursor-pointer" (click)="appliquerFiltre('CRITIQUE')">
-            <p class="text-xs font-semibold text-red-400 uppercase tracking-wider mb-2">Critique</p>
-            <p class="text-3xl font-bold text-red-600">{{ compterParSeverite('CRITIQUE') }}</p>
-            <p class="text-xs text-red-400 mt-1">Urgence absolue</p>
-          </div>
-
-          <div class="group relative overflow-hidden bg-gradient-to-br from-orange-50 to-white rounded-xl p-5 border border-orange-100 transition-all hover:shadow-lg hover:-translate-y-0.5 cursor-pointer" (click)="appliquerFiltre('HAUTE')">
-            <p class="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-2">Haute</p>
-            <p class="text-3xl font-bold text-orange-600">{{ compterParSeverite('HAUTE') }}</p>
-            <p class="text-xs text-orange-400 mt-1">Priorité élevée</p>
-          </div>
-
-          <div class="group relative overflow-hidden bg-gradient-to-br from-yellow-50 to-white rounded-xl p-5 border border-yellow-100 transition-all hover:shadow-lg hover:-translate-y-0.5 cursor-pointer" (click)="appliquerFiltre('MOYENNE')">
-            <p class="text-xs font-semibold text-yellow-500 uppercase tracking-wider mb-2">Moyenne</p>
-            <p class="text-3xl font-bold text-yellow-600">{{ compterParSeverite('MOYENNE') }}</p>
-            <p class="text-xs text-yellow-500 mt-1">À surveiller</p>
-          </div>
-
-          <div class="group relative overflow-hidden bg-gradient-to-br from-blue-50 to-white rounded-xl p-5 border border-blue-100 transition-all hover:shadow-lg hover:-translate-y-0.5 cursor-pointer" (click)="appliquerFiltre('FAIBLE')">
-            <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-2">Faible</p>
-            <p class="text-3xl font-bold text-blue-600">{{ compterParSeverite('FAIBLE') }}</p>
-            <p class="text-xs text-blue-400 mt-1">Information</p>
-          </div>
-        </div>
-
-        <!-- Barre de recherche et filtres -->
-        <div class="space-y-4">
-          <div class="relative">
-            <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
-            <input
-              type="text"
-              [(ngModel)]="recherche"
-              (ngModelChange)="onRechercheChange()"
-              placeholder="Rechercher par titre, description, élément ou processus..."
-              class="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-300 focus:outline-none focus:ring-4 focus:ring-emerald-50 transition-all"
-            />
-          </div>
-
-          <div class="flex flex-wrap gap-2">
-            <button
-              *ngFor="let f of ['TOUTES','NON_LUES','CRITIQUE','HAUTE','MOYENNE','FAIBLE']"
-              (click)="appliquerFiltre(f)"
-              [class]="filtreActif === f
-                ? 'px-3 py-1.5 text-xs font-medium rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-md'
-                : 'px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-800 hover:bg-slate-50 transition-all'"
-            >
-              <span class="mr-1">{{ f === 'TOUTES' ? '📊' : f === 'NON_LUES' ? '🟢' : (f === 'CRITIQUE' ? '🔴' : f === 'HAUTE' ? '🟠' : f === 'MOYENNE' ? '🟡' : '🔵') }}</span>
-              {{ f === 'TOUTES' ? 'Toutes' : f === 'NON_LUES' ? 'Non lues' : (f | titlecase) }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Liste vide -->
-        <div *ngIf="notificationsFiltrees.length === 0" class="rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 p-12 text-center">
-          <div class="inline-flex items-center justify-center w-16 h-16 bg-slate-100 rounded-full mb-4">
-            <svg class="h-8 w-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-          </div>
-          <p class="text-sm font-medium text-slate-600">Aucune notification trouvée</p>
-          <p class="text-xs text-slate-400 mt-1">Aucune notification ne correspond à vos critères de recherche</p>
-        </div>
-
-        <!-- Liste des notifications -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          <div
-            *ngFor="let notification of notificationsFiltrees; let i = index"
-            (click)="ouvrirNotification(notification)"
-            [class]="'group rounded-lg bg-white border p-3 space-y-2 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 cursor-pointer animate-fadeInUp ' +
-              getCardBorderClass(notification.severite) + ' ' +
-              (notification.lu ? 'border-slate-100 opacity-70' : 'border-slate-200 ring-1 ring-emerald-100')"
-            [style]="getAnimationStyle(i)"
-          >
-            <!-- Titre + badges -->
-            <div class="flex items-start gap-2">
-              <div class="flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-sm" [class]="'bg-' + (notification.severite === 'CRITIQUE' ? 'red' : notification.severite === 'HAUTE' ? 'orange' : notification.severite === 'MOYENNE' ? 'yellow' : 'blue') + '-50'">
-                {{ getSeveriteIcon(notification.severite) }}
-              </div>
-              <div class="flex-1 min-w-0">
-                <h3 [class]="'text-sm leading-snug line-clamp-2 group-hover:text-emerald-700 transition-colors ' + (notification.lu ? 'font-medium text-slate-700' : 'font-semibold text-slate-900')">
-                  {{ notification.titre }}
-                </h3>
+              <div class="flex flex-shrink-0 flex-row items-center justify-between gap-3 md:flex-col md:items-end">
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium"
+                  [ngClass]="enSouffrance(a) ? 'text-red-600' : 'text-slate-500'"
+                  [title]="(a.dateAlerte | date:'dd/MM/yyyy HH:mm') || ''">
+                  <i class="fa-regular fa-clock"></i> Émise {{ depuis(a.dateAlerte) }}
+                </span>
+                <div class="flex items-center gap-2">
+                  <button *ngIf="!lectureSeule" type="button" (click)="voirDetail(a)" title="Voir le détail"
+                    class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
+                    <i class="fa-solid fa-circle-info"></i>
+                  </button>
+                  <button *ngIf="!lectureSeule" type="button" (click)="marquerTraitee(a, $event)"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700">
+                    <i class="fa-solid fa-check"></i> Marquer traitée
+                  </button>
+                  <button type="button" (click)="traiter(a)"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700">
+                    Traiter <i class="fa-solid fa-arrow-right"></i>
+                  </button>
+                </div>
               </div>
             </div>
+          </article>
+        </section>
+      </ng-container>
 
-            <div class="flex flex-wrap items-center gap-1">
-              <span *ngIf="!notification.lu" class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 uppercase tracking-wide">
-                <span class="w-1 h-1 rounded-full bg-emerald-500"></span>
-                Nouveau
-              </span>
-              <span [class]="'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ' + getSeveriteBadgeClass(notification.severite)">
-                {{ notification.severite }}
-              </span>
-              <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-600 truncate max-w-[100px]">
-                {{ getTypeLabel(notification.type) }}
-              </span>
-            </div>
-
-            <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">{{ notification.description }}</p>
-
-            <!-- Élément concerné -->
-            <p class="text-[11px] text-slate-400 truncate border-t border-slate-100 pt-1.5">
-              <span class="font-medium text-slate-500">{{ notification.libelleElement }}</span>
-              <span class="font-mono"> · {{ notification.codeElement }}</span>
-            </p>
-
-            <!-- Footer avec date et action -->
-            <div class="flex items-center justify-between pt-1">
-              <div class="flex items-center gap-1 text-[10px] text-slate-400">
-                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                  <line x1="16" y1="2" x2="16" y2="6"/>
-                  <line x1="8" y1="2" x2="8" y2="6"/>
-                  <line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
-                <span>{{ notification.dateAlerte | date:'dd/MM/yyyy HH:mm' }}</span>
-              </div>
-              <svg class="h-3.5 w-3.5 text-emerald-600 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-              </svg>
-            </div>
-          </div>
+      <!-- ===== Traitées ===== -->
+      <ng-container *ngIf="!loading && onglet === 'TRAITEES'">
+        <div *ngIf="traiteesFiltrees.length === 0" class="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center text-sm text-slate-500">
+          Aucune alerte traitée pour le moment.
         </div>
-
+        <div *ngIf="traiteesFiltrees.length > 0" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table class="min-w-full divide-y divide-slate-100 text-sm">
+            <thead class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-left text-xs font-semibold uppercase tracking-wide text-slate-200">
+              <tr>
+                <th class="px-4 py-3">Alerte</th>
+                <th class="px-4 py-3">Élément</th>
+                <th class="px-4 py-3">Sévérité</th>
+                <th class="px-4 py-3">Émise le</th>
+                <th class="px-4 py-3">Traitée le</th>
+                <th class="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr *ngFor="let a of traiteesFiltrees" class="text-slate-600 hover:bg-slate-50">
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-3">
+                    <i class="fa-solid w-4 text-center text-slate-400" [ngClass]="icone(a)"></i>
+                    <div>
+                      <p class="font-medium text-slate-800">{{ a.titre }}</p>
+                      <p class="text-xs text-slate-400">{{ libelleType(a) }}<span *ngIf="lectureSeule && a.nomDestinataire"> · {{ a.nomDestinataire }}</span></p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-3 font-mono text-xs">{{ a.codeElement || '—' }}</td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex items-center gap-1.5 text-xs"><span class="h-2 w-2 rounded-full" [ngClass]="style(a.severite).barre"></span>{{ a.severite | titlecase }}</span>
+                </td>
+                <td class="px-4 py-3 text-xs">{{ a.dateAlerte | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="px-4 py-3 text-xs">
+                  <span class="inline-flex items-center gap-1.5 text-emerald-700"><i class="fa-solid fa-circle-check"></i>{{ (a.dateLecture | date:'dd/MM/yyyy HH:mm') || '—' }}</span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button *ngIf="!lectureSeule" type="button" (click)="voirDetail(a)" class="text-xs font-semibold text-slate-500 hover:text-slate-900">Détail</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </ng-container>
 
     </div>
   </div>
 </app-main-layout>
-
-<style>
-.alert-card--critique { border-left: 3px solid #ef4444; }
-.alert-card--haute    { border-left: 3px solid #f97316; }
-.alert-card--moyenne  { border-left: 3px solid #eab308; }
-.alert-card--faible   { border-left: 3px solid #3b82f6; }
-
-.badge--critique { background: #fee2e2; color: #b91c1c; }
-.badge--haute    { background: #ffedd5; color: #c2410c; }
-.badge--moyenne  { background: #fef9c3; color: #a16207; }
-.badge--faible   { background: #dbeafe; color: #1d4ed8; }
-.badge--default  { background: #f1f5f9; color: #475569; }
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-fadeInUp { animation-name: fadeInUp; }
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-fadeInUp { animation: none !important; opacity: 1 !important; }
-}
-</style>
-

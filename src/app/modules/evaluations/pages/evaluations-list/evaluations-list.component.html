@@ -121,11 +121,17 @@
             <option value="">Toutes les catégories</option>
             <option *ngFor="let c of categoriesPresentes" [value]="c.code">{{ c.libelle }}</option>
           </select>
+          <!-- INStaD n° 2 : hiérarchisation des risques -->
+          <select [(ngModel)]="tri" (ngModelChange)="applyFilter()"
+            class="md:w-64 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="criticite">Trier par criticité (décroissante)</option>
+            <option value="date">Trier par date de fin</option>
+          </select>
         </div>
 
       <!-- Loader -->
       <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des évaluations...</span>
+        <span class="text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des évaluations"></app-chargement></span>
       </div>
 
       <!-- Résultats -->

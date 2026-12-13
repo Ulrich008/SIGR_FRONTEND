@@ -20,10 +20,11 @@ import {
   StatutRapportCI
 } from '../../../../core/models/controle-interne.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-rapport-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './rapport-detail.component.html'
 })
 export class RapportDetailComponent implements OnInit {

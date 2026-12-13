@@ -8,16 +8,27 @@ import { MainLayoutComponent } from '../../../../layout/main-layout/main-layout.
 import { MenuItem } from '../../../../layout/sidebar/sidebar.component';
 import { MenuService } from '../../../../core/services/menu.service';
 import { ActionService } from '../../../../core/services/action.service';
-import { ActionResponse } from '../../../../core/models/action.model';
+import { ActionResponse, LIBELLE_MODE_EXECUTION, STYLE_ETAT_PERFORMANCE } from '../../../../core/models/action.model';
 import { AuthService } from '../../../../core/services/auth.service';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-actions-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent, PreuvesContexteComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent, PreuvesContexteComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './actions-detail.component.html'
 })
 export class ActionsDetailComponent implements OnInit {
+  readonly trimestres = [1, 2, 3, 4];
+  readonly libelleModeExecution = LIBELLE_MODE_EXECUTION;
+  readonly styleEtat = STYLE_ETAT_PERFORMANCE;
+
+  /** Taux prévu d'un trimestre, ou tiret */
+  taux(action: ActionResponse, t: number): string {
+    const v = (action as any)['tauxPrevuT' + t];
+    return v === null || v === undefined ? '—' : `${v} %`;
+  }
+
   /** Classes des boutons de l'en-tête de fiche */
   readonly btn = BOUTONS_FICHE;
 

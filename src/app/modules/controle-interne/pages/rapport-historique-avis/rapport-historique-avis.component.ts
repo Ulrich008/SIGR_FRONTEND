@@ -15,6 +15,7 @@ import {
   StatutRapportCI
 } from '../../../../core/models/controle-interne.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 /**
  * Contrairement à son équivalent côté risques (RisquesHistoriqueAvisComponent),
  * le rapport lui-même peut avoir été supprimé (différé/rejeté puis supprimé
@@ -25,7 +26,7 @@ import {
 @Component({
   standalone: true,
   selector: 'app-rapport-historique-avis',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent],
   templateUrl: './rapport-historique-avis.component.html'
 })
 export class RapportHistoriqueAvisComponent implements OnInit {

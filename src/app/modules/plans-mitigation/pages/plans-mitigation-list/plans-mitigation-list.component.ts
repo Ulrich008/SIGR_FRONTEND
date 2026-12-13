@@ -12,10 +12,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-plans-mitigation-list',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './plans-mitigation-list.component.html'
 })
 export class PlansMitigationListComponent implements OnInit {
@@ -113,13 +114,18 @@ export class PlansMitigationListComponent implements OnInit {
     return this.authService.hasAnyRole(['SUPER_ADMIN', 'MANAGER_RISQUE', 'CORRESPONDANT_RISQUE', 'RESPONSABLE_ACTION']);
   }
 
+  /** Générer / régénérer un plan : mêmes profils que canWrite, plus le CMMR */
+  get canGenerer(): boolean {
+    return this.canWrite || this.authService.hasAnyRole(['CMMR']);
+  }
+
   createPlan(): void {
-    if (!this.canWrite) return;
+    if (!this.canGenerer) return;
     this.router.navigate(['/plans-mitigation/nouveau']);
   }
 
   editPlan(code: string): void {
-    if (!this.canWrite) return;
+    if (!this.canGenerer) return;
     this.router.navigate(['/plans-mitigation', code, 'edit']);
   }
 

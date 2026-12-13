@@ -1,6 +1,20 @@
 import { EtatValidationFields } from './circuit-validation.model';
 import { EtapeValidation } from './risque.model';
 
+/** Fréquence de l'opération évaluée */
+export type FrequenceOperation = 'MENSUELLE' | 'TRIMESTRIELLE' | 'SEMESTRIELLE' | 'ANNUELLE';
+
+export const FREQUENCE_OPERATION_OPTIONS: { value: FrequenceOperation; label: string }[] = [
+  { value: 'MENSUELLE', label: 'Mensuelle' },
+  { value: 'TRIMESTRIELLE', label: 'Trimestrielle' },
+  { value: 'SEMESTRIELLE', label: 'Semestrielle' },
+  { value: 'ANNUELLE', label: 'Annuelle' }
+];
+
+export function libelleFrequenceOperation(frequence?: string | null): string {
+  return FREQUENCE_OPERATION_OPTIONS.find(f => f.value === frequence)?.label ?? '—';
+}
+
 export interface EvaluationRequest {
   impactInherent: number;
   probabiliteInherente: number;
@@ -13,6 +27,8 @@ export interface EvaluationRequest {
 
   dateDebut?: string;
   dateFin?: string;
+
+  frequence: FrequenceOperation;
 
   recommandation?: string;
 
@@ -47,6 +63,8 @@ export interface EvaluationResponse extends EtatValidationFields {
 
   dateDebut?: string;
   dateFin?: string;
+
+  frequence?: FrequenceOperation;
 
   recommandation?: string;
 

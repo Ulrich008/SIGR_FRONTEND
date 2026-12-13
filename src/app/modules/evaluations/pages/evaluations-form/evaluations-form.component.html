@@ -23,7 +23,7 @@
 
       <!-- Loader -->
       <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des données...</span>
+        <span class="text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des données"></app-chargement></span>
       </div>
       <!-- Étapes -->
       <app-form-stepper *ngIf="!loading" class="mt-8" [steps]="steps" [currentStep]="currentStep" [maxReachedStep]="maxReachedStep"
@@ -79,6 +79,19 @@
                   <p *ngIf="form.get('dateFin')?.invalid && form.get('dateFin')?.touched"
                      class="mt-1 text-xs text-red-600">
                     {{ getFieldError('dateFin') }}
+                  </p>
+                </div>
+                <!-- Fréquence de l'opération -->
+                <div>
+                  <label class="mb-2 block text-sm font-semibold text-slate-700">Fréquence de l'opération <span class="text-red-500">*</span></label>
+                  <select formControlName="frequence"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none">
+                    <option value="" disabled>Choisir une fréquence...</option>
+                    <option *ngFor="let f of frequenceOptions" [value]="f.value">{{ f.label }}</option>
+                  </select>
+                  <p *ngIf="form.get('frequence')?.invalid && form.get('frequence')?.touched"
+                     class="mt-1 text-xs text-red-600">
+                    {{ getFieldError('frequence') }}
                   </p>
                 </div>
               </div>
@@ -210,20 +223,18 @@
               </div>
 
               <div>
-                <label class="mb-2 block text-sm font-semibold text-slate-700">Bonnes pratiques existants <span class="text-red-500">*</span></label>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">Bonnes pratiques existants</label>
                 <textarea formControlName="controleExistants" rows="2"
                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"
                   placeholder="Décrivez les bonnes pratiques existants..."></textarea>
                 <p *ngIf="form.get('controleExistants')?.invalid && form.get('controleExistants')?.touched"
-                  class="mt-1 text-xs text-red-600">Ce champ est requis</p>
+                  class="mt-1 text-xs text-red-600">{{ getFieldError('controleExistants') }}</p>
               </div>
               <div>
-                <label class="mb-2 block text-sm font-semibold text-slate-700">Bonnes pratiques inexistant <span class="text-red-500">*</span></label>
+                <label class="mb-2 block text-sm font-semibold text-slate-700">Bonnes pratiques inexistant <span class="text-xs font-normal text-slate-500">(laisser vide si toutes les bonnes pratiques existent)</span></label>
                 <textarea formControlName="controleInexistants" rows="2"
                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none"
                   placeholder="Décrivez les bonnes pratiques manquants..."></textarea>
-                <p *ngIf="form.get('controleInexistants')?.invalid && form.get('controleInexistants')?.touched"
-                  class="mt-1 text-xs text-red-600">Ce champ est requis</p>
               </div>
               <div>
                 <label class="flex items-center gap-3 cursor-pointer">

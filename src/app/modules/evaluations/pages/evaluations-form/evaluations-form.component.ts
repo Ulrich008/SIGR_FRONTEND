@@ -15,7 +15,7 @@ import { FormStepperComponent, FormStepDef } from '../../../../shared/form-stepp
 import { EvaluationService } from '../../../../core/services/evaluation.service';
 import { RisqueService } from '../../../../core/services/risque.service';
 import { AgentService } from '../../../../core/services/agent.service';
-import { EvaluationRequest, EvaluationResponse } from '../../../../core/models/evaluation.model';
+import { EvaluationRequest, EvaluationResponse, FREQUENCE_OPERATION_OPTIONS, libelleFrequenceOperation } from '../../../../core/models/evaluation.model';
 import { RisqueResponse, EtapeValidation } from '../../../../core/models/risque.model';
 import { AgentResponse } from '../../../../core/models/agent.model';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -23,10 +23,11 @@ import { evaluationBaseSchema, evaluationSchema } from './evaluations-form.schem
 import { applyZodValidation, isRequired, zodError } from '../../../../core/validation/zod-form.util';
 import { escapeHtml } from '../../../../core/utils/html-escape.util';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-evaluations-form',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent],
   templateUrl: './evaluations-form.component.html'
 })
 export class EvaluationsFormComponent implements OnInit {
@@ -82,6 +83,8 @@ export class EvaluationsFormComponent implements OnInit {
   /** Risque actuellement sélectionné (pour les calculs automatiques) */
   private currentRisque: RisqueResponse | null = null;
 
+  readonly frequenceOptions = FREQUENCE_OPERATION_OPTIONS;
+
   steps: FormStepDef[] = [
     { label: 'Informations générales' },
     { label: 'Période' },
@@ -95,7 +98,7 @@ export class EvaluationsFormComponent implements OnInit {
 
   private stepFields: string[][] = [
     ['codeRisque'],
-    ['dateDebut', 'dateFin'],
+    ['dateDebut', 'dateFin', 'frequence'],
     [],
     ['controleExistants', 'controleInexistants'],
     [],
@@ -157,6 +160,7 @@ export class EvaluationsFormComponent implements OnInit {
       dejaSurvenu: [false],
       dateDebut: [''],
       dateFin: [''],
+      frequence: [''],
       recommandation: [''],
       codeRisque: [''],
       matriculeAgent: ['']
@@ -257,6 +261,12 @@ export class EvaluationsFormComponent implements OnInit {
         this.loading = false;
         this.cdr.detectChanges();
         this.demarrerBrouillon();
+        // Accès direct depuis une campagne d'actualisation (?risque=CODE)
+        const risqueDemande = this.route.snapshot.queryParamMap.get('risque');
+        if (risqueDemande && !this.form.get('codeRisque')?.value && this.risques.some(r => r.code === risqueDemande)) {
+          this.form.get('codeRisque')?.setValue(risqueDemande);
+          this.cdr.detectChanges();
+        }
       },
       error: (err) => {
         this.loading = false;
@@ -412,6 +422,11 @@ export class EvaluationsFormComponent implements OnInit {
     }
     this.bonnesPratiquesRisque = pratiquesRestantes;
 
+    // Fréquence de l'opération reprise par défaut de la précédente évaluation
+    if (derniereEvaluation.frequence && !this.form.get('frequence')?.value) {
+      this.form.patchValue({ frequence: derniereEvaluation.frequence });
+    }
+
     this.syncControlesFromLists();
   }
 
@@ -518,6 +533,7 @@ export class EvaluationsFormComponent implements OnInit {
       dejaSurvenu: evaluation.dejaSurvenu,
       dateDebut: this.formatDateForInput(evaluation.dateDebut),
       dateFin: this.formatDateForInput(evaluation.dateFin),
+      frequence: evaluation.frequence ?? '',
       recommandation: evaluation.recommandation,
       codeRisque: evaluation.codeRisque,
       matriculeAgent: evaluation.matriculeAgent ?? ''
@@ -569,6 +585,7 @@ export class EvaluationsFormComponent implements OnInit {
         rows: [
           { label: 'Date de début', value: raw.dateDebut ? escapeHtml(raw.dateDebut) : 'Non renseignée' },
           { label: 'Date de fin', value: raw.dateFin ? escapeHtml(raw.dateFin) : 'Non renseignée' },
+          { label: 'Fréquence de l\'opération', value: libelleFrequenceOperation(raw.frequence) },
         ]
       },
       {
@@ -701,6 +718,7 @@ export class EvaluationsFormComponent implements OnInit {
       dejaSurvenu: raw.dejaSurvenu || false,
       dateDebut: raw.dateDebut || undefined,
       dateFin: raw.dateFin || undefined,
+      frequence: raw.frequence,
       recommandation: raw.recommandation || undefined,
       codeRisque: raw.codeRisque,
       matriculeAgent: raw.matriculeAgent || undefined

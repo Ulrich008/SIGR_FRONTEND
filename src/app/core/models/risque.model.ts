@@ -125,6 +125,10 @@ export interface RisqueResponse {
   codeProcessus: string;
   nomProcessus: string;
   idCartographie: string;
+  /** Criticité de la dernière évaluation (absente si le risque n'est pas évalué) */
+  scoreInherent?: number;
+  scoreResiduel?: number;
+  rangPriorite?: number;
   typeRisque: TypeRisque;
   avis?: AvisRisque;
   motif?: string;

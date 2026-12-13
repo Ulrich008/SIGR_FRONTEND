@@ -15,7 +15,7 @@
       </app-page-header>
 
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des données"></app-chargement></div>
 
       <div *ngIf="!loading" class="grid gap-6 lg:grid-cols-3">
 

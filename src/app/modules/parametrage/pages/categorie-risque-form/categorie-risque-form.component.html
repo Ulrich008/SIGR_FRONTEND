@@ -15,7 +15,7 @@
       </app-page-header>
 
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
-      <div *ngIf="loading" class="rounded-3xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm">Chargement...</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-6 text-center text-sm text-slate-500 shadow-sm"><app-chargement taille="moyen" libelle="Chargement"></app-chargement></div>
 
       <!-- Formulaire -->
       <div *ngIf="edition && !loading" class="rounded-3xl bg-white p-6 shadow-sm space-y-6">

@@ -16,10 +16,11 @@ import { PlanMitigationResponse } from '../../../../core/models/plan-mitigation.
 import { ActionResponse } from '../../../../core/models/action.model';
 import { AuthService } from '../../../../core/services/auth.service';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-plans-mitigation-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent, CircuitValidationComponent, PreuvesContexteComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent, CircuitValidationComponent, PreuvesContexteComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './plans-mitigation-detail.component.html'
 })
 export class PlansMitigationDetailComponent implements OnInit {

@@ -11,10 +11,11 @@ import { ProcessusService } from '../../../../core/services/processus.service';
 import { ProcessusResponse, TypeProcessus } from '../../../../core/models/processus.model';
 import { AuthService } from '../../../../core/services/auth.service';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-processus-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent, CircuitValidationComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent, CircuitValidationComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './processus-detail.component.html'
 })
 export class ProcessusDetailComponent implements OnInit {

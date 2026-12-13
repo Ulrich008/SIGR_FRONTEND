@@ -10,6 +10,9 @@
     <!-- Overlay léger pour améliorer la lisibilité du texte sans trop assombrir -->
     <div class="absolute inset-0 bg-black/20"></div>
 
+    <!-- Reflet lumineux qui traverse lentement l'image -->
+    <div class="sigr-reflet absolute inset-0 pointer-events-none"></div>
+
     <!-- Dégradé bas léger -->
     <div class="absolute bottom-0 left-0 right-0 h-16"
          style="background: linear-gradient(to top, rgba(0,0,0,0.3), transparent);">
@@ -31,20 +34,20 @@
         <!-- Logo très grand -->
         <img src="/assets/images/mef.png"
              alt="Logo du Ministère de l'Économie et des Finances"
-             class="w-40 h-40 md:w-52 md:h-52 lg:w-60 lg:h-60 object-contain">
+             class="sigr-logo w-40 h-40 md:w-52 md:h-52 lg:w-60 lg:h-60 object-contain">
 
         <div class="text-center">
-          <h1 class="text-3xl md:text-4xl font-semibold" style="font-family: 'Georgia', serif; color: #003d20;">SIGR</h1>
-          <p class="text-[10px] md:text-xs text-gray-500 tracking-wide">Système Intégré de Gestion des Risques</p>
+          <h1 class="sigr-titre text-3xl md:text-4xl font-semibold" style="font-family: 'Georgia', serif; color: #003d20;">SIGR</h1>
+          <p class="sigr-sous-titre text-[10px] md:text-xs text-gray-500 tracking-wide">Système Intégré de Gestion des Risques</p>
         </div>
       </div>
 
       <!-- Formulaire -->
-      <div class="sigr-fade-in-up max-w-sm mx-auto w-full" style="animation-delay: 0.2s;">
+      <div class="max-w-sm mx-auto w-full">
         <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-3">
 
           <!-- Matricule -->
-          <div>
+          <div class="sigr-fade-in-up" style="animation-delay: 0.45s;">
             <label for="matricule"
                    class="block text-xs font-semibold mb-1 tracking-wide"
                    style="color: #003d20;">
@@ -68,7 +71,7 @@
           </div>
 
           <!-- Mot de passe -->
-          <div>
+          <div class="sigr-fade-in-up" style="animation-delay: 0.55s;">
             <label for="password"
                    class="block text-xs font-semibold mb-1 tracking-wide"
                    style="color: #003d20;">
@@ -106,7 +109,7 @@
           </div>
 
           <!-- Liens supplémentaires -->
-          <div class="flex justify-between items-center text-xs">
+          <div class="sigr-fade-in-up flex justify-between items-center text-xs" style="animation-delay: 0.65s;">
             <label class="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" formControlName="rememberMe" class="rounded border-gray-300 text-green-600 focus:ring-green-500">
               <span class="text-gray-600">Se souvenir de moi</span>
@@ -123,10 +126,10 @@
           <!-- Bouton de connexion -->
           <button
             type="submit"
-            class="sigr-btn w-full py-2 rounded-lg text-white text-sm font-semibold tracking-wide
+            class="sigr-btn sigr-apparait relative overflow-hidden w-full py-2 rounded-lg text-white text-sm font-semibold tracking-wide
                    transition-all duration-200 hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] active:translate-y-0
                    disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-y-0 disabled:shadow-none"
-            style="background-color: #008751;"
+            style="background-color: #008751; animation-delay: 0.75s;"
             [disabled]="loading"
           >
             <span *ngIf="loading" class="flex items-center justify-center gap-2">
@@ -148,12 +151,12 @@
 
     <!-- Bande drapeau -->
     <div class="mt-auto px-4 md:px-8 lg:px-12 pt-4">
-      <div class="flex h-0.5 rounded-full overflow-hidden mb-2">
+      <div class="sigr-drapeau flex h-0.5 rounded-full overflow-hidden mb-2">
         <div class="flex-1" style="background-color: #008751;"></div>
         <div class="flex-1" style="background-color: #fcd116;"></div>
         <div class="flex-1" style="background-color: #e8112d;"></div>
       </div>
-      <p class="text-center text-gray-400 text-[8px] md:text-[10px]" style="letter-spacing: 0.5px;">
+      <p class="sigr-fade-in-up text-center text-gray-400 text-[8px] md:text-[10px]" style="letter-spacing: 0.5px; animation-delay: 1.1s;">
         © République du Bénin · Ministère des Finances
       </p>
     </div>
@@ -199,10 +202,84 @@
   80%      { transform: translateX(3px); }
 }
 
+/* Reflet de lumière qui traverse l'image en diagonale, toutes les 9 s */
+.sigr-reflet {
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.16) 50%, transparent 65%);
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  animation: sigrReflet 9s ease-in-out 1.5s infinite;
+}
+@keyframes sigrReflet {
+  0%       { background-position: 150% 0; }
+  45%, 100% { background-position: -50% 0; }
+}
+
+/* Logo : apparition avec léger rebond, puis flottement doux */
+.sigr-logo {
+  animation:
+    sigrLogoIn 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    sigrFlotte 6s ease-in-out 1s infinite;
+}
+@keyframes sigrLogoIn {
+  from { opacity: 0; transform: scale(0.8) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes sigrFlotte {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-5px); }
+}
+
+/* Titre dévoilé de gauche à droite, sous-titre qui apparaît ensuite */
+.sigr-titre {
+  animation: sigrDevoile 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+@keyframes sigrDevoile {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.3; }
+  to   { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+.sigr-sous-titre {
+  animation: sigrFadeInUp 0.6s ease-out 0.5s both;
+}
+
+/* Fondu seul (sans déplacement) pour garder l'effet de survol du bouton */
+.sigr-apparait {
+  animation: sigrApparait 0.6s ease-out both;
+}
+@keyframes sigrApparait {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Reflet qui traverse le bouton au survol */
+.sigr-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.sigr-btn:not(:disabled):hover::after {
+  transform: translateX(120%);
+  transition: transform 0.7s ease;
+}
+
+/* Bande drapeau qui se dessine de gauche à droite */
+.sigr-drapeau {
+  transform-origin: left center;
+  animation: sigrTrace 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+}
+@keyframes sigrTrace {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sigr-login-bg, .sigr-fade-in-up, .sigr-shake {
+  .sigr-login-bg, .sigr-fade-in-up, .sigr-shake, .sigr-reflet,
+  .sigr-logo, .sigr-titre, .sigr-sous-titre, .sigr-drapeau, .sigr-apparait {
     animation: none !important;
     opacity: 1 !important;
   }
+  .sigr-reflet, .sigr-btn::after { display: none; }
 }
 </style>

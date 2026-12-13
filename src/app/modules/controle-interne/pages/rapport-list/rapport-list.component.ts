@@ -14,10 +14,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { RapportControleInterneService } from '../../../../core/services/rapport-controle-interne.service';
 import { RapportControleInterneResponse, StatutRapportCI } from '../../../../core/models/controle-interne.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-rapport-list',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './rapport-list.component.html'
 })
 export class RapportListComponent implements OnInit {

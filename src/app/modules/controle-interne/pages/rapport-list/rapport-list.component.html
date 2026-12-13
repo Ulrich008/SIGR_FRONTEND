@@ -26,7 +26,7 @@
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
 
       <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement...</span>
+        <span class="text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement"></app-chargement></span>
       </div>
 
       <ng-container *ngIf="!loading">

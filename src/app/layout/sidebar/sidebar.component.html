@@ -89,12 +89,13 @@
           class="m-3 rounded-xl p-3 flex items-center gap-3 transition-all duration-300 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           [class.justify-center]="!showLabels"
           style="background: linear-gradient(135deg, var(--sigr-800), var(--sigr-900));">
-    <div class="relative w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ring-2 ring-white/20 shadow-sm"
+    <div class="relative w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ring-2 ring-white/20 shadow-sm"
          style="background: linear-gradient(135deg, var(--sigr-600), var(--sigr-900));">
       <i class="fas fa-user text-white text-sm"></i>
     </div>
     <div *ngIf="showLabels" class="min-w-0 text-left flex-1">
-      <p class="text-white text-sm font-semibold truncate">{{ nomComplet || 'Chargement...' }}</p>
+      <p *ngIf="nomComplet; else nomEnChargement" class="text-white text-sm font-semibold truncate">{{ nomComplet }}</p>
+      <ng-template #nomEnChargement><span class="block h-3 w-28 animate-pulse rounded-full bg-white/25" aria-label="Chargement en cours"></span></ng-template>
       <p class="text-[11px] truncate mt-0.5" style="color: var(--sigr-200);">{{ libelleRole }}</p>
     </div>
     <i *ngIf="showLabels" class="fas fa-chevron-right text-xs flex-shrink-0" style="color: var(--sigr-200);"></i>
@@ -146,7 +147,7 @@
            [attr.title]="child.label"
            (click)="onMenuItemClick(child)"
            class="sigr-item flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sigr-700)]">
-          <i *ngIf="niveau > 1" [class]="child.icon" class="w-4 text-center flex-shrink-0 text-[12px] opacity-70"></i>
+          <i [class]="child.icon" class="w-4 text-center flex-shrink-0 text-[12px] opacity-70"></i>
           <span class="truncate">{{ child.label }}</span>
         </a>
       </ng-template>

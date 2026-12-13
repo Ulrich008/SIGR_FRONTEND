@@ -94,7 +94,7 @@
               <p class="text-xs text-slate-500 mb-2">
                 Anomalies, faiblesses et constats repris automatiquement de tous les contrôles de second niveau saisis pour ce processus de cette unité administrative — chaque élément précise sa provenance.
               </p>
-              <div *ngIf="loadingLignes" class="text-sm text-slate-500">Chargement...</div>
+              <div *ngIf="loadingLignes" class="text-sm text-slate-500"><app-chargement taille="petit" libelle="Chargement"></app-chargement></div>
               <div *ngIf="!loadingLignes" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="rounded-xl border border-slate-200 overflow-hidden">
                   <div class="bg-emerald-700 px-4 py-2 text-xs font-bold text-white uppercase tracking-wide">Anomalies</div>
@@ -137,7 +137,7 @@
               Chaque analyse reste associée à sa recommandation et à sa source, pour éviter tout mélange.
             </p>
 
-            <div *ngIf="loadingLignes" class="text-sm text-slate-500">Chargement...</div>
+            <div *ngIf="loadingLignes" class="text-sm text-slate-500"><app-chargement taille="petit" libelle="Chargement"></app-chargement></div>
             <div *ngIf="!loadingLignes && lignesAnalysesRecommandations.length === 0" class="text-sm text-slate-400 italic">
               Aucune analyse ni recommandation disponible.
             </div>
@@ -173,13 +173,11 @@
                 </div>
                 <div>
                   <label class="mb-1 block text-xs font-semibold text-slate-600">Date de début</label>
-                  <input [(ngModel)]="nouvelleActionDateDebut" [ngModelOptions]="{standalone: true}" type="date"
-                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-green-400 focus:outline-none" />
+                  <app-date-picker [(ngModel)]="nouvelleActionDateDebut" [ngModelOptions]="{standalone: true}"></app-date-picker>
                 </div>
                 <div>
                   <label class="mb-1 block text-xs font-semibold text-slate-600">Date de fin</label>
-                  <input [(ngModel)]="nouvelleActionDateFin" [ngModelOptions]="{standalone: true}" type="date"
-                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-green-400 focus:outline-none" />
+                  <app-date-picker [(ngModel)]="nouvelleActionDateFin" [ngModelOptions]="{standalone: true}" [minDate]="nouvelleActionDateDebut || undefined"></app-date-picker>
                 </div>
               </div>
 

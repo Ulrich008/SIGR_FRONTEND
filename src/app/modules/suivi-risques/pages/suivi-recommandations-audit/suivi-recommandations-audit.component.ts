@@ -14,10 +14,11 @@ import { PlanAuditService } from '../../../../core/services/plan-audit.service';
 import { PlanAuditResponse } from '../../../../core/models/audit.model';
 import { StatutSuiviRecommandation } from '../../../../core/models/suivi-recommandation.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-suivi-recommandations-audit',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent],
   templateUrl: './suivi-recommandations-audit.component.html'
 })
 export class SuiviRecommandationsAuditComponent implements OnInit {

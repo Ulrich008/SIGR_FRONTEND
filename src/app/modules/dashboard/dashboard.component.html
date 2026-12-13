@@ -177,19 +177,19 @@
 
       <!-- Bar chart -->
       <div class="sigr-fade-in-up lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5" style="animation-delay: 0.3s;">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h3 class="font-semibold text-gray-800 text-sm">Risques identifiés par processus</h3>
-            <p class="text-xs text-gray-400 mt-0.5">Nombre de risques par processus</p>
+            <h3 class="text-sm font-semibold text-gray-800">Risques identifiés par processus</h3>
+            <p class="mt-0.5 text-xs text-gray-400">Nombre de risques par processus, du plus exposé au moins exposé</p>
           </div>
-          <button type="button"
-                  class="text-xs bg-[var(--sigr-700)] text-white px-3 py-1.5 rounded-lg font-medium hover:bg-[var(--sigr-900)] transition-colors w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sigr-100)]">
-            Tous les processus
-          </button>
+          <div class="text-right">
+            <p class="text-2xl font-bold leading-none text-slate-900">{{ totalRisques }}</p>
+            <p class="mt-1 text-xs text-slate-400">risque{{ totalRisques > 1 ? 's' : '' }} sur {{ barData.length }} processus</p>
+          </div>
         </div>
 
-        <div class="w-full" style="height: auto; min-height: 220px;">
-          <canvas id="riskChart" style="width: 100%; height: 100%; max-height: 300px;"></canvas>
+        <div class="relative h-72 w-full">
+          <canvas id="riskChart" role="img" aria-label="Nombre de risques identifiés par processus"></canvas>
         </div>
       </div>
 

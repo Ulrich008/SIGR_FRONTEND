@@ -1,0 +1,198 @@
+<app-main-layout [menuItems]="menuItems" activeMenu="Répertoire des processus" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1600px] mx-auto space-y-6">
+
+      <app-page-header subtitle="Gestion des risques" title="Répertoire des Processus"
+        description="Processus classés par structure (UA principal → UA parent → directions opérationnelles) et synoptique des risques avec leur criticité résiduelle.">
+        <svg icon xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v4a2 2 0 0 0 2 2H14"/><path d="M10 6.5h4"/>
+        </svg>
+        <button actions type="button" (click)="generer()" [disabled]="generation || loading"
+          class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50">
+          <i class="fas" [ngClass]="generation ? 'fa-spinner fa-spin' : 'fa-file-excel'"></i>
+          {{ generation ? 'Génération...' : 'Générer le répertoire (Excel)' }}
+        </button>
+      </app-page-header>
+
+      <div *ngIf="error" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <i class="fas fa-circle-exclamation mr-2"></i>{{ error }}
+      </div>
+
+      <!-- Chargement -->
+      <div *ngIf="loading" class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div *ngFor="let i of [1,2,3]" class="h-52 animate-pulse rounded-3xl bg-white shadow-sm"></div>
+      </div>
+
+      <!-- ===== Répertoire ouvert ===== -->
+      <ng-container *ngIf="!loading && !error">
+
+      <!-- Fil d'Ariane -->
+      <nav *ngIf="ouvert" class="flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" (click)="fermer()" class="inline-flex items-center gap-2 font-semibold text-slate-500 transition hover:text-emerald-700">
+          <i class="fas fa-arrow-left"></i> Tous les ministères
+        </button>
+        <i class="fas fa-chevron-right text-[10px] text-slate-300"></i>
+        <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-800 ring-1 ring-emerald-200">
+          <i class="fas fa-folder-open text-emerald-600"></i>{{ ouvert.nom }}
+        </span>
+      </nav>
+
+      <!-- Onglets + recherche -->
+      <div class="rounded-2xl bg-white p-4 shadow-sm">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1">
+            <button type="button" (click)="choisirOnglet('risques')"
+              class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+              [ngClass]="onglet === 'risques' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'">
+              <i class="fas fa-triangle-exclamation text-xs" [ngClass]="onglet === 'risques' ? 'text-red-500' : ''"></i>
+              Répertoire synoptique des risques par structure
+              <span class="rounded-full px-2 py-0.5 text-xs" [ngClass]="onglet === 'risques' ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-600'">{{ nbLignesRisques }}</span>
+            </button>
+            <button type="button" (click)="choisirOnglet('processus')"
+              class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+              [ngClass]="onglet === 'processus' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'">
+              <i class="fas fa-sitemap text-xs" [ngClass]="onglet === 'processus' ? 'text-emerald-600' : ''"></i>
+              Répertoire des Processus
+              <span class="rounded-full px-2 py-0.5 text-xs" [ngClass]="onglet === 'processus' ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-600'">{{ nbLignesProcessus }}</span>
+            </button>
+          </div>
+
+          <div class="relative lg:w-96">
+            <i class="fas fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+            <input [(ngModel)]="recherche" (ngModelChange)="construire()" type="text"
+              placeholder="Rechercher une UA, un processus, un risque..."
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm focus:border-emerald-400 focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Légende -->
+        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+          <span class="font-semibold uppercase tracking-wide text-slate-400">Légende</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-slate-800"></span>UA principal</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-emerald-600"></span>UA parent</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-sky-600"></span>Direction opérationnelle</span>
+          <ng-container *ngIf="onglet === 'risques'">
+            <span class="hidden h-4 w-px bg-slate-200 sm:inline-block"></span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>Critique</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>Moyen</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>Faible</span>
+          </ng-container>
+          <span class="ml-auto inline-flex gap-2" *ngIf="blocs.length">
+            <button type="button" (click)="toutDeplier(true)" class="rounded-lg px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50">
+              <i class="fas fa-angles-down mr-1"></i>Tout dérouler
+            </button>
+            <button type="button" (click)="toutDeplier(false)" class="rounded-lg px-2.5 py-1 font-semibold text-slate-500 hover:bg-slate-100">
+              <i class="fas fa-angles-up mr-1"></i>Tout replier
+            </button>
+          </span>
+        </div>
+      </div>
+
+      <!-- Vide -->
+      <div *ngIf="!loading && !error && blocs.length === 0" class="rounded-3xl bg-white p-12 text-center shadow-sm">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+          <i class="fas" [ngClass]="recherche ? 'fa-magnifying-glass' : 'fa-folder-open'"></i>
+        </div>
+        <p class="text-sm font-semibold text-slate-700">
+          {{ recherche ? 'Aucun résultat pour « ' + recherche + ' »' : (onglet === 'risques' ? 'Aucun risque à afficher' : 'Aucun processus à afficher') }}
+        </p>
+        <p class="mt-1 text-xs text-slate-500" *ngIf="!recherche">Le répertoire se remplit à mesure que les processus et les risques sont formulés.</p>
+      </div>
+
+      <!-- Le tableau du ministère ouvert -->
+      <section *ngFor="let bloc of blocs" class="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/70">
+        <header (click)="basculer(bloc.structure)" role="button" [attr.aria-expanded]="estDeplie(bloc.structure)"
+          class="flex cursor-pointer select-none flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 px-5 py-4 transition hover:brightness-110">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white">
+              <i class="fas fa-building-columns"></i>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-emerald-100">Structure</p>
+              <h2 class="text-base font-bold text-white">{{ bloc.structure }}</h2>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs font-semibold">
+            <span class="rounded-full bg-white/15 px-3 py-1 text-white">{{ bloc.nbUa }} UA</span>
+            <span class="rounded-full bg-white/15 px-3 py-1 text-white">{{ bloc.nbProcessus }} processus</span>
+            <ng-container *ngIf="onglet === 'risques'">
+              <span class="rounded-full bg-white/15 px-3 py-1 text-white">{{ bloc.nbRisques }} risques</span>
+              <span *ngIf="bloc.nbCritiques > 0" class="rounded-full bg-red-500 px-3 py-1 text-white">{{ bloc.nbCritiques }} critique(s)</span>
+            </ng-container>
+            <span class="ml-1 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-emerald-800 shadow-sm">
+              {{ estDeplie(bloc.structure) ? 'Replier' : 'Dérouler' }}
+              <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" [class.rotate-180]="estDeplie(bloc.structure)"></i>
+            </span>
+          </div>
+        </header>
+
+        <div *ngIf="estDeplie(bloc.structure)" class="overflow-x-auto">
+          <table class="w-full min-w-[1100px] border-collapse text-sm">
+            <thead class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900">
+              <tr>
+                <th *ngFor="let c of colonnes"
+                  class="border-r border-slate-700 px-4 py-3 text-left align-bottom text-[11px] font-semibold uppercase leading-snug tracking-wider text-slate-200 last:border-r-0">
+                  {{ c.titre }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let ligne of bloc.lignes" class="group">
+                <ng-container *ngFor="let cell of ligne">
+                  <td *ngIf="cell.rowspan > 0" [attr.rowspan]="cell.rowspan"
+                    class="border-b border-r border-slate-200 px-4 py-3 align-top last:border-r-0"
+                    [ngClass]="cell.genre === 'risque' || cell.genre === 'criticite' ? 'bg-white group-hover:bg-slate-50' : fondNiveau(cell.niveau)">
+
+                    <ng-container [ngSwitch]="cell.genre">
+
+                      <!-- UA : sigle en pastille -->
+                      <ng-container *ngSwitchCase="'ua'">
+                        <span *ngIf="cell.texte" class="inline-flex items-center rounded-lg px-2.5 py-1 font-mono text-xs font-bold tracking-wide shadow-sm"
+                          [ngClass]="puceUa(cell.niveau)">{{ cell.texte }}</span>
+                      </ng-container>
+
+                      <!-- Processus de pilotage (principal / management) -->
+                      <ng-container *ngSwitchCase="'pilotage'">
+                        <ul *ngIf="cell.elements" class="space-y-1.5">
+                          <li *ngFor="let p of cell.elements" class="flex items-start gap-2 text-slate-800">
+                            <i class="fas fa-compass mt-0.5 text-xs text-slate-400"></i>
+                            <span class="font-medium leading-snug">{{ p }}</span>
+                          </li>
+                        </ul>
+                      </ng-container>
+
+                      <!-- Processus métier / support -->
+                      <ng-container *ngSwitchCase="'processus'">
+                        <div *ngIf="cell.texte" class="space-y-1.5">
+                          <p class="font-medium leading-snug text-slate-900">{{ cell.libelle }}</p>
+                          <span *ngIf="cell.type" class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset"
+                            [ngClass]="classeType(cell.type)">({{ cell.type }})</span>
+                        </div>
+                      </ng-container>
+
+                      <!-- Risque -->
+                      <ng-container *ngSwitchCase="'risque'">
+                        <p class="leading-snug text-slate-800">{{ cell.texte }}</p>
+                      </ng-container>
+
+                      <!-- Criticité -->
+                      <ng-container *ngSwitchCase="'criticite'">
+                        <span *ngIf="cell.texte" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset"
+                          [ngClass]="classeCriticite(cell.rang)">
+                          <span class="h-2 w-2 rounded-full" [ngClass]="pointCriticite(cell.rang)"></span>
+                          {{ cell.texte }}
+                        </span>
+                      </ng-container>
+                    </ng-container>
+                  </td>
+                </ng-container>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      </ng-container>
+    </div>
+  </div>
+</app-main-layout>

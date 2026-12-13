@@ -13,10 +13,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 
 import { RisqueResponse, StatutRisque, TypeRisque } from '../../../../core/models/risque.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-risques-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './risques-detail.component.html'
 })
 export class RisquesDetailComponent implements OnInit {

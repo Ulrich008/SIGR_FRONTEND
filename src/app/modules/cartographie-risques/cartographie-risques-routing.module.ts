@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { RoleGuard } from '../../core/guards/role.guard';
-import { GESTION_RISQUE_ROLES, GESTION_RISQUE_ROLES_PLUS_CI } from '../../app.routes';
+import { GESTION_RISQUE_ROLES, GESTION_RISQUE_ROLES_PLUS_CI } from '../../core/constants/roles';
 import { CartographieRisquesListComponent } from './pages/cartographie-risques-list/cartographie-risques-list.component';
 import { CartographieRisquesFormComponent } from './pages/cartographie-risques-form/cartographie-risques-form.component';
 import { CartographieRisquesDetailComponent } from './pages/cartographie-risques-detail/cartographie-risques-detail.component';

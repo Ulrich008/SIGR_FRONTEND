@@ -24,7 +24,7 @@
 
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
 
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement...</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement"></app-chargement></div>
 
       <div *ngIf="!loading && affiches.length === 0" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">
         Aucun élément à votre étape du circuit.

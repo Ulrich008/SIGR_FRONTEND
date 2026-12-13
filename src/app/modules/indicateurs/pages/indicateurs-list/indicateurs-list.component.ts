@@ -23,6 +23,7 @@ import { IndicateurPerformanceService } from '../../../../core/services/indicate
 import { IndicateurPerformanceResponse } from '../../../../core/models/indicateur-performance.model';
 import { AuthService } from '../../../../core/services/auth.service';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 // Enregistrement des composants Chart.js nécessaires
 Chart.register(
   BarController, BarElement,
@@ -35,7 +36,7 @@ Chart.register(
 @Component({
   standalone: true,
   selector: 'app-indicateurs-list',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './indicateurs-list.component.html'
 })
 export class IndicateursListComponent implements OnInit, AfterViewInit, OnDestroy {

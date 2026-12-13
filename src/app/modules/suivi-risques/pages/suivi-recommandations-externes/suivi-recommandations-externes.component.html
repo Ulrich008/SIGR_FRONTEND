@@ -1,0 +1,443 @@
+<app-main-layout
+  [menuItems]="menuItems"
+  [activeMenu]="titreMenu"
+  searchPlaceholder="Rechercher..."
+  organizationName="Ministère de l'Économie et des Finances"
+  userInitials="AD">
+
+  <div class="p-4 md:p-6">
+    <div class="max-w-[1600px] mx-auto space-y-6">
+
+      <!-- ===== En-tête unique : titre, source, actions et sélecteur ===== -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/5 blur-3xl"></div>
+
+        <div class="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/>
+                </svg>
+              </span>
+              <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Suivi des recommandations</p>
+            </div>
+            <h1 class="mt-2 text-2xl font-bold md:text-3xl">Recommandations {{ source.libelle }}</h1>
+            <p class="mt-1 max-w-3xl text-sm text-slate-300">{{ source.description }}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2" *ngIf="canGerer">
+            <button (click)="ouvrirImport()"
+              class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+              Importer (Excel)
+            </button>
+            <button (click)="ouvrirCreation()"
+              class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Nouvelle recommandation
+            </button>
+          </div>
+        </div>
+
+        <nav class="relative mt-6 flex flex-wrap gap-2">
+          <a *ngFor="let s of sources" [routerLink]="['/suivi-risques/recommandations', s.slug]"
+            [class]="s.slug === source.slug
+              ? 'inline-flex items-center rounded-full bg-white px-4 py-1.5 text-xs font-bold text-slate-900 shadow'
+              : 'inline-flex items-center rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold text-slate-200 ring-1 ring-white/15 transition hover:bg-white/20'">
+            {{ s.libelle }}
+          </a>
+        </nav>
+      </section>
+
+      <div *ngIf="error" class="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <i class="fas fa-circle-exclamation"></i>{{ error }}
+        <button (click)="charger()" class="ml-auto rounded-lg bg-white px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-100">Réessayer</button>
+      </div>
+
+      <!-- ===== Indicateurs ===== -->
+      <section class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <button (click)="basculerStatut('')"
+          [class.ring-2]="filtreStatut === ''" [class.ring-emerald-500]="filtreStatut === ''"
+          class="rounded-2xl bg-white p-4 text-left shadow-sm transition hover:shadow-md">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Total</p>
+          <p class="mt-2 text-3xl font-bold text-slate-900">{{ recommandations.length }}</p>
+          <p class="mt-1 text-xs text-slate-500">recommandation(s)</p>
+        </button>
+        <button *ngFor="let s of statuts" (click)="basculerStatut(s)"
+          [class.ring-2]="filtreStatut === s" [class.ring-emerald-500]="filtreStatut === s"
+          class="rounded-2xl bg-white p-4 text-left shadow-sm transition hover:shadow-md">
+          <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <span class="h-2 w-2 rounded-full" [ngClass]="pointStatut(s)"></span>{{ libelleStatut(s) }}
+          </p>
+          <p class="mt-2 text-3xl font-bold text-slate-900">{{ compter(s) }}</p>
+          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div class="h-full rounded-full" [ngClass]="pointStatut(s)"
+              [style.width.%]="recommandations.length ? compter(s) * 100 / recommandations.length : 0"></div>
+          </div>
+        </button>
+        <button (click)="basculerStatut('RETARD')"
+          [class.ring-2]="filtreStatut === 'RETARD'" [class.ring-red-500]="filtreStatut === 'RETARD'"
+          class="rounded-2xl p-4 text-left shadow-sm transition hover:shadow-md"
+          [ngClass]="nbRetard ? 'bg-red-600 text-white' : 'bg-white'">
+          <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide" [ngClass]="nbRetard ? 'text-red-100' : 'text-slate-400'">
+            <i class="fas fa-clock"></i>En retard
+          </p>
+          <p class="mt-2 text-3xl font-bold" [ngClass]="nbRetard ? 'text-white' : 'text-slate-900'">{{ nbRetard }}</p>
+          <p class="mt-1 text-xs" [ngClass]="nbRetard ? 'text-red-100' : 'text-slate-500'">Taux de réalisation : {{ tauxRealisation }} %</p>
+        </button>
+      </section>
+
+      <!-- ===== Filtres ===== -->
+      <section class="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm lg:flex-row lg:items-center">
+        <div class="relative flex-1">
+          <i class="fas fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+          <input [(ngModel)]="recherche" (ngModelChange)="appliquerFiltres()" type="text"
+            placeholder="Rechercher par code, référence, mission, recommandation, structure…"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm focus:border-emerald-400 focus:bg-white focus:outline-none" />
+        </div>
+        <select [(ngModel)]="filtrePriorite" (ngModelChange)="appliquerFiltres()"
+          class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+          <option value="">Toutes priorités</option>
+          <option *ngFor="let p of priorites" [value]="p.value">Priorité {{ p.label.toLowerCase() }}</option>
+        </select>
+        <select [(ngModel)]="filtreUnite" (ngModelChange)="appliquerFiltres()"
+          class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none lg:max-w-xs">
+          <option value="">Toutes les structures</option>
+          <option *ngFor="let u of unitesPresentes" [value]="u.code">{{ u.code }} — {{ u.libelle }}</option>
+        </select>
+        <button *ngIf="filtresActifs" (click)="reinitialiserFiltres()"
+          class="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">
+          <i class="fas fa-xmark"></i> Effacer
+        </button>
+      </section>
+
+      <!-- ===== Chargement ===== -->
+      <div *ngIf="loading" class="space-y-3">
+        <div *ngFor="let i of [1,2,3]" class="h-28 animate-pulse rounded-2xl bg-white shadow-sm"></div>
+      </div>
+
+      <!-- ===== Vide ===== -->
+      <div *ngIf="!loading && !error && filtrees.length === 0" class="rounded-3xl border-2 border-dashed border-slate-200 bg-white px-6 py-14 text-center">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <i [class]="source.icone + ' text-xl'"></i>
+        </div>
+        <ng-container *ngIf="recommandations.length; else aucune">
+          <p class="mt-4 font-semibold text-slate-800">Aucune recommandation ne correspond aux filtres</p>
+          <button (click)="reinitialiserFiltres()" class="mt-3 text-sm font-semibold text-emerald-700 hover:underline">Effacer les filtres</button>
+        </ng-container>
+        <ng-template #aucune>
+          <p class="mt-4 font-semibold text-slate-800">Aucune recommandation {{ source.libelle }} enregistrée</p>
+          <p class="mt-1 text-sm text-slate-500" *ngIf="canGerer">Saisissez-les une à une ou importez le fichier Excel du rapport.</p>
+          <div class="mt-5 flex justify-center gap-3" *ngIf="canGerer">
+            <button (click)="ouvrirImport()" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <i class="fas fa-file-import mr-1.5"></i>Importer
+            </button>
+            <button (click)="ouvrirCreation()" class="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
+              <i class="fas fa-plus mr-1.5"></i>Nouvelle recommandation
+            </button>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- ===== Liste ===== -->
+      <section *ngIf="!loading && filtrees.length" class="space-y-3">
+        <p class="px-1 text-xs font-medium text-slate-500">
+          {{ filtrees.length }} recommandation(s) affichée(s) — en retard et priorité haute en premier
+        </p>
+
+        <article *ngFor="let r of filtrees"
+          class="overflow-hidden rounded-2xl border-l-4 bg-white shadow-sm transition hover:shadow-md"
+          [ngClass]="bordurePriorite(r.priorite)">
+          <div class="flex cursor-pointer flex-col gap-4 p-5 md:flex-row md:items-start" (click)="basculer(r.code)">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-bold text-white">{{ r.code }}</span>
+                <span *ngIf="r.reference" class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Réf. {{ r.reference }}</span>
+                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide" [ngClass]="classePriorite(r.priorite)">
+                  {{ libellePriorite(r.priorite) }}
+                </span>
+                <span *ngIf="r.enRetard" class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700 ring-1 ring-red-200">
+                  <i class="fas fa-triangle-exclamation"></i>En retard
+                </span>
+              </div>
+              <p class="mt-2.5 text-sm font-semibold leading-relaxed text-slate-900" [class.line-clamp-2]="ouverte !== r.code">{{ r.recommandation }}</p>
+              <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                <span><i class="fas fa-file-lines mr-1 text-slate-400"></i>{{ r.mission }}</span>
+                <span><i class="fas fa-building mr-1 text-slate-400"></i><b class="text-slate-700">{{ r.codeUnite }}</b> · {{ r.libelleUnite }}</span>
+                <span *ngIf="r.responsable"><i class="fas fa-user mr-1 text-slate-400"></i>{{ r.responsable }}</span>
+              </p>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-4 md:flex-col md:items-end md:gap-2">
+              <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1" [ngClass]="classeStatut(r.statutSuivi)">
+                <span class="h-1.5 w-1.5 rounded-full" [ngClass]="pointStatut(r.statutSuivi)"></span>{{ libelleStatut(r.statutSuivi) }}
+              </span>
+              <div class="text-right text-xs" *ngIf="r.echeance; else sansEcheance">
+                <p class="text-slate-400">Échéance</p>
+                <p class="font-semibold" [ngClass]="r.enRetard ? 'text-red-600' : 'text-slate-700'">{{ formatDate(r.echeance) }}</p>
+                <p *ngIf="delai(r) as d" class="text-[11px]" [ngClass]="d.classe">{{ d.texte }}</p>
+              </div>
+              <ng-template #sansEcheance><p class="text-xs italic text-slate-400">Sans échéance</p></ng-template>
+            </div>
+            <i class="fas fa-chevron-down hidden self-center text-xs text-slate-400 transition md:block" [class.rotate-180]="ouverte === r.code"></i>
+          </div>
+
+          <!-- Détail -->
+          <div *ngIf="ouverte === r.code" class="border-t border-slate-100 bg-slate-50/60 px-5 py-4">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div class="rounded-xl bg-white p-4 ring-1 ring-slate-100">
+                <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Constat</p>
+                <p class="mt-1.5 whitespace-pre-line text-sm text-slate-700">{{ r.constat || 'Non renseigné' }}</p>
+              </div>
+              <div class="rounded-xl bg-white p-4 ring-1 ring-slate-100">
+                <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Dernier suivi</p>
+                <ng-container *ngIf="r.dateSuivi || r.commentaireSuivi; else pasDeSuivi">
+                  <p class="mt-1.5 text-xs text-slate-500">Mis à jour le {{ formatDate(r.dateSuivi) }}</p>
+                  <p class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ r.commentaireSuivi || 'Sans commentaire' }}</p>
+                </ng-container>
+                <ng-template #pasDeSuivi><p class="mt-1.5 text-sm italic text-slate-400">Aucun suivi renseigné</p></ng-template>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p class="text-xs text-slate-400">
+                Rapport du {{ formatDate(r.dateRapport) }}<span *ngIf="r.creePar"> · saisie par {{ r.creePar }}</span>
+              </p>
+              <div class="flex flex-wrap gap-2" *ngIf="canGerer">
+                <button (click)="supprimer(r); $event.stopPropagation()"
+                  class="rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50">
+                  <i class="fas fa-trash mr-1"></i>Supprimer
+                </button>
+                <button (click)="ouvrirEdition(r); $event.stopPropagation()"
+                  class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                  <i class="fas fa-pen mr-1"></i>Modifier
+                </button>
+                <button (click)="ouvrirSuivi(r); $event.stopPropagation()"
+                  class="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-600">
+                  <i class="fas fa-list-check mr-1"></i>Mettre à jour le suivi
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===== Modale formulaire ===== -->
+  <div *ngIf="showForm" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div class="flex items-start justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-4 text-white">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">{{ source.libelle }}</p>
+          <h3 class="mt-0.5 text-lg font-bold">{{ enEdition ? 'Modifier ' + enEdition.code : 'Nouvelle recommandation' }}</h3>
+        </div>
+        <button type="button" (click)="fermerForm()" class="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Fermer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        <fieldset>
+          <legend class="mb-3 text-xs font-bold uppercase tracking-wide text-emerald-700">Rapport d'origine</legend>
+          <div class="grid gap-4 md:grid-cols-2">
+            <label class="md:col-span-2">
+              <span class="mb-1 block text-sm font-semibold text-slate-700">Mission / rapport <span class="text-red-500">*</span></span>
+              <input [(ngModel)]="form.mission" maxlength="500" placeholder="Ex. Audit des comptes 2025"
+                class="w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm focus:bg-white focus:outline-none"
+                [ngClass]="erreursForm.mission ? 'border-red-400' : 'border-slate-200 focus:border-green-400 focus:ring-1 focus:ring-green-400'" />
+              <span *ngIf="erreursForm.mission" class="mt-1 block text-xs text-red-600">{{ erreursForm.mission }}</span>
+            </label>
+            <label>
+              <span class="mb-1 block text-sm font-semibold text-slate-700">Référence</span>
+              <input [(ngModel)]="form.reference" maxlength="100" placeholder="Ex. R-12"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-green-400" />
+            </label>
+            <div>
+              <span class="mb-1 block text-sm font-semibold text-slate-700">Date du rapport</span>
+              <app-date-picker [(ngModel)]="form.dateRapport"></app-date-picker>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend class="mb-3 text-xs font-bold uppercase tracking-wide text-emerald-700">Contenu</legend>
+          <div class="space-y-4">
+            <label class="block">
+              <span class="mb-1 block text-sm font-semibold text-slate-700">Constat</span>
+              <textarea [(ngModel)]="form.constat" rows="3" maxlength="2000" placeholder="Faiblesse ou dysfonctionnement relevé"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-green-400"></textarea>
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-sm font-semibold text-slate-700">Recommandation <span class="text-red-500">*</span></span>
+              <textarea [(ngModel)]="form.recommandation" rows="3" maxlength="2000"
+                class="w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm focus:bg-white focus:outline-none"
+                [ngClass]="erreursForm.recommandation ? 'border-red-400' : 'border-slate-200 focus:border-green-400 focus:ring-1 focus:ring-green-400'"></textarea>
+              <span *ngIf="erreursForm.recommandation" class="mt-1 block text-xs text-red-600">{{ erreursForm.recommandation }}</span>
+            </label>
+            <div>
+              <span class="mb-1.5 block text-sm font-semibold text-slate-700">Priorité <span class="text-red-500">*</span></span>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" *ngFor="let p of priorites" (click)="form.priorite = p.value"
+                  class="rounded-xl border px-3 py-2.5 text-sm font-semibold transition"
+                  [ngClass]="form.priorite === p.value ? classePriorite(p.value) + ' border-transparent shadow' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'">
+                  {{ p.label }}
+                </button>
+              </div>
+              <span *ngIf="erreursForm.priorite" class="mt-1 block text-xs text-red-600">{{ erreursForm.priorite }}</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend class="mb-3 text-xs font-bold uppercase tracking-wide text-emerald-700">Mise en œuvre</legend>
+          <div class="grid gap-4 md:grid-cols-2">
+            <label class="md:col-span-2">
+              <span class="mb-1 block text-sm font-semibold text-slate-700">Structure chargée de la mise en œuvre <span class="text-red-500">*</span></span>
+              <select [(ngModel)]="form.codeUnite"
+                class="w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm focus:bg-white focus:outline-none"
+                [ngClass]="erreursForm.codeUnite ? 'border-red-400' : 'border-slate-200 focus:border-green-400 focus:ring-1 focus:ring-green-400'">
+                <option value="">Sélectionner…</option>
+                <option *ngFor="let u of unites" [value]="u.code">{{ u.code }} — {{ u.libelle }}</option>
+              </select>
+              <span *ngIf="erreursForm.codeUnite" class="mt-1 block text-xs text-red-600">{{ erreursForm.codeUnite }}</span>
+            </label>
+            <label>
+              <span class="mb-1 block text-sm font-semibold text-slate-700">Responsable</span>
+              <input [(ngModel)]="form.responsable" maxlength="200" placeholder="Nom ou fonction"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-green-400" />
+            </label>
+            <div>
+              <span class="mb-1 block text-sm font-semibold text-slate-700">Échéance</span>
+              <app-date-picker [(ngModel)]="form.echeance" [minDate]="form.dateRapport || undefined"></app-date-picker>
+              <span *ngIf="erreursForm.echeance" class="mt-1 block text-xs text-red-600">{{ erreursForm.echeance }}</span>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="flex justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
+        <button (click)="fermerForm()" class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</button>
+        <button (click)="enregistrer()" [disabled]="enregistrement"
+          class="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-emerald-600 disabled:opacity-50">
+          <i class="fas mr-1.5" [ngClass]="enregistrement ? 'fa-spinner fa-spin' : 'fa-check'"></i>Enregistrer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Modale suivi ===== -->
+  <div *ngIf="showSuivi && suiviCible" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div class="flex items-start justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-4 text-white">
+        <div>
+          <p class="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-400">{{ suiviCible.code }}</p>
+          <h3 class="mt-0.5 text-lg font-bold">Suivi de la recommandation</h3>
+        </div>
+        <button type="button" (click)="fermerSuivi()" class="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Fermer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-4 px-6 py-5">
+        <p class="line-clamp-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{{ suiviCible.recommandation }}</p>
+        <div>
+          <span class="mb-2 block text-sm font-semibold text-slate-700">Statut de mise en œuvre</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" *ngFor="let s of statuts" (click)="statutSuivi = s"
+              class="flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition"
+              [ngClass]="statutSuivi === s ? classeStatut(s) + ' ring-2 border-transparent' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'">
+              <span class="h-2.5 w-2.5 rounded-full" [ngClass]="pointStatut(s)"></span>{{ libelleStatut(s) }}
+            </button>
+          </div>
+        </div>
+        <label class="block">
+          <span class="mb-1 block text-sm font-semibold text-slate-700">Commentaire <span class="text-xs font-normal text-slate-400">(optionnel)</span></span>
+          <textarea [(ngModel)]="commentaire" rows="3" maxlength="1000" placeholder="Diligences menées, difficultés rencontrées…"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-green-400"></textarea>
+        </label>
+      </div>
+      <div class="flex justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
+        <button (click)="fermerSuivi()" class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</button>
+        <button (click)="enregistrerSuivi()" [disabled]="!statutSuivi"
+          class="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-emerald-600 disabled:opacity-50">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Modale import ===== -->
+  <div *ngIf="showImport" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div class="flex items-start justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-4 text-white">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Import Excel</p>
+          <h3 class="mt-0.5 text-lg font-bold">Recommandations {{ source.libelle }}</h3>
+        </div>
+        <button type="button" (click)="fermerImport()" class="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Fermer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+        <ol class="space-y-3">
+          <li class="flex items-start gap-3 rounded-2xl border border-slate-100 p-4">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">1</span>
+            <div class="flex-1">
+              <p class="text-sm font-semibold text-slate-800">Téléchargez le modèle</p>
+              <p class="text-xs text-slate-500">Une ligne par recommandation. L'onglet « Référentiels » liste les codes des structures.</p>
+            </div>
+            <button (click)="telechargerModele()" class="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+              <i class="fas fa-download mr-1"></i>Modèle
+            </button>
+          </li>
+          <li class="flex items-start gap-3 rounded-2xl border border-slate-100 p-4">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">2</span>
+            <div class="flex-1">
+              <p class="text-sm font-semibold text-slate-800">Chargez le fichier rempli</p>
+              <p class="text-xs text-slate-500">Il est d'abord analysé : rien n'est enregistré tant qu'il reste une anomalie.</p>
+              <p *ngIf="fichier" class="mt-1 truncate text-xs font-semibold text-slate-700"><i class="fas fa-file-excel mr-1 text-emerald-600"></i>{{ fichier.name }}</p>
+            </div>
+            <label class="shrink-0 cursor-pointer rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600">
+              <i class="fas mr-1" [ngClass]="importEnCours ? 'fa-spinner fa-spin' : 'fa-upload'"></i>Choisir
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" (change)="onFichier($event)" [disabled]="importEnCours" />
+            </label>
+          </li>
+        </ol>
+
+        <div *ngIf="rapport" class="rounded-2xl p-4"
+          [ngClass]="rapport.anomalies.length ? 'bg-red-50 ring-1 ring-red-200' : 'bg-emerald-50 ring-1 ring-emerald-200'">
+          <div class="flex items-center gap-3">
+            <i class="fas text-xl" [ngClass]="rapport.anomalies.length ? 'fa-circle-xmark text-red-500' : 'fa-circle-check text-emerald-600'"></i>
+            <div>
+              <p class="text-sm font-bold" [ngClass]="rapport.anomalies.length ? 'text-red-800' : 'text-emerald-800'">
+                {{ rapport.anomalies.length ? rapport.anomalies.length + ' anomalie(s) à corriger' : 'Fichier valide' }}
+              </p>
+              <p class="text-xs text-slate-600">{{ rapport.lignesValides }} ligne(s) valide(s) sur {{ rapport.totalLignes }}</p>
+            </div>
+          </div>
+          <div *ngIf="rapport.anomalies.length" class="mt-3 max-h-56 overflow-y-auto rounded-xl bg-white ring-1 ring-red-100">
+            <table class="w-full text-left text-xs">
+              <thead class="sticky top-0 bg-red-100/80 text-red-900">
+                <tr><th class="px-3 py-2">Ligne</th><th class="px-3 py-2">Colonne</th><th class="px-3 py-2">Anomalie</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let a of rapport.anomalies" class="border-t border-red-50">
+                  <td class="px-3 py-1.5 font-mono">{{ a.ligne }}</td>
+                  <td class="px-3 py-1.5">{{ a.colonne || '—' }}</td>
+                  <td class="px-3 py-1.5 text-slate-700">{{ a.message }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
+        <button (click)="fermerImport()" class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Fermer</button>
+        <button (click)="lancerImport(false)" [disabled]="!rapport || rapport.anomalies.length > 0 || !rapport.lignesValides || importEnCours"
+          class="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-emerald-600 disabled:opacity-40">
+          <i class="fas fa-file-import mr-1.5"></i>Importer {{ rapport?.lignesValides || '' }} ligne(s)
+        </button>
+      </div>
+    </div>
+  </div>
+
+</app-main-layout>

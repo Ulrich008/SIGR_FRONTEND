@@ -17,11 +17,12 @@ import { MinistereService } from '../../../../core/services/ministere.service';
 import { CategorieRisqueRequest, CategorieRisqueResponse } from '../../../../core/models/categorie-risque.model';
 import { MinistereResponse } from '../../../../core/models/ministere.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 /** Ajout ou modification d'une catégorie de risques (page dédiée) */
 @Component({
   standalone: true,
   selector: 'app-categorie-risque-form',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, SearchableSelectComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, SearchableSelectComponent],
   templateUrl: './categorie-risque-form.component.html'
 })
 export class CategorieRisqueFormComponent implements OnInit {

@@ -12,6 +12,7 @@ import { SigrSwal as Swal } from '../../../../core/utils/sigr-swal';
 import { CategorieRisqueService } from '../../../../core/services/categorie-risque.service';
 import { CategorieRisqueResponse } from '../../../../core/models/categorie-risque.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 /**
  * DGI (menu Formulation) : référentiel des catégories de risques. Les
  * catégories communes sont gérées par le super administrateur ; chaque
@@ -20,7 +21,7 @@ import { CategorieRisqueResponse } from '../../../../core/models/categorie-risqu
 @Component({
   standalone: true,
   selector: 'app-categories-risques',
-  imports: [CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './categories-risques.component.html'
 })
 export class CategoriesRisquesComponent implements OnInit {

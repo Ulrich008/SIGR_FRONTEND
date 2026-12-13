@@ -50,7 +50,8 @@ export class DashboardComponent implements AfterViewInit {
   ministereDescription: string = '';
 
   // Chart data
-  barData: { name: string; value: number; dark: boolean }[] = [];
+  barData: { name: string; libelle: string; value: number }[] = [];
+  private riskChart?: Chart;
 
   /** Effectifs du graphe en cercle « Répartition des activités » */
   activites: { label: string; value: number; color: string }[] = [];
@@ -179,12 +180,12 @@ export class DashboardComponent implements AfterViewInit {
         this.animateCount(data.agents.length, v => this.totalAgents = v);
         this.animateCount(data.unitesAdministratives.length, v => this.totalUnitesAdministratives = v);
 
-        // Build chart data based on processus
-        this.barData = data.processus.map((p: any, i: number) => ({
+        // Risques par processus, du plus exposé au moins exposé
+        this.barData = data.processus.map((p: any) => ({
           name: p.code,
-          value: data.risques.filter((r: any) => r.codeProcessus === p.code).length,
-          dark: i % 2 === 0
-        }));
+          libelle: p.libelle || p.code,
+          value: data.risques.filter((r: any) => r.codeProcessus === p.code).length
+        })).sort((a: any, b: any) => b.value - a.value);
 
         // Répartition des activités, affichée en graphe en cercle
         this.activites = [
@@ -309,38 +310,98 @@ export class DashboardComponent implements AfterViewInit {
     });
   }
 
+  /** Risques identifiés par processus : histogramme en dégradé, valeur au sommet */
   initChart(): void {
-    const ctx = document.getElementById('riskChart') as HTMLCanvasElement;
-    if (!ctx) { console.warn('Canvas riskChart non trouvé'); return; }
-    try {
-      new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: this.barData.map(i => i.name),
-          datasets: [{
-            data: this.barData.map(i => i.value),
-            backgroundColor: this.barData.map(i => i.dark ? '#1a5c38' : '#7dba9a'),
-            borderRadius: 3,
-            barPercentage: 0.7,
-            categoryPercentage: 0.8
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: true,
-          plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: (c) => `Valeur: ${c.raw}` } }
+    const canvas = document.getElementById('riskChart') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    this.riskChart?.destroy();
+
+    const valeurs = this.barData.map(i => i.value);
+    const max = Math.max(1, ...valeurs);
+
+    // Nombre au-dessus de chaque barre
+    const valeursAuSommet: Plugin<'bar'> = {
+      id: 'valeursAuSommet',
+      afterDatasetsDraw: chart => {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        ctx.save();
+        ctx.font = '600 12px Inter, system-ui, sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        meta.data.forEach((bar, i) => {
+          const v = valeurs[i];
+          if (v === undefined) return;
+          ctx.fillText(String(v), bar.x, bar.y - 6);
+        });
+        ctx.restore();
+      }
+    };
+
+    this.riskChart = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: this.barData.map(i => i.name),
+        datasets: [{
+          data: valeurs,
+          // Dégradé vertical calculé sur la zone de tracé
+          backgroundColor: (c: any) => {
+            const { chart } = c;
+            const { ctx, chartArea } = chart;
+            if (!chartArea) return '#1a5c38';
+            const g = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+            g.addColorStop(0, '#1a5c38');
+            g.addColorStop(1, '#34d399');
+            return g;
           },
-          scales: {
-            y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { display: false } },
-            x: {
-              ticks: { font: { size: 10 } },
-              grid: { display: false }
+          hoverBackgroundColor: '#0f3d24',
+          borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+          borderSkipped: false,
+          maxBarThickness: 44,
+          barPercentage: 0.7,
+          categoryPercentage: 0.8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 24 } },
+        animation: { duration: 900, easing: 'easeOutQuart', delay: (c: any) => c.type === 'data' ? c.dataIndex * 80 : 0 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            padding: 12,
+            cornerRadius: 10,
+            displayColors: false,
+            titleFont: { size: 12, weight: 'bold' },
+            bodyFont: { size: 12 },
+            callbacks: {
+              title: items => this.barData[items[0].dataIndex]?.libelle ?? '',
+              label: item => {
+                const n = Number(item.raw);
+                return `${this.barData[item.dataIndex]?.name} · ${n} risque${n > 1 ? 's' : ''}`;
+              }
             }
           }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            suggestedMax: max + Math.max(1, Math.round(max * 0.15)),
+            border: { display: false },
+            ticks: { stepSize: max <= 10 ? 1 : undefined, precision: 0, color: '#94a3b8', font: { size: 11 }, padding: 8 },
+            grid: { color: '#f1f5f9' }
+          },
+          x: {
+            border: { display: false },
+            grid: { display: false },
+            ticks: { color: '#475569', font: { size: 11, weight: 500 } }
+          }
         }
-      });
-    } catch (e) { console.error('Erreur graphique:', e); }
+      },
+      plugins: [valeursAuSommet]
+    });
   }
 }

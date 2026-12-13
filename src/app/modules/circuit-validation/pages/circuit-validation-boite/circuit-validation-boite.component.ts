@@ -17,6 +17,7 @@ import { CircuitValidationComponent } from '../../../../shared/circuit-validatio
 import { EtapeValidation } from '../../../../core/models/risque.model';
 import { EtatValidationFields, TypeElementCircuit } from '../../../../core/models/circuit-validation.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 type TypeOnglet = Exclude<TypeElementCircuit, 'RISQUE'>;
 
 interface ElementCircuit extends EtatValidationFields {
@@ -30,7 +31,7 @@ interface ElementCircuit extends EtatValidationFields {
 @Component({
   standalone: true,
   selector: 'app-circuit-validation-boite',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent, CircuitValidationComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent, CircuitValidationComponent, PaginationComponent],
   templateUrl: './circuit-validation-boite.component.html'
 })
 export class CircuitValidationBoiteComponent implements OnInit {

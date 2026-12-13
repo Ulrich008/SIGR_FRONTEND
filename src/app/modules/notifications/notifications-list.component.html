@@ -1,0 +1,163 @@
+<app-main-layout [menuItems]="menuItems" activeMenu="Notifications" searchPlaceholder="Rechercher...">
+  <div class="p-4 md:p-6 lg:p-8">
+    <div class="max-w-[1400px] mx-auto space-y-6">
+
+      <!-- En-tête : couleur de la bande des tableaux (même structure que le centre d'alertes) -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 md:p-8 text-white shadow-lg">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/5 blur-3xl"></div>
+
+        <div class="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex items-center gap-5">
+            <div class="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/10 backdrop-blur-sm">
+              <i class="fa-solid fa-bell text-2xl text-emerald-400"></i>
+            </div>
+            <div>
+              <h1 class="text-2xl font-bold md:text-3xl">Notifications</h1>
+              <p class="mt-1 text-sm text-slate-300"><span *ngIf="lectureSeule" class="font-semibold text-emerald-400">{{ ministereLibelle }} · </span>{{ nonLues > 0 ? nonLues + ' non lue' + (nonLues > 1 ? 's' : '') : 'Aucune notification non lue' }}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 self-start lg:self-center">
+            <button *ngIf="!lectureSeule" type="button" (click)="toutLire()" [disabled]="nonLues === 0"
+              class="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">
+              <i class="fa-solid fa-check-double"></i> Tout marquer comme lu
+            </button>
+            <button type="button" (click)="charger()"
+              class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-medium backdrop-blur-sm transition hover:bg-white/20">
+              <i class="fa-solid fa-rotate-right"></i> Actualiser
+            </button>
+          </div>
+        </div>
+
+        <!-- Répartition des non lues par catégorie (cliquable = filtre) -->
+        <div class="relative mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <button *ngFor="let g of GENRES" type="button" (click)="choisirGenre(g.code)"
+            class="flex items-center justify-between rounded-xl border px-4 py-3 text-left transition"
+            [ngClass]="genreFiltre === g.code ? 'border-white/60 bg-white/20' : 'border-white/10 bg-white/5 hover:bg-white/10'">
+            <span class="flex items-center gap-2 text-sm text-slate-200">
+              <span class="h-2.5 w-2.5 rounded-full" [ngClass]="barre(g.code)"></span>{{ g.libelle }}
+            </span>
+            <span class="text-2xl font-bold">{{ compter(g.code) }}</span>
+          </button>
+        </div>
+      </section>
+
+      <div *ngIf="error" class="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <i class="fa-solid fa-circle-exclamation"></i>{{ error }}
+      </div>
+
+      <!-- Onglets + recherche -->
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+          <button type="button" (click)="choisirOnglet('NON_LUES')"
+            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+            [ngClass]="onglet === 'NON_LUES' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
+            <i class="fa-solid fa-envelope"></i> Non lues
+            <span class="rounded-full px-2 py-0.5 text-xs" [ngClass]="nonLues ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'">{{ nonLues }}</span>
+          </button>
+          <button type="button" (click)="choisirOnglet('LUES')"
+            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition"
+            [ngClass]="onglet === 'LUES' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'">
+            <i class="fa-solid fa-envelope-open"></i> Lues
+            <span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-600">{{ lues }}</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <select *ngIf="estSuperAdmin" [ngModel]="ministereChoisi" (ngModelChange)="choisirMinistere($event)" title="Ministère"
+            class="rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+            <option value="">Mes notifications</option>
+            <option *ngFor="let m of ministeres" [value]="m.code">{{ m.sigle ? m.sigle + ' — ' : '' }}{{ m.nom }}</option>
+          </select>
+          <span *ngIf="genreFiltre" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600">
+            Catégorie : {{ libelleGenre(genreFiltre) }}
+            <button type="button" (click)="choisirGenre(null)" class="text-slate-400 hover:text-slate-700" title="Retirer le filtre"><i class="fa-solid fa-xmark"></i></button>
+          </span>
+          <div class="relative w-full md:w-80">
+            <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400"></i>
+            <input type="text" [(ngModel)]="recherche" (ngModelChange)="regrouper()" placeholder="Rechercher une notification, un élément..."
+              class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+          </div>
+        </div>
+      </div>
+
+      <!-- Chargement -->
+      <div *ngIf="loading" class="space-y-3">
+        <div *ngFor="let i of [1,2,3]" class="h-28 animate-pulse rounded-2xl border border-slate-100 bg-white"></div>
+      </div>
+
+      <!-- Vide -->
+      <div *ngIf="!loading && nombreAffichees === 0" class="flex flex-col items-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+          <i class="fa-solid text-2xl" [ngClass]="onglet === 'NON_LUES' ? 'fa-check' : 'fa-bell-slash'"></i>
+        </div>
+        <p class="mt-4 text-base font-semibold text-slate-800">
+          {{ genreFiltre || recherche ? 'Aucune notification ne correspond aux filtres' : (onglet === 'NON_LUES' ? 'Vous avez tout lu' : 'Aucune notification lue') }}
+        </p>
+        <p class="mt-1 text-sm text-slate-500">Les nouveaux événements qui vous concernent apparaîtront ici.</p>
+      </div>
+
+      <!-- Fil groupé par jour -->
+      <section *ngFor="let j of jours" class="space-y-3">
+        <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <i class="fa-regular fa-calendar text-slate-400"></i>
+          {{ j.libelle }}
+          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ j.notifications.length }}</span>
+        </h2>
+
+        <article *ngFor="let n of j.notifications" (click)="ouvrir(n)"
+          class="group relative flex cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+          <div class="w-1.5 flex-shrink-0" [ngClass]="barre(genre(n))"></div>
+          <div class="flex flex-1 flex-col gap-4 p-4 md:flex-row md:items-center md:p-5">
+            <div class="flex min-w-0 flex-1 items-start gap-4">
+              <div class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ring-4" [ngClass]="icone(n).couleur">
+                <i class="fa-solid text-lg" [ngClass]="icone(n).classe"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span *ngIf="!n.lu" class="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Nouveau</span>
+                  <span class="text-xs font-medium text-slate-500">{{ libelleType(n) }}</span>
+                </div>
+                <h3 class="mt-1 truncate text-base text-slate-900" [ngClass]="n.lu ? 'font-medium' : 'font-semibold'">{{ n.titre }}</h3>
+                <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ n.description }}</p>
+                <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <span *ngIf="lectureSeule && n.nomDestinataire" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800">
+                      <i class="fa-solid fa-user text-emerald-500"></i>{{ n.nomDestinataire }}<span *ngIf="n.profilDestinataire" class="text-emerald-600">· {{ n.profilDestinataire }}</span>
+                    </span>
+                  <span *ngIf="n.codeElement" class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+                    <i class="fa-solid fa-tag text-slate-400"></i>
+                    <span class="font-mono">{{ n.codeElement }}</span>
+                    <span *ngIf="n.libelleElement && n.libelleElement !== n.codeElement" class="truncate">· {{ n.libelleElement }}</span>
+                  </span>
+                  <span *ngIf="n.libelleProcessus" class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">
+                    <i class="fa-solid fa-diagram-project text-slate-400"></i>{{ n.libelleProcessus }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-shrink-0 flex-row items-center justify-between gap-3 md:flex-col md:items-end">
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500" [title]="(n.dateAlerte | date:'dd/MM/yyyy HH:mm') || ''">
+                <i class="fa-regular fa-clock"></i>
+                Reçue {{ j.libelle === "Aujourd'hui" ? depuis(n.dateAlerte) : 'à ' + (n.dateAlerte | date:'HH:mm') }}
+              </span>
+              <div class="flex items-center gap-2">
+                <button *ngIf="!lectureSeule" type="button" (click)="voirDetail(n, $event)" title="Voir le détail"
+                  class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
+                  <i class="fa-solid fa-circle-info"></i>
+                </button>
+                <button *ngIf="!n.lu && !lectureSeule" type="button" (click)="basculerLu(n, $event)"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700">
+                  <i class="fa-solid fa-check"></i> Marquer lue
+                </button>
+                <button type="button" (click)="$event.stopPropagation(); ouvrir(n)"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                  Ouvrir <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+    </div>
+  </div>
+</app-main-layout>

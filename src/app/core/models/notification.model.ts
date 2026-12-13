@@ -20,13 +20,29 @@ export type TypeNotification =
   | 'BLOC_DECISION_VALIDATION'
   // DGI — escalade et relances
   | 'ACTION_ESCALADE'
-  | 'RECOMMANDATION_CI_ECHUE';
+  | 'RECOMMANDATION_CI_ECHUE'
+  // INStaD n° 4 — campagnes semestrielles d'actualisation de la cartographie
+  | 'CAMPAGNE_A_LANCER'
+  | 'CAMPAGNE_LANCEE'
+  | 'CAMPAGNE_RELANCE'
+  | 'CAMPAGNE_ECHUE'
+  | 'CAMPAGNE_CLOTUREE'
+  // Partage d'une évaluation avec une autre structure
+  | 'PARTAGE_EVALUATION_RECU'
+  | 'PARTAGE_EVALUATION_REPONSE'
+  // Alertes : action attendue non faite au-delà du délai (72 h)
+  | 'VALIDATION_EN_RETARD'
+  | 'CORRECTION_EN_RETARD';
+
+/** Notification = événement ; alerte = action attendue non faite au-delà du délai */
+export type CategorieNotification = 'NOTIFICATION' | 'ALERTE';
 
 export type SeveriteAlerte = 'CRITIQUE' | 'HAUTE' | 'MOYENNE' | 'FAIBLE';
 
 export interface NotificationResponse {
   id: string;
   type: TypeNotification;
+  categorie?: CategorieNotification;
   titre: string;
   description: string;
   codeElement: string;
@@ -37,4 +53,8 @@ export interface NotificationResponse {
   dateAlerte: string;
   lu: boolean;
   dateLecture?: string;
+  /** Renseignés pour la consultation par ministère (super admin) */
+  matriculeDestinataire?: string;
+  nomDestinataire?: string;
+  profilDestinataire?: string;
 }

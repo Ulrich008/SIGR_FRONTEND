@@ -14,6 +14,7 @@ import {
   TypeEvenementSecurite
 } from '../../../../core/models/journal-securite.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 /**
  * DGI : consultation du journal de sécurité (habilitations, connexions,
  * accès aux données personnelles). L'administrateur ne voit que les
@@ -22,7 +23,7 @@ import {
 @Component({
   standalone: true,
   selector: 'app-journal-securite',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './journal-securite.component.html'
 })
 export class JournalSecuriteComponent implements OnInit {

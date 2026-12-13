@@ -29,10 +29,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { indicateurBaseSchema, indicateurSchema } from './indicateurs-form.schema';
 import { applyZodValidation, isRequired, zodError } from '../../../../core/validation/zod-form.util';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-indicateurs-form',
-  imports: [CommonModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent],
+  imports: [ChargementComponent, CommonModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent],
   templateUrl: './indicateurs-form.component.html'
 })
 export class IndicateursFormComponent implements OnInit {

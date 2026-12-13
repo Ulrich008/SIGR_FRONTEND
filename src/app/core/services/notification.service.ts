@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { NotificationResponse } from '../models/notification.model';
+import { CategorieNotification, NotificationResponse } from '../models/notification.model';
 import { AuthService } from './auth.service';
 import { ErrorHandlerService } from './error-handler.service';
 
@@ -30,14 +30,24 @@ export class NotificationService {
   }
 
   /** Notifications de l'agent connecté, les plus récentes en premier. */
-  getAll(): Observable<NotificationResponse[]> {
-    return this.http.get<NotificationResponse[]>(this.apiUrl, this.headers).pipe(
+  getAll(categorie?: CategorieNotification): Observable<NotificationResponse[]> {
+    const url = categorie ? `${this.apiUrl}?categorie=${categorie}` : this.apiUrl;
+    return this.http.get<NotificationResponse[]>(url, this.headers).pipe(
       catchError(error => this.handleError(error))
     );
   }
 
-  getUnreadCount(): Observable<{ nonLues: number }> {
-    return this.http.get<{ nonLues: number }>(`${this.apiUrl}/non-lues/nombre`, this.headers).pipe(
+  /** Super admin : notifications ou alertes de tous les agents d'un ministère (lecture seule) */
+  getByMinistere(codeMinistere: string, categorie?: CategorieNotification): Observable<NotificationResponse[]> {
+    const url = `${this.apiUrl}/ministere/${encodeURIComponent(codeMinistere)}` + (categorie ? `?categorie=${categorie}` : '');
+    return this.http.get<NotificationResponse[]>(url, this.headers).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  /** Non lus : total, notifications et alertes */
+  getUnreadCount(): Observable<{ nonLues: number; notifications: number; alertes: number }> {
+    return this.http.get<{ nonLues: number; notifications: number; alertes: number }>(`${this.apiUrl}/non-lues/nombre`, this.headers).pipe(
       catchError(error => this.handleError(error))
     );
   }
@@ -54,8 +64,9 @@ export class NotificationService {
     );
   }
 
-  markAllAsRead(): Observable<void> {
-    return this.http.patch<void>(`${this.apiUrl}/tout-lu`, {}, this.headers).pipe(
+  markAllAsRead(categorie?: CategorieNotification): Observable<void> {
+    const url = categorie ? `${this.apiUrl}/tout-lu?categorie=${categorie}` : `${this.apiUrl}/tout-lu`;
+    return this.http.patch<void>(url, {}, this.headers).pipe(
       catchError(error => this.handleError(error))
     );
   }

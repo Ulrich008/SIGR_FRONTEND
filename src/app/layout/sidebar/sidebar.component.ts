@@ -66,6 +66,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         this.nomComplet = `${agent.prenoms} ${agent.nom}`;
         this.initiales = `${agent.prenoms.charAt(0)}${agent.nom.charAt(0)}`.toUpperCase();
         this.libelleRole = agent.libelleProfil || this.libelleDuRole(agent.role);
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('Erreur chargement du profil connecté (/me)', err);
@@ -77,6 +78,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           ? `${currentUser.prenoms.charAt(0)}${currentUser.nom.charAt(0)}`.toUpperCase()
           : '?';
         this.libelleRole = currentUser?.libelleProfil || this.libelleDuRole(currentUser?.role);
+        this.cdr.markForCheck();
       }
     });
   }
@@ -182,7 +184,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
     const url = this.router.url.split('?')[0].split('#')[0];
     const matches = (p: string) => url === p || url.startsWith(p + '/');
     if (!matches(path)) return false;
-    return !siblings.some(s => s.path && s.path !== path && s.path.length > path.length && matches(s.path));
+    // Les chemins des sous-menus voisins comptent aussi (ex. /suivi-risques
+    // face à /suivi-risques/recommandations/igf rangé dans un sous-groupe).
+    const chemins = (items: MenuItem[]): string[] =>
+      items.flatMap(i => [...(i.path ? [i.path] : []), ...chemins(i.children ?? [])]);
+    return !chemins(siblings).some(p => p !== path && p.length > path.length && matches(p));
   }
 
   onMenuItemClick(item: MenuItem, freres?: MenuItem[]): void {

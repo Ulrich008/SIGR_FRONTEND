@@ -10,10 +10,11 @@ import { CartographieRisquesService } from '../../../../core/services/cartograph
 import { CartographieRisquesResponse, StatutCartographie } from '../../../../core/models/cartographie-risques.model';
 import { AuthService } from '../../../../core/services/auth.service';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-cartographie-risques-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './cartographie-risques-detail.component.html'
 })
 export class CartographieRisquesDetailComponent implements OnInit {

@@ -12,10 +12,13 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
 
+import { TriListe, comparerCriticite, libelleCriticite, classeCriticite } from '../../../../core/utils/criticite.util';
+
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-risques-list',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './risques-list.component.html'
 })
 export class RisquesListComponent implements OnInit {
@@ -63,12 +66,7 @@ export class RisquesListComponent implements OnInit {
 
     this.risqueService.getAll().subscribe({
       next: (risques) => {
-        // Trier les risques par date d'identification (le plus récent en haut)
-        this.allRisques = risques.sort((a, b) => {
-          const dateA = a.dateIdentification ? new Date(a.dateIdentification).getTime() : 0;
-          const dateB = b.dateIdentification ? new Date(b.dateIdentification).getTime() : 0;
-          return dateB - dateA;
-        });
+        this.allRisques = risques;
 
         const vues = new Map<string, string>();
         this.allRisques.forEach(r => {
@@ -91,6 +89,19 @@ export class RisquesListComponent implements OnInit {
     });
   }
 
+  /** Hiérarchisation (INStaD n° 2) : criticité décroissante par défaut */
+  tri: TriListe = 'criticite';
+  libelleCriticite = libelleCriticite;
+  classeCriticite = classeCriticite;
+
+  private trier(liste: RisqueResponse[]): RisqueResponse[] {
+    const parDate = (a: RisqueResponse, b: RisqueResponse) =>
+      (b.dateIdentification ? new Date(b.dateIdentification).getTime() : 0)
+      - (a.dateIdentification ? new Date(a.dateIdentification).getTime() : 0);
+    return [...liste].sort((a, b) =>
+      this.tri === 'criticite' ? (comparerCriticite(a, b) || parDate(a, b)) : parDate(a, b));
+  }
+
   applyFilter(): void {
     const terme = this.searchTerm.trim().toLowerCase();
     const parCategorie = !this.filtreCategorie
@@ -105,6 +116,7 @@ export class RisquesListComponent implements OnInit {
           this.getStatutLabel(r.statut).toLowerCase().includes(terme) ||
           (r.libelleCategorie || this.getTypeLabel(r.typeRisque)).toLowerCase().includes(terme)
         );
+    this.filteredRisques = this.trier(this.filteredRisques);
     this.currentPage = 1;
     this.updatePagination();
     this.cdr.detectChanges();

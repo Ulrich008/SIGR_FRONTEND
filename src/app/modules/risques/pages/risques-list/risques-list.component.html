@@ -112,6 +112,12 @@
             <option value="">Toutes les catégories</option>
             <option *ngFor="let c of categoriesPresentes" [value]="c.code">{{ c.libelle }}</option>
           </select>
+          <!-- INStaD n° 2 : hiérarchisation des risques -->
+          <select [(ngModel)]="tri" (ngModelChange)="applyFilter()"
+            class="md:w-64 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="criticite">Trier par criticité (décroissante)</option>
+            <option value="date">Trier par date d'identification</option>
+          </select>
         </div>
 
       <!-- Erreur -->
@@ -121,7 +127,7 @@
 
       <!-- Loader -->
       <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement des risques...</span>
+        <span class="text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des risques"></app-chargement></span>
       </div>
 
       <!-- Résultats -->
@@ -212,13 +218,14 @@
               <th class="px-4 py-3 text-left text-xs font-semibold text-slate-200 uppercase tracking-wider">Type</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-slate-200 uppercase tracking-wider">Statut</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-slate-200 uppercase tracking-wider">Processus</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-200 uppercase tracking-wider" title="Score résiduel de la dernière évaluation">Criticité</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-slate-200 uppercase tracking-wider" title="Chez quel profil se trouve actuellement le risque">Étape</th>
               <th class="px-4 py-3 text-right text-xs font-semibold text-slate-200 uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr *ngIf="risques.length === 0">
-              <td colspan="7" class="px-4 py-8 text-center text-slate-500">Aucun risque trouvé.</td>
+              <td colspan="8" class="px-4 py-8 text-center text-slate-500">Aucun risque trouvé.</td>
             </tr>
             <tr *ngFor="let risque of risques" class="hover:bg-slate-50 transition"
               [ngClass]="estVerrouille(risque) ? 'opacity-60 bg-slate-50' : ''">
@@ -250,6 +257,11 @@
                 </span>
               </td>
               <td class="px-4 py-4 text-slate-700">{{ risque.nomProcessus }}</td>
+              <td class="px-4 py-4 whitespace-nowrap">
+                <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-semibold ' + classeCriticite(risque.rangPriorite)">
+                  {{ libelleCriticite(risque.rangPriorite) }}<ng-container *ngIf="risque.scoreResiduel != null"> · {{ risque.scoreResiduel }}/25</ng-container>
+                </span>
+              </td>
               <td class="px-4 py-4">
                 <span [class]="'inline-block rounded-full px-3 py-1 text-xs font-medium ' + getEtapeBadgeClass(risque)">
                   {{ getEtapeLabel(risque) }}

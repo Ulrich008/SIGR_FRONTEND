@@ -16,6 +16,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
   @Input() searchPlaceholder: string = 'Rechercher...';
   @Input() userInitials: string = 'AD';
   @Input() notificationCount: number = 0; // Nombre de notifications non lues
+  /** Alertes non lues : actions attendues non faites au-delà du délai */
+  alerteCount = 0;
 
   @Output() search = new EventEmitter<string>();
 
@@ -77,7 +79,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private loadUnreadCount(): void {
     this.notificationService.getUnreadCount().subscribe({
       next: (res) => {
-        this.notificationCount = res.nonLues;
+        this.notificationCount = res.notifications ?? res.nonLues;
+        this.alerteCount = res.alertes ?? 0;
         this.cdr.detectChanges();
       },
       error: () => {
@@ -117,6 +120,10 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   openNotifications(): void {
+    this.router.navigate(['/notifications']);
+  }
+
+  openAlertes(): void {
     this.router.navigate(['/alertes']);
   }
 

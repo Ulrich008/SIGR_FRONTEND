@@ -15,10 +15,11 @@ import Swal from 'sweetalert2';
 import { PreuveIndicateurService } from '../../../../core/services/preuve-indicateur.service';
 import { PreuveIndicateurResponse } from '../../../../core/models/preuve-indicateur.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-indicateurs-detail',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, ApercuPreuveComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, FormsModule, RouterModule, MainLayoutComponent, ApercuPreuveComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './indicateurs-detail.component.html'
 })
 export class IndicateursDetailComponent implements OnInit {

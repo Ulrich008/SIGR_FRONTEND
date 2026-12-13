@@ -18,10 +18,11 @@ import { PaginationComponent } from '../../../../shared/pagination/pagination.co
 import { escapeHtml } from '../../../../core/utils/html-escape.util';
 import { LIBELLES_EVENEMENT_SECURITE } from '../../../../core/models/journal-securite.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-agent-list',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent, AvatarAgentComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, RouterModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent, AvatarAgentComponent],
   templateUrl: './agent-list.component.html'
 })
 export class AgentListComponent implements OnInit {

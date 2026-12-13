@@ -39,15 +39,20 @@ export interface SearchableSelectOption {
         (focus)="onFocus()"
         class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none focus:ring-1 focus:ring-green-400 transition-colors disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
       />
-      <div *ngIf="showDropdown && filteredOptions.length > 0"
+      <div *ngIf="showDropdown && (filteredOptions.length > 0 || saisieLibrePossible)"
         class="absolute z-50 mt-1 w-full max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
         <div *ngFor="let opt of filteredOptions"
           (mousedown)="select(opt)"
           class="px-4 py-3 cursor-pointer hover:bg-slate-50 border-b border-slate-100 last:border-b-0 text-sm text-slate-700">
           {{ opt.label }}
         </div>
+        <div *ngIf="saisieLibrePossible" (mousedown)="choisirSaisieLibre()"
+          class="px-4 py-3 cursor-pointer bg-slate-50 hover:bg-emerald-50 text-sm text-slate-700">
+          <span class="font-semibold text-emerald-700">Utiliser « {{ searchText.trim() }} »</span>
+          <span *ngIf="libelleSaisieLibre" class="text-slate-500"> · {{ libelleSaisieLibre }}</span>
+        </div>
       </div>
-      <div *ngIf="showDropdown && filteredOptions.length === 0"
+      <div *ngIf="showDropdown && filteredOptions.length === 0 && !saisieLibrePossible"
         class="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg px-4 py-3 text-sm text-slate-400">
         Aucun résultat
       </div>
@@ -64,6 +69,15 @@ export interface SearchableSelectOption {
 export class SearchableSelectComponent implements ControlValueAccessor, OnChanges {
   @Input() options: SearchableSelectOption[] = [];
   @Input() placeholder = 'Rechercher...';
+
+  /**
+   * Autorise une valeur hors liste : le texte saisi devient la valeur
+   * (ex. une structure absente du système). Le parent distingue les deux
+   * cas en cherchant la valeur parmi les options.
+   */
+  @Input() saisieLibre = false;
+  /** Précision affichée à côté de la proposition de saisie libre */
+  @Input() libelleSaisieLibre = '';
 
   /**
    * Désactivation "externe" (ex: [disabled]="!form.get('parent')?.value"
@@ -124,6 +138,20 @@ export class SearchableSelectComponent implements ControlValueAccessor, OnChange
     this.filteredOptions = !terme
       ? this.options
       : this.options.filter(o => o.label.toLowerCase().includes(terme));
+  }
+
+  /** Texte saisi qui ne correspond exactement à aucune option */
+  get saisieLibrePossible(): boolean {
+    const t = this.searchText.trim().toLowerCase();
+    return this.saisieLibre && !!t && !this.options.some(o => o.label.toLowerCase() === t);
+  }
+
+  choisirSaisieLibre(): void {
+    this.value = this.searchText.trim();
+    this.searchText = this.value;
+    this.showDropdown = false;
+    this.onChange(this.value);
+    this.onTouched();
   }
 
   select(opt: SearchableSelectOption): void {

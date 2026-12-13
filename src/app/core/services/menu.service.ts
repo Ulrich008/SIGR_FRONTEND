@@ -1,6 +1,6 @@
 // src/app/core/services/menu.service.ts
 import { Injectable } from '@angular/core';
-import { MenuItem } from '../../layout/sidebar/sidebar.component';
+import type { MenuItem } from '../../layout/sidebar/sidebar.component';
 import {
   GESTION_RISQUE_ROLES,
   GESTION_RISQUE_ROLES_PLUS_CI,
@@ -11,13 +11,14 @@ import {
   SUIVI_RECOMMANDATIONS_CI_ROLES,
   CIRCUIT_VALIDATION_ROLES,
   VALIDATION_GLOBALE_ROLES
-} from '../../app.routes';
+} from '../constants/roles';
 
 @Injectable({ providedIn: 'root' })
 export class MenuService {
   readonly items: MenuItem[] = [
     { icon: 'fas fa-th',                   label: 'Tableau de bord', path: '/dashboard', roles: [...GESTION_RISQUE_ROLES_PLUS_CI, 'ADMIN'] },
-    { icon: 'fas fa-bell',                 label: 'Alertes',         path: '/alertes',   roles: [...GESTION_RISQUE_ROLES_PLUS_CI, 'ADMIN'] },
+    { icon: 'fas fa-triangle-exclamation', label: 'Alertes',        path: '/alertes',       roles: [...GESTION_RISQUE_ROLES_PLUS_CI, 'ADMIN'] },
+    { icon: 'fas fa-bell',                 label: 'Notifications',   path: '/notifications', roles: [...GESTION_RISQUE_ROLES_PLUS_CI, 'ADMIN'] },
     {
       icon: 'fas fa-cogs',
       label: 'Configuration',
@@ -75,6 +76,7 @@ export class MenuService {
           label: 'Formulation du risque inhérent',
           children: [
             { icon: 'fas fa-chart-line', label: 'Processus/Mission', path: '/processus', roles: GESTION_RISQUE_ROLES },
+            { icon: 'fas fa-sitemap', label: 'Répertoire des processus', path: '/repertoire-processus', roles: GESTION_RISQUE_ROLES_PLUS_CI },
             { icon: 'fas fa-exclamation-circle', label: 'Risques', path: '/risques', roles: GESTION_RISQUE_ROLES },
             { icon: 'fas fa-file-import', label: 'Import de données', path: '/import-donnees', roles: ['SUPER_ADMIN', 'MANAGER_RISQUE', 'CORRESPONDANT_RISQUE', 'RESPONSABLE_ACTION'] }
           ]
@@ -84,7 +86,10 @@ export class MenuService {
           label: 'Évaluations',
           children: [
             { icon: 'fas fa-clipboard-check', label: 'Évaluer Risque', path: '/evaluations', roles: GESTION_RISQUE_ROLES_PLUS_CI },
-            { icon: 'fas fa-table', label: 'Cartographie des risques', path: '/matrices', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+            { icon: 'fas fa-share-nodes', label: 'Évaluations partagées', path: '/evaluations/partages', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-table', label: 'Cartographie des risques', path: '/matrices', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            // INStaD n° 4 : actualisation semestrielle déclenchée par la note du SGM
+            { icon: 'fas fa-calendar-check', label: 'Campagnes d\'actualisation', path: '/campagnes-actualisation', roles: GESTION_RISQUE_ROLES_PLUS_CI }
           ]
         },
         {
@@ -94,7 +99,9 @@ export class MenuService {
             { icon: 'fas fa-tasks', label: 'Actions', path: '/actions', roles: GESTION_RISQUE_ROLES_PLUS_CI },
             { icon: 'fas fa-chart-simple', label: 'Indicateurs', path: '/indicateurs', roles: GESTION_RISQUE_ROLES_PLUS_CI },
             { icon: 'fas fa-file-circle-check', label: 'Preuves des indicateurs', path: '/preuves-indicateurs', roles: GESTION_RISQUE_ROLES_PLUS_CI },
-            { icon: 'fas fa-clipboard-list', label: 'Plans de mitigation', path: '/plans-mitigation', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+            { icon: 'fas fa-clipboard-list', label: 'Plans de mitigation', path: '/plans-mitigation', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            // INStaD n° 7 : tous les profils peuvent générer le PTA
+            { icon: 'fas fa-calendar-days', label: 'PTA', path: '/pta' }
           ]
         },
         {
@@ -151,10 +158,28 @@ export class MenuService {
       icon: 'fas fa-chart-line',
       label: 'Suivi des recommandations',
       children: [
-        { icon: 'fas fa-tasks', label: 'Suivi des actions de mitigations', path: '/suivi-risques', roles: GESTION_RISQUE_ROLES_PLUS_CI },
-        // Accès restreint au Contrôleur Interne (statut) et à la CCI (décision).
-        { icon: 'fas fa-user-shield', label: 'Suivi des Recommandations des CI', path: '/suivi-risques/recommandations-ci', roles: SUIVI_RECOMMANDATIONS_CI_ROLES },
-        { icon: 'fas fa-file-alt', label: 'Suivi des recommandations d\'audit', path: '/suivi-risques/recommandations-audit', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+        { icon: 'fas fa-list-check', label: 'Suivi des actions de mitigation', path: '/suivi-risques', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+        {
+          icon: 'fas fa-house-flag',
+          label: 'Internes',
+          children: [
+            // Accès restreint au Contrôleur Interne (statut) et à la CCI (décision).
+            { icon: 'fas fa-user-shield', label: 'Contrôle interne', path: '/suivi-risques/recommandations-ci', roles: SUIVI_RECOMMANDATIONS_CI_ROLES },
+            { icon: 'fas fa-magnifying-glass-chart', label: 'Audit interne', path: '/suivi-risques/recommandations-audit', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+          ]
+        },
+        {
+          // INStaD n° 9 : recommandations issues d'autres périmètres
+          icon: 'fas fa-globe',
+          label: 'Externes',
+          children: [
+            { icon: 'fas fa-scale-balanced', label: 'Cour des comptes', path: '/suivi-risques/recommandations/cour-des-comptes', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-building-columns', label: 'IGF', path: '/suivi-risques/recommandations/igf', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-landmark', label: 'IGFR', path: '/suivi-risques/recommandations/igfr', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-user-tie', label: 'Audit externe', path: '/suivi-risques/recommandations/audit-externe', roles: GESTION_RISQUE_ROLES_PLUS_CI },
+            { icon: 'fas fa-handshake', label: 'PTF', path: '/suivi-risques/recommandations/ptf', roles: GESTION_RISQUE_ROLES_PLUS_CI }
+          ]
+        }
       ]
     },
   ];

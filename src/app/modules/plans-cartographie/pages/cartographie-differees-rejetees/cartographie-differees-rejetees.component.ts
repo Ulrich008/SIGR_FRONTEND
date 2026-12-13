@@ -10,10 +10,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-cartographie-differees-rejetees',
-  imports: [CommonModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './cartographie-differees-rejetees.component.html'
 })
 export class CartographieDiffereesRejeteesComponent implements OnInit {

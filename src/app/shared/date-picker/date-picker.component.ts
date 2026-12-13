@@ -3,7 +3,9 @@ import {
   Component,
   ElementRef,
   Input,
+  OnChanges,
   OnDestroy,
+  SimpleChanges,
   ViewChild,
   forwardRef
 } from '@angular/core';
@@ -22,6 +24,7 @@ import type { Instance as FlatpickrInstance } from 'flatpickr/dist/types/instanc
 @Component({
   standalone: true,
   selector: 'app-date-picker',
+  host: { class: 'block w-full' },
   template: `
     <input
       #dateInput
@@ -39,7 +42,7 @@ import type { Instance as FlatpickrInstance } from 'flatpickr/dist/types/instanc
     }
   ]
 })
-export class DatePickerComponent implements ControlValueAccessor, AfterViewInit, OnDestroy {
+export class DatePickerComponent implements ControlValueAccessor, AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('dateInput', { static: true }) dateInputRef!: ElementRef<HTMLInputElement>;
 
   @Input() placeholder = 'jj/mm/aaaa';
@@ -50,6 +53,13 @@ export class DatePickerComponent implements ControlValueAccessor, AfterViewInit,
   private pendingValue: string | null = null;
   private onChange: (value: string | null) => void = () => {};
   private onTouched: () => void = () => {};
+
+  /** Bornes dynamiques (ex. échéance ≥ date du rapport) : appliquées à chaud */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!this.fp) return;
+    if (changes['minDate']) this.fp.set('minDate', this.minDate || undefined);
+    if (changes['maxDate']) this.fp.set('maxDate', this.maxDate || undefined);
+  }
 
   ngAfterViewInit(): void {
     this.fp = flatpickr(this.dateInputRef.nativeElement, {

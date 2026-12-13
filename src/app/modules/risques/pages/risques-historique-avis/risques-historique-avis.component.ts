@@ -11,10 +11,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 
 import { AvisHistoriqueResponse, AvisRisque, RisqueResponse } from '../../../../core/models/risque.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-risques-historique-avis',
-  imports: [CommonModule, RouterModule, MainLayoutComponent],
+  imports: [ChargementComponent, CommonModule, RouterModule, MainLayoutComponent],
   templateUrl: './risques-historique-avis.component.html'
 })
 export class RisquesHistoriqueAvisComponent implements OnInit {

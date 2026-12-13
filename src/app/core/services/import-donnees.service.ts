@@ -6,7 +6,8 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 import { ErrorHandlerService } from './error-handler.service';
 
-export type TypeImport = 'PROCESSUS' | 'RISQUES' | 'PLANS_MITIGATION' | 'ACTIONS';
+export type TypeImport = 'PROCESSUS' | 'RISQUES' | 'PLANS_MITIGATION' | 'ACTIONS'
+  | 'RECO_AUDIT_EXTERNE' | 'RECO_IGFR' | 'RECO_IGF' | 'RECO_COUR_DES_COMPTES' | 'RECO_PTF';
 
 export interface ImportAnomalie {
   ligne: number;

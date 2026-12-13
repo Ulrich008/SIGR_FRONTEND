@@ -3,18 +3,28 @@ import { DETAIL_COMPONENTS, BOUTONS_FICHE } from '../../../../shared/detail/deta
 import { CircuitValidationComponent } from '../../../../shared/circuit-validation/circuit-validation.component';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { MainLayoutComponent } from '../../../../layout/main-layout/main-layout.component';
 import { MenuItem } from '../../../../layout/sidebar/sidebar.component';
 import { MenuService } from '../../../../core/services/menu.service';
 import { EvaluationService } from '../../../../core/services/evaluation.service';
-import { EvaluationResponse } from '../../../../core/models/evaluation.model';
+import { EvaluationResponse, libelleFrequenceOperation } from '../../../../core/models/evaluation.model';
 import { AuthService } from '../../../../core/services/auth.service';
+import { PartageEvaluationService } from '../../../../core/services/partage-evaluation.service';
+import {
+  EXTENSIONS_PIECES, PartageEvaluationResponse, PiecePartage, PIECES_MAX, PratiqueTransferable,
+  STYLE_STATUT_PARTAGE, StatutPartage, TAILLE_PIECE_MAX, TypeTransfert
+} from '../../../../core/models/partage-evaluation.model';
+import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/searchable-select/searchable-select.component';
+import { SigrSwal as Swal } from '../../../../core/utils/sigr-swal';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
+import { DatePickerComponent } from '../../../../shared/date-picker/date-picker.component';
 @Component({
   standalone: true,
   selector: 'app-evaluations-detail',
-  imports: [CommonModule, RouterModule, MainLayoutComponent, CircuitValidationComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [DatePickerComponent, ChargementComponent, CommonModule, FormsModule, SearchableSelectComponent, RouterModule, MainLayoutComponent, CircuitValidationComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './evaluations-detail.component.html'
 })
 export class EvaluationsDetailComponent implements OnInit {
@@ -29,12 +39,32 @@ export class EvaluationsDetailComponent implements OnInit {
   // ✅ Ajout de Math pour l'utiliser dans le template
   Math = Math;
 
+  // ---- Partage avec une autre structure (transfert de tout ou partie du risque) ----
+  partages: PartageEvaluationResponse[] = [];
+  structures: SearchableSelectOption[] = [];
+  /** Bonnes pratiques inexistantes de l'évaluation (transfert partiel) */
+  pratiques: PratiqueTransferable[] = [];
+  chargementPratiques = false;
+  modalPartage = false;
+  envoiPartage = false;
+  erreurPartage: string | null = null;
+  /** destinataire : code d'une structure du système, ou nom saisi librement */
+  formPartage = this.formulaireVide();
+  pratiquesChoisies = new Set<string>();
+  pieces: File[] = [];
+  erreurPieces: string | null = null;
+  readonly styleStatut = STYLE_STATUT_PARTAGE;
+  readonly extensionsPieces = EXTENSIONS_PIECES.map(e => '.' + e).join(',');
+  readonly piecesMax = PIECES_MAX;
+  readonly aujourdhui = new Date().toISOString().slice(0, 10);
+
   constructor(
     private evaluationService: EvaluationService,
     private router: Router,
     private route: ActivatedRoute,
     private authService: AuthService,
     private menuService: MenuService,
+    private partageService: PartageEvaluationService,
     private cdr: ChangeDetectorRef
   ) {
     this.menuItems = this.menuService.items;
@@ -60,6 +90,7 @@ export class EvaluationsDetailComponent implements OnInit {
       next: (evaluation) => {
         this.evaluation = evaluation;
         this.loading = false;
+        this.chargerPartages();
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -68,6 +99,194 @@ export class EvaluationsDetailComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  // ---------- Partage ----------
+
+  /** Profils qui gèrent les évaluations : Manager, Correspondant, Responsable Risque */
+  get canPartager(): boolean {
+    return this.authService.hasAnyRole(['SUPER_ADMIN', 'MANAGER_RISQUE', 'CORRESPONDANT_RISQUE', 'RESPONSABLE_RISQUES']);
+  }
+
+  private formulaireVide() {
+    return { destinataire: '', typeTransfert: null as TypeTransfert | null, echeance: '', message: '' };
+  }
+
+  /** Transfert global accepté ou transmis : le risque est entièrement confié */
+  get transfertGlobal(): PartageEvaluationResponse | undefined {
+    return this.partages.find(p => p.typeTransfert === 'GLOBAL' && (p.statut === 'ACCEPTE' || p.statut === 'TRANSMIS'));
+  }
+
+  /** Le destinataire saisi n'est pas une structure de la liste */
+  get destinataireExterne(): boolean {
+    const d = this.formPartage.destinataire;
+    return !!d && !this.structures.some(s => s.value === d);
+  }
+
+  get pratiquesDisponibles(): PratiqueTransferable[] {
+    return this.pratiques.filter(p => !p.transferee);
+  }
+
+  chargerPartages(): void {
+    if (!this.evaluation) return;
+    this.partageService.pourEvaluation(this.evaluation.code).subscribe({
+      next: p => { this.partages = p; this.cdr.markForCheck(); },
+      error: () => { this.partages = []; this.cdr.markForCheck(); }
+    });
+  }
+
+  ouvrirPartage(): void {
+    if (!this.evaluation) return;
+    this.formPartage = this.formulaireVide();
+    this.pratiquesChoisies = new Set();
+    this.pieces = [];
+    this.erreurPieces = null;
+    this.erreurPartage = null;
+    this.modalPartage = true;
+    if (!this.structures.length) {
+      this.partageService.structures(this.evaluation.code).subscribe({
+        next: s => {
+          this.structures = s.map(u => ({ value: u.code, label: (u.sigleMinistere ? u.sigleMinistere + ' · ' : '') + u.libelle }));
+          this.cdr.markForCheck();
+        },
+        error: err => { this.erreurPartage = err?.message || 'Impossible de charger les structures'; this.cdr.markForCheck(); }
+      });
+    }
+  }
+
+  fermerPartage(): void {
+    if (!this.envoiPartage) this.modalPartage = false;
+  }
+
+  choisirTypeTransfert(type: TypeTransfert): void {
+    this.formPartage.typeTransfert = type;
+    if (type === 'PARTIEL' && this.evaluation) {
+      // Rechargées à chaque fois : un autre transfert a pu confier des pratiques entre-temps
+      this.chargementPratiques = true;
+      this.partageService.pratiques(this.evaluation.code).subscribe({
+        next: p => {
+          this.pratiques = p;
+          this.pratiquesChoisies = new Set([...this.pratiquesChoisies].filter(c => p.some(x => x.libelle === c && !x.transferee)));
+          this.chargementPratiques = false;
+          this.cdr.markForCheck();
+        },
+        error: err => {
+          this.pratiques = [];
+          this.chargementPratiques = false;
+          this.erreurPartage = err?.message || 'Impossible de charger les bonnes pratiques';
+          this.cdr.markForCheck();
+        }
+      });
+    }
+  }
+
+  basculerPratique(libelle: string): void {
+    if (this.pratiquesChoisies.has(libelle)) this.pratiquesChoisies.delete(libelle);
+    else this.pratiquesChoisies.add(libelle);
+  }
+
+  toutesPratiques(): void {
+    const dispo = this.pratiquesDisponibles;
+    this.pratiquesChoisies = this.pratiquesChoisies.size === dispo.length ? new Set() : new Set(dispo.map(p => p.libelle));
+  }
+
+  ajouterPieces(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const fichiers = Array.from(input.files || []);
+    input.value = '';
+    this.erreurPieces = null;
+    for (const f of fichiers) {
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      if (!EXTENSIONS_PIECES.includes(ext)) {
+        this.erreurPieces = `« ${f.name} » : format non accepté (PDF, PNG, JPG, Word, Excel).`;
+        continue;
+      }
+      if (f.size > TAILLE_PIECE_MAX) {
+        this.erreurPieces = `« ${f.name} » dépasse 5 Mo.`;
+        continue;
+      }
+      if (this.pieces.length >= PIECES_MAX) {
+        this.erreurPieces = `${PIECES_MAX} pièces au plus.`;
+        break;
+      }
+      if (!this.pieces.some(p => p.name === f.name && p.size === f.size)) this.pieces = [...this.pieces, f];
+    }
+  }
+
+  retirerPiece(f: File): void {
+    this.pieces = this.pieces.filter(p => p !== f);
+    this.erreurPieces = null;
+  }
+
+  taille(octets: number): string {
+    return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / 1024 / 1024).toFixed(1)} Mo`;
+  }
+
+  get partageValide(): boolean {
+    const f = this.formPartage;
+    if (!f.destinataire.trim() || !f.typeTransfert) return false;
+    return f.typeTransfert === 'GLOBAL' || this.pratiquesChoisies.size > 0;
+  }
+
+  envoyerPartage(): void {
+    if (!this.evaluation || !this.partageValide || this.envoiPartage) return;
+    const f = this.formPartage;
+    const externe = this.destinataireExterne;
+    this.envoiPartage = true;
+    this.erreurPartage = null;
+    this.partageService.partager(this.evaluation.code, {
+      codeUniteDestinataire: externe ? null : f.destinataire,
+      structureExterne: externe ? f.destinataire.trim() : null,
+      typeTransfert: f.typeTransfert!,
+      pratiques: f.typeTransfert === 'PARTIEL'
+        ? this.pratiquesDisponibles.map(p => p.libelle).filter(l => this.pratiquesChoisies.has(l))
+        : [],
+      echeance: f.echeance || null,
+      message: f.message.trim() || null
+    }, this.pieces).subscribe({
+      next: p => {
+        this.envoiPartage = false;
+        this.modalPartage = false;
+        this.partages = [p, ...this.partages];
+        this.cdr.markForCheck();
+        Swal.fire({ icon: 'success', title: 'Risque partagé',
+          text: p.externe
+            ? `Le transfert à ${p.libelleUniteDestinataire} est enregistré.`
+            : `${p.libelleUniteDestinataire} a été notifiée et doit accepter ou refuser le transfert.`,
+          timer: 3500, showConfirmButton: false });
+      },
+      error: err => {
+        this.envoiPartage = false;
+        this.erreurPartage = err?.message || 'Le partage a échoué';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  annulerPartage(p: PartageEvaluationResponse): void {
+    Swal.fire({
+      icon: 'warning', title: 'Annuler ce partage ?',
+      text: p.externe
+        ? `Le transfert à ${p.libelleUniteDestinataire} sera annulé.`
+        : `${p.libelleUniteDestinataire} ne pourra plus y répondre.`,
+      showCancelButton: true, confirmButtonText: 'Annuler le partage', cancelButtonText: 'Retour', confirmButtonColor: '#dc2626'
+    }).then(r => {
+      if (!r.isConfirmed) return;
+      this.partageService.annuler(p.code).subscribe({
+        next: maj => { this.partages = this.partages.map(x => x.code === maj.code ? maj : x); this.cdr.markForCheck(); },
+        error: err => Swal.fire({ icon: 'error', title: 'Annulation impossible', text: err?.message })
+      });
+    });
+  }
+
+  telechargerPiece(piece: PiecePartage): void {
+    this.partageService.telechargerPiece(piece).subscribe({
+      error: err => Swal.fire({ icon: 'error', title: 'Téléchargement impossible', text: err?.message })
+    });
+  }
+
+  statutClasse(s: StatutPartage): string {
+    return this.styleStatut[s];
   }
 
   editEvaluation(): void {
@@ -132,6 +351,8 @@ export class EvaluationsDetailComponent implements OnInit {
   getDejaSurvenuLabel(): string {
     return this.evaluation?.dejaSurvenu ? 'Oui' : 'Non';
   }
+
+  libelleFrequence = libelleFrequenceOperation;
 
   getStrategieRisqueLabel(strategie: string): string {
     switch(strategie) {

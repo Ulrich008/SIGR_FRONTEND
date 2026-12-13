@@ -11,6 +11,7 @@ import { ApercuPreuveComponent, PreuveAApercevoir } from '../../shared/apercu-pr
 import { PreuveIndicateurService } from '../../core/services/preuve-indicateur.service';
 import { PreuveIndicateurDetail } from '../../core/models/preuve-indicateur.model';
 
+import { ChargementComponent } from '../../shared/chargement/chargement.component';
 interface Option { value: string; label: string; }
 
 /**
@@ -20,7 +21,7 @@ interface Option { value: string; label: string; }
 @Component({
   standalone: true,
   selector: 'app-preuves-indicateurs',
-  imports: [CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, PaginationComponent, ApercuPreuveComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, RouterLink, MainLayoutComponent, PageHeaderComponent, PaginationComponent, ApercuPreuveComponent],
   templateUrl: './preuves-indicateurs.component.html'
 })
 export class PreuvesIndicateursComponent implements OnInit {

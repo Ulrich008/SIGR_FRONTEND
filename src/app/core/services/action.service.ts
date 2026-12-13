@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ActionRequest, ActionResponse } from '../models/action.model';
+import { ActionRequest, ActionResponse, PonderationActions } from '../models/action.model';
 import { AuthService } from './auth.service';
 import { ErrorHandlerService } from './error-handler.service';
 
@@ -31,6 +31,13 @@ export class ActionService {
 
   getAll(): Observable<ActionResponse[]> {
     return this.http.get<ActionResponse[]>(this.apiUrl, this.headers).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  /** Mode de pondération et poids des actions d'un risque */
+  ponderation(codeRisque: string): Observable<PonderationActions> {
+    return this.http.get<PonderationActions>(`${this.apiUrl}/ponderation/${encodeURIComponent(codeRisque)}`, this.headers).pipe(
       catchError(error => this.handleError(error))
     );
   }

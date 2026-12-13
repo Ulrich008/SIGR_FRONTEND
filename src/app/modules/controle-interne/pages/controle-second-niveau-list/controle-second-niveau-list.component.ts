@@ -14,10 +14,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { ControleSecondNiveauService } from '../../../../core/services/controle-second-niveau.service';
 import { ControleSecondNiveauResponse } from '../../../../core/models/controle-interne.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-controle-second-niveau-list',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, PaginationComponent],
   templateUrl: './controle-second-niveau-list.component.html'
 })
 export class ControleSecondNiveauListComponent implements OnInit {

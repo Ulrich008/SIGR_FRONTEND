@@ -9,11 +9,12 @@
           <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
         </svg>
         <button actions type="button" (click)="goBack()" [class]="btn.retour">Retour</button>
+        <button actions *ngIf="evaluation && canPartager" type="button" (click)="ouvrirPartage()" [class]="btn.secondaire">Partager</button>
         <button actions *ngIf="evaluation" type="button" (click)="editEvaluation()" [class]="btn.principal">Modifier</button>
       </app-page-header>
 
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des données"></app-chargement></div>
 
       <div *ngIf="!loading && evaluation" class="grid gap-6 lg:grid-cols-3">
 
@@ -135,6 +136,7 @@
               </app-detail-champ>
               <app-detail-champ libelle="Évaluateur">{{ getAgentLabel() }}</app-detail-champ>
               <app-detail-champ libelle="Période">{{ formatDate(evaluation.dateDebut) }} – {{ formatDate(evaluation.dateFin) }}</app-detail-champ>
+              <app-detail-champ libelle="Fréquence de l'opération">{{ libelleFrequence(evaluation.frequence) }}</app-detail-champ>
               <app-detail-champ libelle="Rang de priorité">
                 <div class="flex items-center gap-3">
                   <span class="text-2xl font-bold text-slate-900">{{ evaluation.rangPriorite }}/3</span>
@@ -159,6 +161,53 @@
             <span class="inline-block rounded-md bg-purple-100 px-3 py-1 text-sm font-bold text-purple-700">{{ getStrategieRisqueLabel(evaluation.strategieRisque) }}</span>
             <p class="mt-2 text-sm text-slate-700">{{ evaluation.strategieRisqueDescription }}</p>
           </app-detail-section>
+
+          <!-- Partages : structures qui prennent en charge tout ou partie du risque -->
+          <app-detail-section titre="Partage du risque" [compteur]="partages.length || null">
+            <button actions *ngIf="canPartager" type="button" (click)="ouvrirPartage()"
+              class="rounded-lg px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50">Partager</button>
+
+            <p *ngIf="!partages.length" class="text-sm text-slate-500">
+              Ce risque n'est partagé avec aucune autre structure.
+            </p>
+
+            <p *ngIf="transfertGlobal as g" class="mb-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+              Risque entièrement transféré à {{ g.libelleUniteDestinataire }}
+            </p>
+
+            <ul class="space-y-3">
+              <li *ngFor="let p of partages" class="rounded-xl border border-slate-100 p-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-semibold text-slate-900">{{ p.libelleUniteDestinataire }}</p>
+                    <p class="text-xs text-slate-500">
+                      {{ p.libelleTypeTransfert }} · {{ p.externe ? 'Hors système' : p.sigleMinistereDestinataire }}
+                    </p>
+                  </div>
+                  <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1" [ngClass]="statutClasse(p.statut)">{{ p.libelleStatut }}</span>
+                </div>
+                <ul *ngIf="p.pratiquesTransferees.length" class="mt-2 space-y-1">
+                  <li *ngFor="let pr of p.pratiquesTransferees" class="flex gap-1.5 text-xs leading-relaxed text-slate-700">
+                    <span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400"></span>{{ pr }}
+                  </li>
+                </ul>
+                <div *ngIf="p.pieces.length" class="mt-2 flex flex-wrap gap-1.5">
+                  <button *ngFor="let pc of p.pieces" type="button" (click)="telechargerPiece(pc)" [title]="'Télécharger ' + pc.nomFichier"
+                    class="inline-flex max-w-full items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-700 hover:bg-slate-200">
+                    <i class="fas fa-paperclip text-slate-400"></i><span class="truncate">{{ pc.nomFichier }}</span>
+                  </button>
+                </div>
+                <p class="mt-2 text-[11px] text-slate-400">
+                  Partagé le {{ p.datePartage | date:'dd/MM/yyyy' }} par {{ p.nomPartagePar }}<span *ngIf="p.echeance"> · échéance {{ p.echeance | date:'dd/MM/yyyy' }}</span>
+                </p>
+                <p *ngIf="p.commentaireReponse" class="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
+                  <span class="font-semibold">{{ p.nomReponduPar }} :</span> {{ p.commentaireReponse }}
+                </p>
+                <button *ngIf="p.peutAnnuler" type="button" (click)="annulerPartage(p)"
+                  class="mt-2 text-xs font-semibold text-red-600 hover:underline">Annuler le partage</button>
+              </li>
+            </ul>
+          </app-detail-section>
         </aside>
       </div>
     </div>
@@ -166,3 +215,120 @@
 </app-main-layout>
 
 <ng-template #nonRenseignee><span class="text-sm italic text-slate-400">Non renseignée</span></ng-template>
+
+<!-- ===== Fenêtre : partager l'évaluation avec une autre structure ===== -->
+<div *ngIf="modalPartage" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" (click)="fermerPartage()">
+  <div class="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="titre-partage">
+    <div class="flex items-start justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-4 text-white">
+      <div>
+        <h2 id="titre-partage" class="text-lg font-bold">Partager l'évaluation</h2>
+        <p class="mt-0.5 text-xs text-slate-300">Transférer tout ou partie du risque à une autre structure</p>
+      </div>
+      <button type="button" (click)="fermerPartage()" class="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Fermer">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="max-h-[70vh] space-y-4 overflow-y-auto px-6 py-5">
+      <div *ngIf="evaluation" class="rounded-xl bg-slate-50 px-4 py-3 text-sm">
+        <p class="font-semibold text-slate-900">{{ evaluation.codeRisque }} · {{ evaluation.libelleRisque }}</p>
+        <p class="mt-0.5 text-xs text-slate-500">Score résiduel {{ evaluation.scoreResiduel }} / 25<span *ngIf="evaluation.strategieRisque"> · {{ getStrategieRisqueLabel(evaluation.strategieRisque) }}</span></p>
+      </div>
+
+      <div>
+        <label class="mb-1.5 block text-sm font-semibold text-slate-700">Structure destinataire <span class="text-red-500">*</span></label>
+        <app-searchable-select [options]="structures" [(ngModel)]="formPartage.destinataire" [saisieLibre]="true"
+          libelleSaisieLibre="structure hors système" placeholder="Rechercher ou saisir une structure..."></app-searchable-select>
+        <p *ngIf="destinataireExterne" class="mt-1.5 text-xs text-slate-500">
+          Structure hors système : le transfert sera enregistré sans attendre de réponse dans SIGR.
+        </p>
+      </div>
+
+      <div>
+        <p class="mb-1.5 text-sm font-semibold text-slate-700">Type de transfert <span class="text-red-500">*</span></p>
+        <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type de transfert">
+          <button type="button" role="radio" [attr.aria-checked]="formPartage.typeTransfert === 'GLOBAL'" (click)="choisirTypeTransfert('GLOBAL')"
+            class="rounded-xl border px-3 py-2.5 text-left transition"
+            [ngClass]="formPartage.typeTransfert === 'GLOBAL' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100' : 'border-slate-300 hover:border-slate-400'">
+            <span class="block text-sm font-semibold text-slate-900">Transfert global</span>
+            <span class="block text-xs text-slate-500">Tout le risque</span>
+          </button>
+          <button type="button" role="radio" [attr.aria-checked]="formPartage.typeTransfert === 'PARTIEL'" (click)="choisirTypeTransfert('PARTIEL')"
+            class="rounded-xl border px-3 py-2.5 text-left transition"
+            [ngClass]="formPartage.typeTransfert === 'PARTIEL' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100' : 'border-slate-300 hover:border-slate-400'">
+            <span class="block text-sm font-semibold text-slate-900">Transfert partiel</span>
+            <span class="block text-xs text-slate-500">Certaines bonnes pratiques</span>
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="formPartage.typeTransfert === 'PARTIEL'">
+        <div class="mb-1.5 flex items-center justify-between">
+          <p class="text-sm font-semibold text-slate-700">Bonnes pratiques inexistantes à transférer <span class="text-red-500">*</span></p>
+          <button *ngIf="pratiquesDisponibles.length > 1" type="button" (click)="toutesPratiques()" class="text-xs font-semibold text-emerald-700 hover:underline">
+            {{ pratiquesChoisies.size === pratiquesDisponibles.length ? 'Tout désélectionner' : 'Tout sélectionner' }}
+          </button>
+        </div>
+        <app-chargement *ngIf="chargementPratiques"></app-chargement>
+        <ng-container *ngIf="!chargementPratiques">
+          <p *ngIf="!pratiques.length" class="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-500">
+            Cette évaluation n'a aucune bonne pratique inexistante.
+          </p>
+          <ul *ngIf="pratiques.length" class="divide-y divide-slate-100 rounded-xl border border-slate-200">
+            <li *ngFor="let pr of pratiques">
+              <label class="flex items-start gap-3 px-3 py-2.5" [ngClass]="pr.transferee ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-slate-50'">
+                <input type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  [checked]="pratiquesChoisies.has(pr.libelle)" [disabled]="pr.transferee" (change)="basculerPratique(pr.libelle)">
+                <span class="text-sm text-slate-700">
+                  {{ pr.libelle }}
+                  <span *ngIf="pr.transferee" class="block text-xs text-slate-500">Déjà confiée à {{ pr.transfereeA }}</span>
+                </span>
+              </label>
+            </li>
+          </ul>
+        </ng-container>
+      </div>
+
+      <div>
+        <span class="mb-1.5 block text-sm font-semibold text-slate-700">Échéance</span>
+        <app-date-picker class="block sm:w-1/2" [(ngModel)]="formPartage.echeance" [minDate]="aujourdhui"></app-date-picker>
+      </div>
+
+      <div>
+        <p class="mb-1.5 text-sm font-semibold text-slate-700">Pièces justificatives</p>
+        <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-sm text-slate-600 hover:border-emerald-400 hover:bg-emerald-50/40"
+          [class.pointer-events-none]="pieces.length >= piecesMax" [class.opacity-50]="pieces.length >= piecesMax">
+          <i class="fas fa-paperclip text-slate-400"></i>
+          <span>Joindre des fichiers <span class="text-xs text-slate-400">(PDF, image, Word, Excel · 5 Mo · {{ piecesMax }} au plus)</span></span>
+          <input type="file" multiple class="sr-only" [accept]="extensionsPieces" (change)="ajouterPieces($event)" [disabled]="pieces.length >= piecesMax">
+        </label>
+        <ul *ngIf="pieces.length" class="mt-2 space-y-1.5">
+          <li *ngFor="let f of pieces" class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-sm">
+            <span class="min-w-0 truncate text-slate-700">{{ f.name }} <span class="text-xs text-slate-400">· {{ taille(f.size) }}</span></span>
+            <button type="button" (click)="retirerPiece(f)" class="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-red-600" [attr.aria-label]="'Retirer ' + f.name">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </li>
+        </ul>
+        <p *ngIf="erreurPieces" class="mt-1 text-xs text-red-600">{{ erreurPieces }}</p>
+      </div>
+
+      <div>
+        <label for="message-partage" class="mb-1.5 block text-sm font-semibold text-slate-700">Message</label>
+        <textarea id="message-partage" rows="2" [(ngModel)]="formPartage.message" maxlength="1000" placeholder="Facultatif"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"></textarea>
+      </div>
+
+      <div *ngIf="erreurPartage" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ erreurPartage }}</div>
+    </div>
+
+    <div class="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+      <button type="button" (click)="fermerPartage()" [disabled]="envoiPartage"
+        class="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 disabled:opacity-50">Annuler</button>
+      <button type="button" (click)="envoyerPartage()" [disabled]="!partageValide || envoiPartage"
+        class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
+        <i *ngIf="envoiPartage" class="fas fa-spinner fa-spin"></i>Partager
+      </button>
+    </div>
+  </div>
+</div>

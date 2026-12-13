@@ -1,228 +1,223 @@
-<app-main-layout [menuItems]="menuItems" activeMenu="" searchPlaceholder="Rechercher..."
-  organizationName="Ministère de l'Économie et des Finances" userInitials="AD">
+<app-main-layout [menuItems]="menuItems" activeMenu="" searchPlaceholder="Rechercher...">
 
-  <div class="p-4 sm:p-6">
-    <div class="max-w-4xl mx-auto space-y-6">
+  <div class="p-4 md:p-6 lg:p-8">
+    <div class="max-w-[1100px] mx-auto space-y-6">
 
-      <!-- En-tête -->
-      <div>
-        <p class="text-sm text-gray-500">Mon espace</p>
-        <h1 class="text-2xl font-semibold text-slate-900">Mon profil</h1>
-      </div>
+      <div *ngIf="error" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
 
-      <!-- Erreur -->
-      <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {{ error }}
-      </div>
-
-      <!-- Loader -->
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex items-center justify-center">
-        <span class="text-sm text-slate-500">Chargement de votre profil...</span>
-      </div>
-
-      <!-- Contenu -->
-      <div *ngIf="!loading && agent" class="space-y-6">
-
-        <!-- Bannière identité -->
-        <div class="rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden"
-             style="background: linear-gradient(135deg, #1a4731 0%, #22703f 100%);">
-          <div class="absolute -right-10 -top-10 w-48 h-48 rounded-full" style="background: rgba(255,255,255,0.06);"></div>
-          <div class="relative flex flex-col sm:flex-row sm:items-center gap-5">
-            <div class="w-20 h-20 rounded-2xl flex items-center justify-center flex-shrink-0 ring-4 ring-white/15"
-                 style="background: rgba(255,255,255,0.15);">
-              <i class="fas fa-user text-white text-3xl"></i>
-            </div>
-            <div class="min-w-0">
-              <h2 class="text-xl sm:text-2xl font-bold truncate">{{ agent.prenoms }} {{ agent.nom }}</h2>
-              <p class="text-sm text-emerald-100/80 mt-0.5">{{ agent.matricule }}</p>
-              <div class="flex flex-wrap items-center gap-2 mt-3">
-                <span class="inline-block rounded-full px-3 py-1 text-xs font-semibold bg-white/15">
-                  {{ libelleRole }}
-                </span>
-                <span *ngIf="agent.libelleProfil" class="inline-block rounded-full px-3 py-1 text-xs font-semibold bg-white/15">
-                  {{ agent.libelleProfil }}
-                </span>
-                <span [class]="agent.enabled
-                  ? 'inline-block rounded-full px-3 py-1 text-xs font-semibold bg-emerald-400/25'
-                  : 'inline-block rounded-full px-3 py-1 text-xs font-semibold bg-red-400/25'">
-                  {{ agent.enabled ? '● Actif' : '● Désactivé' }}
-                </span>
-              </div>
-            </div>
-          </div>
+      <!-- Chargement -->
+      <div *ngIf="loading" class="space-y-4">
+        <div class="h-40 animate-pulse rounded-2xl bg-slate-200"></div>
+        <div class="grid gap-6 md:grid-cols-2">
+          <div class="h-56 animate-pulse rounded-2xl bg-white"></div>
+          <div class="h-56 animate-pulse rounded-2xl bg-white"></div>
         </div>
+      </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <ng-container *ngIf="!loading && agent">
 
-          <!-- Informations personnelles -->
-          <div class="rounded-3xl bg-white p-6 shadow-sm border border-gray-100">
-            <h3 class="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-[var(--sigr-100,#eaf5ee)] flex items-center justify-center">
-                <svg class="w-4 h-4" style="color:#22703f;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              </span>
-              Informations personnelles
-            </h3>
-            <dl class="space-y-4">
-              <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">Sexe</dt>
-                <dd class="mt-1 text-sm text-slate-800">{{ agent.sexe }}</dd>
+        <!-- En-tête : couleur de la bande des tableaux -->
+        <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 md:p-8 text-white shadow-lg">
+          <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/5 blur-3xl"></div>
+          <div class="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div class="flex items-center gap-5 min-w-0">
+              <div class="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-full bg-emerald-600 text-2xl font-bold tracking-wide ring-4 ring-white/10">
+                {{ initiales }}
               </div>
-              <div *ngIf="agent.npi">
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">NPI</dt>
-                <dd class="mt-1 text-sm text-slate-800">{{ agent.npi }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">Date de naissance</dt>
-                <dd class="mt-1 text-sm text-slate-800">{{ agent.dateNaissance }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">Prise de service</dt>
-                <dd class="mt-1 text-sm text-slate-800">{{ agent.datePriseService }}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <!-- Affectation -->
-          <div class="rounded-3xl bg-white p-6 shadow-sm border border-gray-100">
-            <h3 class="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-[var(--sigr-100,#eaf5ee)] flex items-center justify-center">
-                <svg class="w-4 h-4" style="color:#22703f;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
-              </span>
-              Affectation
-            </h3>
-            <dl class="space-y-4">
-              <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">Ministère</dt>
-                <dd class="mt-1 text-sm font-semibold text-slate-800">{{ agent.libelleMinistere || '—' }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">Unité administrative</dt>
-                <dd class="mt-1 text-sm text-slate-800">{{ agent.libelleUnite || '—' }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">Profil métier</dt>
-                <dd class="mt-1 text-sm text-slate-800">{{ agent.libelleProfil || '—' }}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-
-        <!-- Compte : email + mot de passe -->
-        <div class="rounded-3xl bg-white p-6 shadow-sm border border-gray-100">
-          <h3 class="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-[var(--sigr-100,#eaf5ee)] flex items-center justify-center">
-              <svg class="w-4 h-4" style="color:#22703f;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2"/><path stroke-width="2" stroke-linecap="round" d="M12 8v4l3 2"/></svg>
-            </span>
-            Compte
-          </h3>
-
-          <!-- Email -->
-          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-5 border-b border-slate-100">
-            <div class="min-w-0 flex-1">
-              <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">Email</dt>
-
-              <dd *ngIf="!editingEmail" class="mt-1 text-sm text-slate-800">
-                {{ agent.email || '—' }}
-              </dd>
-
-              <form *ngIf="editingEmail" [formGroup]="emailForm" (ngSubmit)="enregistrerEmail()" class="mt-2 flex flex-col sm:flex-row gap-2">
-                <div class="flex-1">
-                  <input formControlName="email" type="email" placeholder="votre.email@exemple.com"
-                         class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-green-400 focus:outline-none"/>
-                  <p *ngIf="emailForm.get('email')?.invalid && emailForm.get('email')?.touched" class="mt-1 text-xs text-red-600">
-                    {{ getFieldError(emailForm, 'email') }}
-                  </p>
+              <div class="min-w-0">
+                <h1 class="truncate text-2xl font-bold md:text-3xl">{{ agent.prenoms }} {{ agent.nom }}</h1>
+                <p class="mt-1 text-sm text-slate-300">
+                  <span class="font-mono">{{ agent.matricule }}</span>
+                  <span *ngIf="agent.sigleMinistere || agent.libelleMinistere"> · {{ agent.sigleMinistere || agent.libelleMinistere }}</span>
+                </p>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                  <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-100">{{ libelleRole }}</span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+                    [ngClass]="agent.enabled && !agent.revoque ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'">
+                    <span class="h-1.5 w-1.5 rounded-full" [ngClass]="agent.enabled && !agent.revoque ? 'bg-emerald-400' : 'bg-red-400'"></span>
+                    {{ libelleStatut }}
+                  </span>
                 </div>
-                <div class="flex gap-2 flex-shrink-0">
-                  <button type="submit" [disabled]="savingEmail"
-                          class="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-60">
-                    Enregistrer
-                  </button>
-                  <button type="button" (click)="annulerEditionEmail()"
-                          class="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                    Annuler
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            <button *ngIf="!editingEmail" type="button" (click)="commencerEditionEmail()"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 flex-shrink-0">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-              Modifier
-            </button>
-          </div>
-
-          <!-- Mot de passe -->
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-5">
-            <div>
-              <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">Mot de passe</dt>
-              <dd class="mt-1 text-sm text-slate-800">••••••••••</dd>
+              </div>
             </div>
             <button type="button" (click)="ouvrirModalMotDePasse()"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 flex-shrink-0">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" stroke-width="2"/><path stroke-width="2" stroke-linecap="round" d="M7 11V7a5 5 0 0110 0v4"/></svg>
+              class="self-start whitespace-nowrap rounded-xl bg-white/10 px-4 py-2 text-sm font-medium backdrop-blur-sm transition hover:bg-white/20 md:self-center">
               Changer mon mot de passe
             </button>
           </div>
+        </section>
+
+        <div class="grid gap-6 md:grid-cols-2">
+
+          <!-- Identité -->
+          <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <h2 class="border-b border-slate-100 px-6 py-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Identité</h2>
+            <dl class="divide-y divide-slate-100">
+              <div class="flex items-center justify-between gap-4 px-6 py-3.5">
+                <dt class="text-sm text-slate-500">Nom</dt>
+                <dd class="text-right text-sm font-medium text-slate-900">{{ agent.nom }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 px-6 py-3.5">
+                <dt class="text-sm text-slate-500">Prénoms</dt>
+                <dd class="text-right text-sm font-medium text-slate-900">{{ agent.prenoms }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 px-6 py-3.5">
+                <dt class="text-sm text-slate-500">Sexe</dt>
+                <dd class="text-right text-sm font-medium text-slate-900">{{ libelleSexe }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 px-6 py-3.5">
+                <dt class="text-sm text-slate-500">Date de naissance</dt>
+                <dd class="text-right text-sm font-medium text-slate-900">{{ (agent.dateNaissance | date:'dd/MM/yyyy') || '—' }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 px-6 py-3.5">
+                <dt class="text-sm text-slate-500">NPI</dt>
+                <dd class="text-right font-mono text-sm text-slate-900">{{ agent.npi || '—' }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <!-- Affectation -->
+          <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <h2 class="border-b border-slate-100 px-6 py-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Affectation</h2>
+            <dl class="divide-y divide-slate-100">
+              <div class="flex items-start justify-between gap-4 px-6 py-3.5">
+                <dt class="flex-shrink-0 text-sm text-slate-500">Ministère</dt>
+                <dd class="text-right text-sm font-medium text-slate-900">{{ agent.libelleMinistere || '—' }}</dd>
+              </div>
+              <div class="flex items-start justify-between gap-4 px-6 py-3.5">
+                <dt class="flex-shrink-0 text-sm text-slate-500">Unité administrative</dt>
+                <dd class="text-right text-sm font-medium text-slate-900">{{ agent.libelleUnite || agent.codeUnite || '—' }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 px-6 py-3.5">
+                <dt class="text-sm text-slate-500">Profil</dt>
+                <dd class="text-right text-sm font-medium text-slate-900">{{ agent.libelleProfil || '—' }}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4 px-6 py-3.5">
+                <dt class="text-sm text-slate-500">Prise de service</dt>
+                <dd class="text-right text-sm font-medium text-slate-900">
+                  {{ (agent.datePriseService | date:'dd/MM/yyyy') || '—' }}
+                  <span *ngIf="anciennete" class="block text-xs font-normal text-slate-400">{{ anciennete }}</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
         </div>
-      </div>
+
+        <!-- Compte -->
+        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <h2 class="border-b border-slate-100 px-6 py-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Compte</h2>
+          <div class="divide-y divide-slate-100">
+
+            <!-- Email -->
+            <div class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm text-slate-500">Adresse email</p>
+                <p *ngIf="!editingEmail" class="mt-0.5 text-sm font-medium text-slate-900">{{ agent.email || 'Non renseignée' }}</p>
+                <p *ngIf="!editingEmail && !agent.email" class="mt-1 text-xs text-slate-400">Renseignez-la pour recevoir les alertes importantes par email.</p>
+
+                <form *ngIf="editingEmail" [formGroup]="emailForm" (ngSubmit)="enregistrerEmail()" class="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <div class="flex-1">
+                    <input formControlName="email" type="email" placeholder="votre.email@exemple.com"
+                      class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"/>
+                    <p *ngIf="emailForm.get('email')?.invalid && emailForm.get('email')?.touched" class="mt-1 text-xs text-red-600">
+                      {{ getFieldError(emailForm, 'email') }}
+                    </p>
+                  </div>
+                  <div class="flex flex-shrink-0 gap-2">
+                    <button type="button" (click)="annulerEditionEmail()"
+                      class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Annuler</button>
+                    <button type="submit" [disabled]="savingEmail"
+                      class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60">
+                      {{ savingEmail ? 'Enregistrement...' : 'Enregistrer' }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+              <button *ngIf="!editingEmail" type="button" (click)="commencerEditionEmail()"
+                class="self-start rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:self-center">
+                Modifier
+              </button>
+            </div>
+
+            <!-- Mot de passe -->
+            <div class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p class="text-sm text-slate-500">Mot de passe</p>
+                <p class="mt-0.5 text-sm font-medium tracking-widest text-slate-900">••••••••••</p>
+              </div>
+              <button type="button" (click)="ouvrirModalMotDePasse()"
+                class="self-start rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:self-center">
+                Changer
+              </button>
+            </div>
+
+            <!-- Statut -->
+            <div class="flex items-center justify-between gap-3 px-6 py-4">
+              <div>
+                <p class="text-sm text-slate-500">Statut du compte</p>
+                <p class="mt-0.5 text-sm font-medium" [ngClass]="agent.enabled && !agent.revoque ? 'text-emerald-700' : 'text-red-700'">{{ libelleStatut }}</p>
+                <p *ngIf="agent.motifStatut && (!agent.enabled || agent.revoque)" class="mt-1 text-xs text-slate-500">
+                  Motif : {{ agent.motifStatut }}<span *ngIf="agent.dateStatut"> ({{ agent.dateStatut | date:'dd/MM/yyyy' }})</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </ng-container>
     </div>
   </div>
 
-  <!-- Modal : changer le mot de passe -->
-  <div *ngIf="showPasswordModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full">
-      <form [formGroup]="passwordForm" (ngSubmit)="changerMotDePasse()" class="p-6">
-        <div class="flex items-center justify-between mb-5">
-          <h2 class="text-lg font-semibold text-slate-900">Changer mon mot de passe</h2>
-          <button type="button" (click)="fermerModalMotDePasse()" class="text-slate-400 hover:text-slate-600 transition">
-            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+  <!-- Fenêtre : changer le mot de passe -->
+  <div *ngIf="showPasswordModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div class="flex items-center justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-4 text-white">
+        <h2 class="text-base font-semibold">Changer mon mot de passe</h2>
+        <button type="button" (click)="fermerModalMotDePasse()" class="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white" aria-label="Fermer">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form [formGroup]="passwordForm" (ngSubmit)="changerMotDePasse()" class="space-y-4 p-6">
+        <div *ngIf="passwordError" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ passwordError }}</div>
+
+        <div>
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700">Mot de passe actuel</label>
+          <input formControlName="ancienMotDePasse" [type]="voirMotsDePasse ? 'text' : 'password'" autocomplete="current-password"
+            class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"/>
+          <p *ngIf="passwordForm.get('ancienMotDePasse')?.invalid && passwordForm.get('ancienMotDePasse')?.touched" class="mt-1 text-xs text-red-600">
+            {{ getFieldError(passwordForm, 'ancienMotDePasse') }}
+          </p>
         </div>
 
-        <div *ngIf="passwordError" class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {{ passwordError }}
+        <div>
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700">Nouveau mot de passe</label>
+          <input formControlName="nouveauMotDePasse" [type]="voirMotsDePasse ? 'text' : 'password'" autocomplete="new-password"
+            class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"/>
+          <p *ngIf="passwordForm.get('nouveauMotDePasse')?.invalid && passwordForm.get('nouveauMotDePasse')?.touched; else regle" class="mt-1 text-xs text-red-600">
+            {{ getFieldError(passwordForm, 'nouveauMotDePasse') }}
+          </p>
+          <ng-template #regle><p class="mt-1 text-xs text-slate-400">6 caractères minimum.</p></ng-template>
         </div>
 
-        <div class="space-y-4">
-          <div>
-            <label class="mb-1.5 block text-sm font-semibold text-slate-700">Mot de passe actuel</label>
-            <input formControlName="ancienMotDePasse" type="password"
-                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-green-400 focus:outline-none"/>
-            <p *ngIf="passwordForm.get('ancienMotDePasse')?.invalid && passwordForm.get('ancienMotDePasse')?.touched" class="mt-1 text-xs text-red-600">
-              {{ getFieldError(passwordForm, 'ancienMotDePasse') }}
-            </p>
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-sm font-semibold text-slate-700">Nouveau mot de passe</label>
-            <input formControlName="nouveauMotDePasse" type="password"
-                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-green-400 focus:outline-none"/>
-            <p *ngIf="passwordForm.get('nouveauMotDePasse')?.invalid && passwordForm.get('nouveauMotDePasse')?.touched" class="mt-1 text-xs text-red-600">
-              {{ getFieldError(passwordForm, 'nouveauMotDePasse') }}
-            </p>
-          </div>
-
-          <div>
-            <label class="mb-1.5 block text-sm font-semibold text-slate-700">Confirmer le nouveau mot de passe</label>
-            <input formControlName="confirmation" type="password"
-                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-green-400 focus:outline-none"/>
-            <p *ngIf="passwordForm.hasError('motsDePasseDifferents') && passwordForm.get('confirmation')?.touched" class="mt-1 text-xs text-red-600">
-              Les mots de passe ne correspondent pas
-            </p>
-          </div>
+        <div>
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700">Confirmer le nouveau mot de passe</label>
+          <input formControlName="confirmation" [type]="voirMotsDePasse ? 'text' : 'password'" autocomplete="new-password"
+            class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"/>
+          <p *ngIf="passwordForm.hasError('motsDePasseDifferents') && passwordForm.get('confirmation')?.touched" class="mt-1 text-xs text-red-600">
+            Les mots de passe ne correspondent pas
+          </p>
         </div>
 
-        <div class="flex justify-end gap-3 pt-6">
+        <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" [checked]="voirMotsDePasse" (change)="voirMotsDePasse = !voirMotsDePasse" class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"/>
+          Afficher les mots de passe
+        </label>
+
+        <div class="flex justify-end gap-3 pt-2">
           <button type="button" (click)="fermerModalMotDePasse()"
-                  class="rounded-lg border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-            Annuler
-          </button>
+            class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annuler</button>
           <button type="submit" [disabled]="savingPassword"
-                  class="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-60">
+            class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60">
             {{ savingPassword ? 'Enregistrement...' : 'Changer le mot de passe' }}
           </button>
         </div>

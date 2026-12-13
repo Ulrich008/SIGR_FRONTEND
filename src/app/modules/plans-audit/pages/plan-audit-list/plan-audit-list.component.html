@@ -113,8 +113,7 @@
 
       <!-- Chargement -->
       <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm flex flex-col items-center justify-center gap-3">
-        <div class="w-6 h-6 border-2 border-[var(--sigr-100)] border-t-[var(--sigr-700)] rounded-full animate-spin"></div>
-        <span class="text-sm text-slate-500">Chargement des plans d'audit...</span>
+        <span class="w-full"><app-chargement taille="moyen" libelle="Chargement des plans d'audit"></app-chargement></span>
       </div>
 
       <!-- Vue CARTES (grille compacte) -->

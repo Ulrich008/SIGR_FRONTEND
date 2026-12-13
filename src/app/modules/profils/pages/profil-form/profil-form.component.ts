@@ -14,10 +14,11 @@ import { profilSchema } from './profil-form.schema';
 import { applyZodValidation, isRequired, zodError } from '../../../../core/validation/zod-form.util';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
   standalone: true,
   selector: 'app-profil-form',
-  imports: [CommonModule, ReactiveFormsModule, MainLayoutComponent, PageHeaderComponent],
+  imports: [ChargementComponent, CommonModule, ReactiveFormsModule, MainLayoutComponent, PageHeaderComponent],
   templateUrl: './profil-form.component.html'
 })
 export class ProfilFormComponent implements OnInit, OnDestroy {

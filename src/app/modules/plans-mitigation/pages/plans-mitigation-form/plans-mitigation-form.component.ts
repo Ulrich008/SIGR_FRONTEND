@@ -21,6 +21,7 @@ import { ProcessusResponse } from '../../../../core/models/processus.model';
 import { ActionResponse } from '../../../../core/models/action.model';
 import { IndicateurPerformanceResponse } from '../../../../core/models/indicateur-performance.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 /**
  * Plan de mitigation généré automatiquement : l'utilisateur ne saisit
  * rien, il choisit l'unité administrative, les processus, les actions et
@@ -34,7 +35,7 @@ import { IndicateurPerformanceResponse } from '../../../../core/models/indicateu
 @Component({
   standalone: true,
   selector: 'app-plans-mitigation-form',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, SearchableSelectComponent, PageHeaderComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, SearchableSelectComponent, PageHeaderComponent],
   templateUrl: './plans-mitigation-form.component.html'
 })
 export class PlansMitigationFormComponent implements OnInit {

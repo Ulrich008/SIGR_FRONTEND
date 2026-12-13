@@ -12,11 +12,12 @@ import { PlanAuditService } from '../../../../core/services/plan-audit.service';
 import { PlanAuditResponse } from '../../../../core/models/audit.model';
 import { StatutSuiviRecommandation } from '../../../../core/models/suivi-recommandation.model';
 
+import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 /** Fiche d'un plan d'audit (consultation) ; la modification se fait sur /plans-audit/:code/edit */
 @Component({
   standalone: true,
   selector: 'app-plan-audit-detail',
-  imports: [CommonModule, RouterLink, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
+  imports: [ChargementComponent, CommonModule, RouterLink, MainLayoutComponent, PageHeaderComponent, ...DETAIL_COMPONENTS],
   templateUrl: './plan-audit-detail.component.html'
 })
 export class PlanAuditDetailComponent implements OnInit {

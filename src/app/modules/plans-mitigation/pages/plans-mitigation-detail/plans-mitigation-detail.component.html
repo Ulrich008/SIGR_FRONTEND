@@ -13,7 +13,7 @@
       </app-page-header>
 
       <div *ngIf="error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
-      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500">Chargement des données...</div>
+      <div *ngIf="loading" class="rounded-3xl bg-white p-10 shadow-sm text-center text-sm text-slate-500"><app-chargement taille="moyen" libelle="Chargement des données"></app-chargement></div>
 
       <div *ngIf="!loading && plan" class="grid gap-6 lg:grid-cols-3">
 
@@ -25,7 +25,7 @@
 
           <!-- Actions -->
           <app-detail-section titre="Actions du plan" [compteur]="actions.length">
-            <p *ngIf="loadingActions" class="text-sm text-slate-500">Chargement des actions...</p>
+            <p *ngIf="loadingActions" class="text-sm text-slate-500"><app-chargement taille="petit" libelle="Chargement des actions"></app-chargement></p>
             <p *ngIf="!loadingActions && actions.length === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Aucune action associée à ce plan.</p>
             <div *ngIf="!loadingActions && actions.length > 0" class="divide-y divide-slate-100 rounded-2xl border border-slate-200">
               <a *ngFor="let action of actions" [routerLink]="['/actions', action.code]"
@@ -47,7 +47,7 @@
 
           <!-- Indicateurs -->
           <app-detail-section titre="Indicateurs" [compteur]="indicateurs.length">
-            <p *ngIf="loadingIndicateurs" class="text-sm text-slate-500">Chargement des indicateurs...</p>
+            <p *ngIf="loadingIndicateurs" class="text-sm text-slate-500"><app-chargement taille="petit" libelle="Chargement des indicateurs"></app-chargement></p>
             <p *ngIf="!loadingIndicateurs && indicateurs.length === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Aucun indicateur associé à ce plan.</p>
             <div *ngIf="!loadingIndicateurs && indicateurs.length > 0" class="grid gap-3 sm:grid-cols-2">
               <a *ngFor="let ind of indicateurs" [routerLink]="['/indicateurs', ind.code]"
@@ -61,6 +61,54 @@
                   Cible {{ ind.valeurCible || '—' }} · Obtenue {{ ind.valeurObtenue || '—' }}<span *ngIf="ind.codeAction"> · Action {{ ind.codeAction }}</span>
                 </p>
               </a>
+            </div>
+          </app-detail-section>
+
+          <!-- Rubrique « Coût » consolidée (INStaD n° 6) -->
+          <app-detail-section titre="Coût du plan" [compteur]="plan.nbActionsIncidenceFinanciere || 0">
+            <div class="mb-4 grid gap-3 sm:grid-cols-3">
+              <div class="rounded-xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase text-slate-500">Coût total estimé</p>
+                <p class="text-xl font-bold text-slate-900">{{ (plan.coutTotal || 0) | number:'1.0-2' }} FCFA</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase text-slate-500">Dont inscrit au PTA</p>
+                <p class="text-xl font-bold text-emerald-700">{{ (plan.coutInscritPta || 0) | number:'1.0-2' }} FCFA</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase text-slate-500">Reste à inscrire</p>
+                <p class="text-xl font-bold text-amber-700">{{ ((plan.coutTotal || 0) - (plan.coutInscritPta || 0)) | number:'1.0-2' }} FCFA</p>
+              </div>
+            </div>
+            <p *ngIf="!plan.lignesCout?.length" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Aucune action à incidence financière dans ce plan.</p>
+            <div *ngIf="plan.lignesCout?.length" class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-3 py-2">Action</th>
+                    <th class="px-3 py-2 text-right">Montant (FCFA)</th>
+                    <th class="px-3 py-2">Source de financement</th>
+                    <th class="px-3 py-2">Ligne budgétaire</th>
+                    <th class="px-3 py-2">Responsable</th>
+                    <th class="px-3 py-2">Échéance</th>
+                    <th class="px-3 py-2">PTA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let l of plan.lignesCout" class="border-t border-slate-100">
+                    <td class="px-3 py-2"><a [routerLink]="['/actions', l.codeAction]" class="font-semibold text-emerald-700 hover:underline">{{ l.codeAction }}</a><p class="text-xs text-slate-500">{{ l.libelleAction }}</p></td>
+                    <td class="px-3 py-2 text-right font-semibold whitespace-nowrap">{{ l.montant | number:'1.0-2' }}</td>
+                    <td class="px-3 py-2">{{ l.sourceFinancement || '—' }}</td>
+                    <td class="px-3 py-2">{{ l.ligneBudgetaire || '—' }}</td>
+                    <td class="px-3 py-2">{{ l.responsable || '—' }}</td>
+                    <td class="px-3 py-2 whitespace-nowrap">{{ l.echeance ? (l.echeance | date:'dd/MM/yyyy') : '—' }}</td>
+                    <td class="px-3 py-2">
+                      <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
+                        [ngClass]="l.inscritPta ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'">{{ l.inscritPta ? 'Inscrit' : 'Non inscrit' }}</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </app-detail-section>
 
