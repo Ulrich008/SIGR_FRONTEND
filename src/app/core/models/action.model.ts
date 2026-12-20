@@ -17,7 +17,7 @@ export interface ActionRequest {
   matriculeResponsable: string;
   /** Budget prévu en FCFA (IGF 1.5) */
   coutEstimatif?: number;
-  /** Code budgétaire de l'action (colonne du PTA) */
+  /** Code budgétaire de l'action (colonne du PTAR) */
   codeBudget?: string;
   /** Rubrique « Coût » (INStaD n° 6) */
   sourceFinancement?: string;
@@ -25,7 +25,7 @@ export interface ActionRequest {
   /** Budget inscrit au Plan de Travail Annuel */
   inscritPta?: boolean;
 
-  // ---- Programmation PTA ----
+  // ---- Programmation PTAR ----
   /** Pondération des actions du risque */
   modePoidsActions?: ModePoidsActions;
   /** Poids (%) de l'action en mode pondéré */
@@ -61,7 +61,7 @@ export interface ActionResponse {
   /** coutEstimatif > 0 */
   incidenceFinanciere?: boolean;
 
-  // ---- Programmation PTA ----
+  // ---- Programmation PTAR ----
   modePoidsActions?: ModePoidsActions;
   poids?: number | null;
   /** Poids retenu : saisi (pondéré) ou 100 / n (linéaire) */

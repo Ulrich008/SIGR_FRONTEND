@@ -55,7 +55,7 @@ export class RisquesFormComponent implements OnInit {
   finalitesProcessus: string[] = [];
 
   /** DGI : catégories de risques paramétrables */
-  categories: CategorieRisqueResponse[] = [];
+  categorieOptions: SearchableSelectOption[] = [];
   /** DGI : facteurs déclencheurs */
   facteursDeclencheurs: string[] = [];
   nouveauFacteur = '';
@@ -137,6 +137,10 @@ export class RisquesFormComponent implements OnInit {
     return isRequired(risqueSchema, field);
   }
 
+  private versOptionsCategorie(categories: CategorieRisqueResponse[]): SearchableSelectOption[] {
+    return categories.map(c => ({ value: c.code, label: c.libelle + (c.actif ? '' : ' (désactivée)') }));
+  }
+
   get processusOptions(): SearchableSelectOption[] {
     return this.processus.map(p => ({ value: p.code, label: `${p.code} - ${p.libelle}` }));
   }
@@ -165,7 +169,7 @@ export class RisquesFormComponent implements OnInit {
 
           this.processus = data.processus;
           // Une catégorie désactivée reste affichée si c'est celle du risque
-          this.categories = data.categories.filter(c => c.actif || c.code === data.risque.codeCategorie);
+          this.categorieOptions = this.versOptionsCategorie(data.categories.filter(c => c.actif || c.code === data.risque.codeCategorie));
 
           this.patchForm(data.risque);
 
@@ -201,7 +205,7 @@ export class RisquesFormComponent implements OnInit {
       next: (data) => {
 
         this.processus = data.processus;
-        this.categories = data.categories;
+        this.categorieOptions = this.versOptionsCategorie(data.categories);
 
         this.loading = false;
 

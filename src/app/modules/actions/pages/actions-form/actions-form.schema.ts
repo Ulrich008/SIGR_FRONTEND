@@ -21,7 +21,7 @@ export const actionBaseSchema = z.object({
     .min(1, "Le statut est obligatoire"),
   // Le plan est généré ensuite depuis « Plans de mitigation »
   codePlan: z.string().optional(),
-  codeRisque: z.string()
+  codeRisque: z.string({ message: "Le risque associé est obligatoire" })
     .min(1, "Le risque associé est obligatoire"),
   bonnePratique: z.string()
     .min(1, "La bonne pratique inexistante est obligatoire"),
@@ -38,7 +38,7 @@ export const actionBaseSchema = z.object({
   sourceFinancement: z.string().max(255, "La source de financement ne doit pas dépasser 255 caractères").optional(),
   ligneBudgetaire: z.string().max(255, "La ligne budgétaire ne doit pas dépasser 255 caractères").optional(),
   inscritPta: z.boolean().optional(),
-  // Programmation PTA : taux en %, champs facultatifs
+  // Programmation PTAR : taux en %, champs facultatifs
   tauxPrevuT1: tauxFacultatif('Le taux du 1er trimestre'),
   tauxPrevuT2: tauxFacultatif('Le taux du 2e trimestre'),
   tauxPrevuT3: tauxFacultatif('Le taux du 3e trimestre'),

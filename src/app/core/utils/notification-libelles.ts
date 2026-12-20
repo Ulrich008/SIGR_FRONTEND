@@ -30,7 +30,7 @@ export function libelleTypeNotification(type: TypeNotification | string): string
     case 'INDICATEUR_SEUIL_DEPASSE':              return 'Seuil d\'indicateur dépassé';
     case 'ACTION_EN_RETARD':                      return 'Action en retard';
     case 'ACTION_ESCALADE':                       return 'Escalade : retard persistant';
-    case 'ACTION_FINANCIERE_HORS_PTA':            return 'Action financière hors PTA';
+    case 'ACTION_FINANCIERE_HORS_PTA':            return 'Action financière hors PTAR';
     case 'RECOMMANDATION_CI_ECHUE':               return 'Recommandations CI échues';
     case 'CAMPAGNE_A_LANCER':                     return 'Campagne d\'actualisation à lancer';
     case 'CAMPAGNE_ECHUE':                        return 'Campagne d\'actualisation échue';

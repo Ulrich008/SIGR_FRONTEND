@@ -306,28 +306,28 @@ export class AgentListComponent implements OnInit {
   private demanderMinistereEtExporter(): void {
     this.ministereService.getAll().subscribe({
       next: (ministeres) => {
+        const libelle = (m: { code: string; nom: string }) => `${m.code} - ${m.nom}`.trim();
         const options = ministeres
-          .map(m => `<option value="${escapeHtml(m.code)}">${escapeHtml(m.code)} - ${escapeHtml(m.nom)}</option>`)
+          .map(m => `<option value="${escapeHtml(libelle(m))}"></option>`)
           .join('');
 
         Swal.fire({
           title: 'Choisir un ministère',
           html: `
-            <select id="ministere-select" class="swal2-input" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px;">
-              <option value="">-- Sélectionner un ministère --</option>
-              ${options}
-            </select>
+            <input id="ministere-select" list="ministere-options" autocomplete="off" placeholder="Rechercher un ministère..." class="swal2-input" style="width: 100%; margin: 0; padding: 8px; font-size: 14px; border: 1px solid #d1d5db; border-radius: 8px;" />
+            <datalist id="ministere-options">${options}</datalist>
           `,
           showCancelButton: true,
           confirmButtonText: 'Générer le PDF',
           cancelButtonText: 'Annuler',
           preConfirm: () => {
-            const select = document.getElementById('ministere-select') as HTMLSelectElement;
-            if (!select || !select.value) {
-              Swal.showValidationMessage('Veuillez sélectionner un ministère');
+            const saisie = (document.getElementById('ministere-select') as HTMLInputElement)?.value.trim();
+            const choisi = ministeres.find(m => libelle(m) === saisie);
+            if (!choisi) {
+              Swal.showValidationMessage('Veuillez choisir un ministère dans la liste');
               return false;
             }
-            return select.value;
+            return choisi.code;
           }
         }).then(result => {
           if (result.isConfirmed && result.value) {

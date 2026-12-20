@@ -25,6 +25,8 @@ interface ElementCircuit extends EtatValidationFields {
   code: string;
   libelle: string;
   contexte?: string;
+  /** Évaluations : étape du risque évalué */
+  risqueEtape?: EtapeValidation;
   lien: string[];
 }
 
@@ -99,7 +101,7 @@ export class CircuitValidationBoiteComponent implements OnInit {
           })),
           ...evaluations.map(e => ({
             ...this.etat(e), type: 'EVALUATION' as const, code: e.code, libelle: e.libelleRisque || e.codeRisque,
-            contexte: `Risque ${e.codeRisque}`, lien: ['/evaluations', e.code]
+            contexte: `Risque ${e.codeRisque}`, risqueEtape: e.risqueEtapeValidation, lien: ['/evaluations', e.code]
           })),
           ...plans.map(pl => ({
             ...this.etat(pl), type: 'PLAN_MITIGATION' as const, code: pl.code, libelle: pl.libelle || pl.code,

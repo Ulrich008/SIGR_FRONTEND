@@ -56,13 +56,8 @@
                 <label class="mb-2 block text-sm font-semibold text-slate-700">
                   Catégorie de risque <span class="text-red-500">*</span>
                 </label>
-                <select formControlName="codeCategorie"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none">
-                  <option value="">Sélectionner une catégorie</option>
-                  <option *ngFor="let c of categories" [value]="c.code">
-                    {{ c.libelle }}{{ c.actif ? '' : ' (désactivée)' }}
-                  </option>
-                </select>
+                <app-searchable-select formControlName="codeCategorie"
+                  [options]="categorieOptions" placeholder="Rechercher une catégorie..."></app-searchable-select>
                 <p *ngIf="form.get('codeCategorie')?.invalid && form.get('codeCategorie')?.touched"
                   class="mt-1 text-xs text-red-600">
                   {{ getFieldError('codeCategorie') }}

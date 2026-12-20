@@ -15,6 +15,8 @@ export interface AgentRequest {
   codeUnite: string;
   codeMinistere: string;     // ← nouveau champ pour multi-ministères
   email?: string;            // ← optionnel, sert aux notifications par email
+  /** NPI déjà connu dans un autre ministère : CUMULER ou METTRE_FIN */
+  choixNpiExistant?: 'CUMULER' | 'METTRE_FIN';
 }
 
 export interface AgentResponse {

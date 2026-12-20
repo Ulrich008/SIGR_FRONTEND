@@ -40,7 +40,7 @@
             </div>
             <a [routerLink]="el.lien" class="text-sm font-semibold text-emerald-700 hover:underline">Voir le détail</a>
           </div>
-          <app-circuit-validation [type]="el.type" [code]="el.code" [etat]="el" (changed)="apresAction()"></app-circuit-validation>
+          <app-circuit-validation [type]="el.type" [code]="el.code" [etat]="el" [risqueEtape]="el.risqueEtape" (changed)="apresAction()"></app-circuit-validation>
         </div>
         </div>
 

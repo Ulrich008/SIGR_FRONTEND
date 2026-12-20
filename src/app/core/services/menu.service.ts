@@ -100,8 +100,8 @@ export class MenuService {
             { icon: 'fas fa-chart-simple', label: 'Indicateurs', path: '/indicateurs', roles: GESTION_RISQUE_ROLES_PLUS_CI },
             { icon: 'fas fa-file-circle-check', label: 'Preuves des indicateurs', path: '/preuves-indicateurs', roles: GESTION_RISQUE_ROLES_PLUS_CI },
             { icon: 'fas fa-clipboard-list', label: 'Plans de mitigation', path: '/plans-mitigation', roles: GESTION_RISQUE_ROLES_PLUS_CI },
-            // INStaD n° 7 : tous les profils peuvent générer le PTA
-            { icon: 'fas fa-calendar-days', label: 'PTA', path: '/pta' }
+            // INStaD n° 7 : tous les profils peuvent générer le PTAR
+            { icon: 'fas fa-calendar-days', label: 'PTAR', path: '/pta' }
           ]
         },
         {

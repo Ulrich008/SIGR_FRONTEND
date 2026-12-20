@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { SigrSwal as Swal, sigrSwalButtons } from '../../core/utils/sigr-swal';
 import { AuthService } from '../../core/services/auth.service';
@@ -25,7 +26,7 @@ type TypeAvecCircuit = Exclude<TypeElementCircuit, 'RISQUE'>;
 @Component({
   standalone: true,
   selector: 'app-circuit-validation',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div class="flex flex-col gap-3" [ngClass]="compact ? '' : 'md:flex-row md:items-center md:justify-between'">
@@ -44,10 +45,14 @@ type TypeAvecCircuit = Exclude<TypeElementCircuit, 'RISQUE'>;
           <p *ngIf="etape === 'VALIDEE'" class="text-xs text-slate-500">
             Toute modification du contenu le renverra en formulation : il devra être retransmis.
           </p>
+          <p *ngIf="risqueNonValide" class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            {{ messageRisqueNonValide }}
+            <a routerLink="/plans-cartographie" class="font-semibold underline">Ouvrir « Validation des risques »</a>
+          </p>
         </div>
 
         <div class="flex flex-wrap gap-2" [ngClass]="compact ? 'flex-col' : ''">
-          <button *ngIf="peutTransmettre" type="button" (click)="transmettre()" [disabled]="enCours"
+          <button *ngIf="peutTransmettre" type="button" (click)="transmettre()" [disabled]="enCours || risqueNonValide"
             class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
             Transmettre au CCI
           </button>
@@ -66,6 +71,8 @@ export class CircuitValidationComponent {
   @Input() etat: EtatValidationFields | null | undefined;
   /** Disposition verticale, pour la colonne latérale des fiches */
   @Input() compact = false;
+  /** Évaluation : étape du risque évalué, qui doit être validé avant elle */
+  @Input() risqueEtape: EtapeValidation | null | undefined;
   /** Émis avec l'élément mis à jour après une transmission ou un avis */
   @Output() changed = new EventEmitter<any>();
 
@@ -94,6 +101,23 @@ export class CircuitValidationComponent {
   get peutTransmettre(): boolean {
     return this.etape === EtapeValidation.FORMALISATION
       && this.authService.hasAnyRole(['SUPER_ADMIN', 'MANAGER_RISQUE']);
+  }
+
+  /**
+   * Validations successives (IGF 2.3) : le serveur refuse de transmettre
+   * une évaluation tant que son risque n'est pas validé par le CCI et le DG.
+   */
+  get risqueNonValide(): boolean {
+    return this.type === 'EVALUATION' && this.peutTransmettre && this.risqueEtape !== EtapeValidation.VALIDEE;
+  }
+
+  get messageRisqueNonValide(): string {
+    const debut = 'Transmission impossible pour le moment : ';
+    switch (this.risqueEtape) {
+      case EtapeValidation.CCI: return debut + 'le risque évalué attend la pré-validation du CCI.';
+      case EtapeValidation.RESPONSABLE: return debut + 'le risque évalué attend la validation du DG.';
+      default: return debut + 'le risque évalué est encore en formulation. Transmettez d\'abord le risque au CCI.';
+    }
   }
 
   get peutDonnerAvis(): boolean {

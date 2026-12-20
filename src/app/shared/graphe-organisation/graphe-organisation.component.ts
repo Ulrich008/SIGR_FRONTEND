@@ -5,6 +5,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { OptionsRecherchePipe, SearchableSelectComponent } from '../searchable-select/searchable-select.component';
 import { ImageReferentielService } from '../../core/services/image-referentiel.service';
 
 export interface GrapheMinistere { code: string; nom: string; sigle?: string; }
@@ -64,7 +65,7 @@ const PALETTE = ['#059669', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2
 @Component({
   standalone: true,
   selector: 'app-graphe-organisation',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SearchableSelectComponent, OptionsRecherchePipe],
   template: `
     <div class="grid gap-4 lg:grid-cols-[1fr_260px]">
       <!-- Graphe -->
@@ -124,11 +125,8 @@ const PALETTE = ['#059669', '#2563eb', '#d97706', '#7c3aed', '#db2777', '#0891b2
 
         <!-- Filtres -->
         <div class="space-y-2 rounded-2xl border border-slate-200 p-3">
-          <select [(ngModel)]="filtreMinistere" (ngModelChange)="construire()" aria-label="Ministère affiché"
-            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none">
-            <option value="">Tous les ministères</option>
-            <option *ngFor="let m of ministeresTries" [value]="m.code">{{ m.sigle || m.code }} — {{ m.nom }}</option>
-          </select>
+          <app-searchable-select [(ngModel)]="filtreMinistere" (valeurChoisie)="construire()" [compact]="true"
+            [options]="ministeresTries | optionsRecherche:'code':'nom':'sigle'" placeholder="Tous les ministères"></app-searchable-select>
           <label class="flex items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" [(ngModel)]="avecAgents" (ngModelChange)="construire()" class="h-4 w-4 accent-emerald-600" />
             Afficher les agents

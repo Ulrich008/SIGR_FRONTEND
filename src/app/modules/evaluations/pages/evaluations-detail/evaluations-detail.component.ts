@@ -75,7 +75,54 @@ export class EvaluationsDetailComponent implements OnInit {
       this.router.navigate(['/auth/login']);
       return;
     }
-    this.loadEvaluation();
+    // paramMap (et non snapshot) : on passe d'une évaluation à l'autre du
+    // même risque depuis l'historique sans quitter la page
+    this.route.paramMap.subscribe(() => this.loadEvaluation());
+  }
+
+  // ---------- Historique des évaluations du risque ----------
+
+  /** Toutes les évaluations du même risque, la plus récente en premier */
+  historique: EvaluationResponse[] = [];
+  chargementHistorique = false;
+
+  private dateTri(e: EvaluationResponse): number {
+    const d = e.dateFin || e.dateDebut;
+    return d ? new Date(d).getTime() : 0;
+  }
+
+  chargerHistorique(): void {
+    const codeRisque = this.evaluation?.codeRisque;
+    if (!codeRisque) { this.historique = []; return; }
+    this.chargementHistorique = true;
+    this.evaluationService.getByRisque(codeRisque).subscribe({
+      next: (liste) => {
+        // déjà triée par le backend ; tri conservé par sécurité
+        this.historique = [...liste]
+          .sort((a, b) => this.dateTri(b) - this.dateTri(a) || b.code.localeCompare(a.code, 'fr', { numeric: true }));
+        this.chargementHistorique = false;
+        this.cdr.detectChanges();
+      },
+      error: () => { this.historique = []; this.chargementHistorique = false; this.cdr.detectChanges(); }
+    });
+  }
+
+  /** La plus récente évaluation du risque */
+  get derniereEvaluation(): EvaluationResponse | null {
+    return this.historique[0] ?? null;
+  }
+
+  /** L'évaluation affichée n'est pas la plus récente du risque */
+  get evaluationAnterieure(): boolean {
+    return !!this.evaluation && !!this.derniereEvaluation && this.derniereEvaluation.code !== this.evaluation.code;
+  }
+
+  /** Évolution du score résiduel par rapport à l'évaluation précédente (plus ancienne) */
+  evolution(index: number): number | null {
+    const precedente = this.historique[index + 1];
+    const courante = this.historique[index];
+    if (!precedente || courante?.scoreResiduel == null || precedente.scoreResiduel == null) return null;
+    return courante.scoreResiduel - precedente.scoreResiduel;
   }
 
   loadEvaluation(): void {
@@ -91,6 +138,7 @@ export class EvaluationsDetailComponent implements OnInit {
         this.evaluation = evaluation;
         this.loading = false;
         this.chargerPartages();
+        this.chargerHistorique();
         this.cdr.detectChanges();
       },
       error: (err) => {

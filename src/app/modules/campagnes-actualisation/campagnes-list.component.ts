@@ -15,6 +15,7 @@ import { CampagneActualisationService } from '../../core/services/campagne-actua
 import { CampagneActualisationResponse, SemestreCourant } from '../../core/models/campagne-actualisation.model';
 import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
 import { echeanceCampagne, formatDateFr, telechargerBlob, tailleFichier } from './campagnes-utils';
+import { OptionsRecherchePipe, SearchableSelectComponent } from '../../shared/searchable-select/searchable-select.component';
 
 interface OptionSemestre { annee: number; semestre: number; libelle: string; }
 
@@ -25,7 +26,7 @@ interface OptionSemestre { annee: number; semestre: number; libelle: string; }
 @Component({
   standalone: true,
   selector: 'app-campagnes-list',
-  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, DatePickerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, OptionsRecherchePipe],
   templateUrl: './campagnes-list.component.html'
 })
 export class CampagnesListComponent implements OnInit {

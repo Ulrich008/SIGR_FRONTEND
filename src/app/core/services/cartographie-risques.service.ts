@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, from, throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { CartographieRisquesRequest, CartographieRisquesResponse } from '../models/cartographie-risques.model';
 import { ErrorHandlerService } from './error-handler.service';
@@ -20,6 +20,27 @@ export class CartographieRisquesService {
   private handleError(error: any) {
     const message = this.errorHandler.handleError(error);
     return throwError(() => ({ message, status: error.status }));
+  }
+
+  /**
+   * Export Excel (responseType blob) : en cas d'erreur, le corps JSON du
+   * backend arrive lui aussi sous forme de Blob ; on le relit pour afficher
+   * le vrai message au lieu du générique « Données invalides ».
+   */
+  private handleBlobError(error: any) {
+    if (error?.error instanceof Blob) {
+      return from((error.error as Blob).text()).pipe(
+        switchMap((texte: string) => {
+          let message: string | undefined;
+          try { message = JSON.parse(texte)?.message; } catch { /* corps non JSON */ }
+          return throwError(() => ({
+            message: message || this.errorHandler.handleError(error),
+            status: error.status
+          }));
+        })
+      );
+    }
+    return this.handleError(error);
   }
 
   getAll(): Observable<CartographieRisquesResponse[]> {
@@ -57,7 +78,7 @@ export class CartographieRisquesService {
       params: annee ? { annee } : undefined,
       responseType: 'blob'
     }).pipe(
-      catchError(error => this.handleError(error))
+      catchError(error => this.handleBlobError(error))
     );
   }
 
@@ -66,7 +87,7 @@ export class CartographieRisquesService {
       params: annee ? { annee } : undefined,
       responseType: 'blob'
     }).pipe(
-      catchError(error => this.handleError(error))
+      catchError(error => this.handleBlobError(error))
     );
   }
 }

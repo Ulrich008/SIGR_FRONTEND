@@ -287,16 +287,12 @@
         <fieldset>
           <legend class="mb-3 text-xs font-bold uppercase tracking-wide text-emerald-700">Mise en œuvre</legend>
           <div class="grid gap-4 md:grid-cols-2">
-            <label class="md:col-span-2">
+            <div class="md:col-span-2">
               <span class="mb-1 block text-sm font-semibold text-slate-700">Structure chargée de la mise en œuvre <span class="text-red-500">*</span></span>
-              <select [(ngModel)]="form.codeUnite"
-                class="w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm focus:bg-white focus:outline-none"
-                [ngClass]="erreursForm.codeUnite ? 'border-red-400' : 'border-slate-200 focus:border-green-400 focus:ring-1 focus:ring-green-400'">
-                <option value="">Sélectionner…</option>
-                <option *ngFor="let u of unites" [value]="u.code">{{ u.code }} — {{ u.libelle }}</option>
-              </select>
+              <app-searchable-select [(ngModel)]="form.codeUnite" [options]="unites | optionsRecherche:'code':'libelle':'code'"
+                placeholder="Rechercher une structure..."></app-searchable-select>
               <span *ngIf="erreursForm.codeUnite" class="mt-1 block text-xs text-red-600">{{ erreursForm.codeUnite }}</span>
-            </label>
+            </div>
             <label>
               <span class="mb-1 block text-sm font-semibold text-slate-700">Responsable</span>
               <input [(ngModel)]="form.responsable" maxlength="200" placeholder="Nom ou fonction"

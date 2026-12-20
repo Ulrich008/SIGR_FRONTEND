@@ -11,11 +11,11 @@ export interface PtaResponse {
   /** En milliers de FCFA */
   montantTotal: number;
   nombreActions: number;
-  /** Risques acceptables ou non évalués, écartés du PTA */
+  /** Risques acceptables ou non évalués, écartés du PTAR */
   nombreRisquesExclus: number;
 }
 
-/** Couleurs des niveaux de risque retenus au PTA */
+/** Couleurs des niveaux de risque retenus au PTAR */
 export const STYLE_NIVEAU_PTA: Record<number, string> = {
   3: 'bg-red-50 text-red-700 ring-red-200',
   2: 'bg-orange-50 text-orange-700 ring-orange-200'
@@ -60,7 +60,7 @@ export interface PtaAction {
   commentaireEcart?: string;
 }
 
-/** Ministères et UA pour lesquels l'utilisateur peut générer un PTA */
+/** Ministères et UA pour lesquels l'utilisateur peut générer un PTAR */
 export interface PtaPerimetre {
   code: string;
   sigle?: string;

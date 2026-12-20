@@ -28,7 +28,7 @@ export class AgentService {
 
   private handleError(error: any) {
     const message = this.errorHandler.handleError(error);
-    return throwError(() => ({ message, status: error.status }));
+    return throwError(() => ({ message, status: error.status, erreur: error?.error }));
   }
 
   getAll(): Observable<AgentResponse[]> {

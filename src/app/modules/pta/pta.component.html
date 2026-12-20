@@ -1,6 +1,6 @@
 <app-main-layout
   [menuItems]="menuItems"
-  activeMenu="PTA"
+  activeMenu="PTAR"
   searchPlaceholder="Rechercher..."
   organizationName="Ministère de l'Économie et des Finances"
   userInitials="AD">
@@ -11,7 +11,7 @@
       <!-- Bande unique -->
       <section class="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg md:p-8">
         <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Mitigation</p>
-        <h1 class="mt-1 text-2xl font-bold md:text-3xl">Plan de Travail Annuel</h1>
+        <h1 class="mt-1 text-2xl font-bold md:text-3xl">Plan de Travail Annuel Relatif aux Risques</h1>
         <p *ngIf="apercu" class="mt-1 text-sm text-slate-300">
           {{ apercu.nombreActions }} action{{ apercu.nombreActions > 1 ? 's' : '' }} · année {{ apercu.annee }}
         </p>
@@ -21,29 +21,24 @@
 
       <!-- Choix du périmètre -->
       <div *ngIf="!chargementPerimetre" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
-        <p *ngIf="!perimetre.length" class="text-sm text-slate-500">Votre compte n'est rattaché à aucun ministère : aucun PTA à générer.</p>
+        <p *ngIf="!perimetre.length" class="text-sm text-slate-500">Votre compte n'est rattaché à aucun ministère : aucun PTAR à générer.</p>
 
         <div *ngIf="perimetre.length" class="grid gap-4 md:grid-cols-[2fr_2fr_1fr_auto] md:items-end">
           <div>
-            <label for="pta-ministere" class="mb-1.5 block text-sm font-semibold text-slate-700">Ministère <span class="text-red-500">*</span></label>
-            <select id="pta-ministere" [(ngModel)]="codeMinistere" (ngModelChange)="changerMinistere()" [disabled]="perimetre.length === 1"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none disabled:text-slate-700">
-              <option value="" disabled>Choisir un ministère</option>
-              <option *ngFor="let m of perimetre" [value]="m.code">{{ libelleMinistere(m.sigle, m.nom, m.code) }}</option>
-            </select>
+            <label class="mb-1.5 block text-sm font-semibold text-slate-700">Ministère <span class="text-red-500">*</span></label>
+            <app-searchable-select [(ngModel)]="codeMinistere" (valeurChoisie)="changerMinistere()" [options]="ministereOptions"
+              [disabled]="perimetre.length === 1" placeholder="Rechercher un ministère..."></app-searchable-select>
           </div>
           <div>
-            <label for="pta-unite" class="mb-1.5 block text-sm font-semibold text-slate-700">Unité administrative</label>
-            <select id="pta-unite" [(ngModel)]="codeUnite" [disabled]="!ministere || ministere.unites.length <= 1"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none disabled:text-slate-700">
-              <option *ngIf="(ministere?.unites?.length || 0) !== 1" value="">Toutes les UA</option>
-              <option *ngFor="let u of ministere?.unites" [value]="u.code">{{ u.libelle }}</option>
-            </select>
+            <label class="mb-1.5 block text-sm font-semibold text-slate-700">Unité administrative</label>
+            <app-searchable-select [ngModel]="codeUnite" (ngModelChange)="codeUnite = $event || ''"
+              [options]="ministere?.unites | optionsRecherche:'code':'libelle'"
+              [disabled]="!ministere || ministere.unites.length <= 1" placeholder="Toutes les UA"></app-searchable-select>
           </div>
           <div>
             <label for="pta-annee" class="mb-1.5 block text-sm font-semibold text-slate-700">Année</label>
             <select id="pta-annee" [(ngModel)]="annee"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none">
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm focus:border-emerald-400 focus:outline-none">
               <option *ngFor="let a of annees" [ngValue]="a">{{ a }}</option>
             </select>
           </div>
@@ -56,14 +51,14 @@
 
       <div *ngIf="erreur" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ erreur }}</div>
 
-      <app-chargement *ngIf="chargementApercu" taille="moyen" libelle="Construction du PTA"></app-chargement>
+      <app-chargement *ngIf="chargementApercu" taille="moyen" libelle="Construction du PTAR"></app-chargement>
 
       <!-- Aperçu -->
       <ng-container *ngIf="apercu && !chargementApercu">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="text-sm text-slate-600">
             <span *ngIf="apercuPerime" class="font-semibold text-red-600">Les critères ont changé : prévisualisez à nouveau avant de générer. </span>
-            <span *ngIf="!apercuPerime">Vérifiez l'aperçu, puis générez le PTA.</span>
+            <span *ngIf="!apercuPerime">Vérifiez l'aperçu, puis générez le PTAR.</span>
           </p>
           <div class="flex gap-2">
             <button type="button" (click)="generer('excel')" [disabled]="apercuPerime || !!generation || !apercu.nombreActions"
@@ -79,7 +74,7 @@
 
         <div *ngIf="!apercu.nombreActions" class="rounded-2xl border-2 border-dashed border-slate-200 bg-white px-6 py-14 text-center">
           <p class="font-semibold text-slate-800">Aucune action de mitigation programmée en {{ apercu.annee }} sur un risque élevé ou moyen</p>
-          <p class="mt-1 text-sm text-slate-500">Le PTA reprend les actions (non annulées) dont la période d'exécution touche l'année choisie, pour les risques élevés et moyens d'après leur dernière évaluation.
+          <p class="mt-1 text-sm text-slate-500">Le PTAR reprend les actions (non annulées) dont la période d'exécution touche l'année choisie, pour les risques élevés et moyens d'après leur dernière évaluation.
             <span *ngIf="apercu.nombreRisquesExclus">{{ apercu.nombreRisquesExclus }} risque(s) acceptable(s) ou non évalué(s) écarté(s).</span></p>
         </div>
 

@@ -7,6 +7,7 @@ import { MenuService } from '../../core/services/menu.service';
 import { PtaService } from '../../core/services/pta.service';
 import { PtaCriteres, PtaPerimetre, PtaResponse, STYLE_NIVEAU_PTA } from '../../core/models/pta.model';
 import { STYLE_ETAT_PERFORMANCE } from '../../core/models/action.model';
+import { OptionsRecherchePipe, SearchableSelectComponent, SearchableSelectOption } from '../../shared/searchable-select/searchable-select.component';
 import { ChargementComponent } from '../../shared/chargement/chargement.component';
 import { SigrSwal as Swal } from '../../core/utils/sigr-swal';
 
@@ -18,12 +19,13 @@ import { SigrSwal as Swal } from '../../core/utils/sigr-swal';
 @Component({
   standalone: true,
   selector: 'app-pta',
-  imports: [CommonModule, FormsModule, MainLayoutComponent, ChargementComponent],
+  imports: [CommonModule, FormsModule, MainLayoutComponent, ChargementComponent, SearchableSelectComponent, OptionsRecherchePipe],
   templateUrl: './pta.component.html'
 })
 export class PtaComponent implements OnInit {
   menuItems: MenuItem[];
   perimetre: PtaPerimetre[] = [];
+  ministereOptions: SearchableSelectOption[] = [];
   chargementPerimetre = true;
   erreur: string | null = null;
 
@@ -54,6 +56,7 @@ export class PtaComponent implements OnInit {
     this.ptaService.perimetre().subscribe({
       next: p => {
         this.perimetre = p;
+        this.ministereOptions = p.map(m => ({ value: m.code, label: this.libelleMinistere(m.sigle, m.nom, m.code) }));
         if (p.length === 1) {
           this.codeMinistere = p[0].code;
           if (p[0].unites.length === 1) this.codeUnite = p[0].unites[0].code;
@@ -97,7 +100,7 @@ export class PtaComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: err => {
-        this.erreur = err?.message || 'Impossible de construire le PTA';
+        this.erreur = err?.message || 'Impossible de construire le PTAR';
         this.chargementApercu = false;
         this.cdr.markForCheck();
       }

@@ -4,7 +4,10 @@
       "Bash(npm view *)",
       "Bash(npm install *)",
       "Bash(cd \"/home/ulrich/Téléchargements/SIGR\" && find / -path /proc -prune -o -name \"openpdf-1.3.39.jar\" -print 2>/dev/null | head -5 *)",
-      "Read(//home/ulrich/.m2/**)"
+      "Read(//home/ulrich/.m2/**)",
+      "Bash(sed -i \"s/label: 'PTA', path: '\\\\/pta'/label: 'PTAR', path: '\\\\/pta'/; s/peuvent générer le PTA$/peuvent générer le PTAR/\" src/app/core/services/menu.service.ts)",
+      "Bash(sed -i -E 's/\\\\bPTA\\\\b/PTAR/g; s/\\(md:text-3xl\">Plan de Travail Annuel\\)</\\\\1 Relatif aux Risques</' src/app/modules/pta/pta.component.html)",
+      "Bash(git diff *)"
     ],
     "additionalDirectories": [
       "/home/ulrich/Téléchargements/SIGR/src/main/java/com/example/SIGR/services",

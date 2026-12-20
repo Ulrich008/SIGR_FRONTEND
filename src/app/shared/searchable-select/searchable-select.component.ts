@@ -1,9 +1,11 @@
 import {
   Component,
   ElementRef,
+  EventEmitter,
   HostListener,
   Input,
   OnChanges,
+  Output,
   SimpleChanges,
   forwardRef,
   Pipe,
@@ -39,7 +41,7 @@ export interface SearchableSelectOption {
         [disabled]="disabled"
         [value]="searchText"
         (input)="onInput($event)"
-        (focus)="onFocus()"
+        (focus)="onFocus($event)"
         [class]="compact ? classeCompacte : classeNormale"
       />
       <div *ngIf="showDropdown && (filteredOptions.length > 0 || saisieLibrePossible)"
@@ -100,6 +102,12 @@ export class SearchableSelectComponent implements ControlValueAccessor, OnChange
     return this.externalDisabled || this.cvaDisabled;
   }
 
+  /**
+   * Choix (ou effacement) fait par l'utilisateur, jamais émis lors d'un
+   * remplissage par le code : équivalent de (change) sur un select natif.
+   */
+  @Output() valeurChoisie = new EventEmitter<string | null>();
+
   searchText = '';
   showDropdown = false;
   filteredOptions: SearchableSelectOption[] = [];
@@ -135,11 +143,15 @@ export class SearchableSelectComponent implements ControlValueAccessor, OnChange
     if (!this.searchText) {
       this.value = null;
       this.onChange(null);
+      this.valeurChoisie.emit(null);
     }
   }
 
-  onFocus(): void {
-    this.filterOptions();
+  onFocus(event: FocusEvent): void {
+    // Comme un select : toutes les options à l'ouverture, même si une valeur
+    // est déjà choisie. Le texte est sélectionné, taper lance une recherche.
+    this.filteredOptions = this.options;
+    (event.target as HTMLInputElement).select();
     this.showDropdown = true;
   }
 
@@ -162,6 +174,7 @@ export class SearchableSelectComponent implements ControlValueAccessor, OnChange
     this.showDropdown = false;
     this.onChange(this.value);
     this.onTouched();
+    this.valeurChoisie.emit(this.value);
   }
 
   select(opt: SearchableSelectOption): void {
@@ -170,6 +183,7 @@ export class SearchableSelectComponent implements ControlValueAccessor, OnChange
     this.showDropdown = false;
     this.onChange(this.value);
     this.onTouched();
+    this.valeurChoisie.emit(this.value);
   }
 
   private syncSearchTextWithValue(): void {

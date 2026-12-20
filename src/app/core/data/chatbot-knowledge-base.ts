@@ -236,7 +236,7 @@ export const CHATBOT_KNOWLEDGE_BASE: ChatbotEntry[] = [
     id: 'notifications-ciblage',
     keywords: ['qui recoit', 'destinataire notification', 'pourquoi je recois', 'risque en attente', 'attente de validation'],
     question: 'Qui reçoit quelles notifications ?',
-    answer: "Les notifications couvrent : risque sans plan de mitigation ou sans action en cours, seuil ou échéance d'indicateur, échéance ou retard d'une action de mitigation, action à incidence financière non inscrite au PTA, et le **circuit de validation** : risque à pré-valider (CCI), à valider (Responsable Risque / DG), à corriger et retransmettre (Manager Risque), ainsi que chaque décision rendue (notifiée au CCI et au Manager Risque) — pour les risques, processus, évaluations, plans de mitigation et la cartographie consolidée (DG, SGM / CMMR). Les notifications Critique/Haute sont aussi envoyées par email si votre fiche agent en a une.",
+    answer: "Les notifications couvrent : risque sans plan de mitigation ou sans action en cours, seuil ou échéance d'indicateur, échéance ou retard d'une action de mitigation, action à incidence financière non inscrite au PTAR, et le **circuit de validation** : risque à pré-valider (CCI), à valider (Responsable Risque / DG), à corriger et retransmettre (Manager Risque), ainsi que chaque décision rendue (notifiée au CCI et au Manager Risque) — pour les risques, processus, évaluations, plans de mitigation et la cartographie consolidée (DG, SGM / CMMR). Les notifications Critique/Haute sont aussi envoyées par email si votre fiche agent en a une.",
     anchor: 'alertes'
   },
   {

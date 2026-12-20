@@ -37,7 +37,7 @@ export class PtaService {
     return this.http.get(`${this.apiUrl}/${format}`, { params: this.params(c), responseType: 'blob', observe: 'response' }).pipe(
       map((r: HttpResponse<Blob>) => {
         const nom = this.nomFichier(r.headers.get('Content-Disposition'))
-          ?? `PTA_Risques_${c.annee}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+          ?? `PTAR_${c.annee}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
         const url = URL.createObjectURL(r.body as Blob);
         const a = document.createElement('a');
         a.href = url;

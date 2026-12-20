@@ -36,6 +36,13 @@ export class EvaluationService {
     );
   }
 
+  /** Évaluations d'un risque, la plus récente en premier */
+  getByRisque(codeRisque: string): Observable<EvaluationResponse[]> {
+    return this.http.get<EvaluationResponse[]>(`${this.apiUrl}/risque/${encodeURIComponent(codeRisque)}`, this.headers).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
   getByCode(code: string): Observable<EvaluationResponse> {
     return this.http.get<EvaluationResponse>(`${this.apiUrl}/${code}`, this.headers).pipe(
       catchError(error => this.handleError(error))

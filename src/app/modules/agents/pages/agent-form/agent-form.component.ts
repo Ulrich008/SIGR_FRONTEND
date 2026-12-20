@@ -417,6 +417,18 @@ export class AgentFormComponent implements OnInit, OnDestroy {
       });
       this.subscriptions.add(sub);
     } else {
+      this.creerAgent(request);
+    }
+  }
+
+  /**
+   * Création ; si le NPI existe déjà dans un autre ministère, le backend
+   * répond 409 NPI_EXISTANT et l'on demande : cumuler ou mettre fin à
+   * l'ancienne affectation, puis on renvoie la demande avec ce choix.
+   */
+  private creerAgent(request: AgentRequest): void {
+    this.loading = true;
+    {
       const sub = this.agentService.create(request).subscribe({
         next: (cree: any) => {
           // Nouvel agent : la photo choisie est envoyée une fois le matricule attribué
@@ -431,12 +443,59 @@ export class AgentFormComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.loading = false;
-          this.error = err?.error?.message || err?.message || "Impossible de créer l'agent";
+          if (err?.status === 409 && err?.erreur?.code === 'NPI_EXISTANT') {
+            this.demanderChoixNpi(request, err.erreur);
+            return;
+          }
+          this.error = err?.erreur?.message || err?.error?.message || err?.message || "Impossible de créer l'agent";
           Swal.fire({ title: 'Erreur', text: this.error ?? undefined, icon: 'error', confirmButtonText: 'OK' });
         }
       });
       this.subscriptions.add(sub);
     }
+  }
+
+  private demanderChoixNpi(request: AgentRequest, erreur: any): void {
+    const echapper = (v: any) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
+    const motifs: Record<string, string> = { NPI: 'même NPI', NOM: 'mêmes nom et prénoms', NPI_ET_NOM: 'même NPI, mêmes nom et prénoms' };
+    const affectations: any[] = erreur?.affectations ?? [];
+    const lignes = affectations.map((a: any) =>
+      `<li><b>${echapper(a.ministere)}</b>${a.unite ? ' — ' + echapper(a.unite) : ''} <span style="color:#6b7280">(matricule ${echapper(a.matricule)}${a.npi ? ', NPI ' + echapper(a.npi) : ''} — ${echapper(motifs[a.motif] ?? a.motif)})</span></li>`
+    ).join('');
+    const parNomSeulement = affectations.length > 0 && affectations.every(a => a.motif === 'NOM');
+    Swal.fire({
+      title: 'Cette personne existe déjà',
+      html: (parNomSeulement
+          ? `<p style="text-align:left">Un agent actif s'appelle déjà <b>${echapper(request.nom)} ${echapper(request.prenoms)}</b>, avec un NPI différent. Vérifiez qu'il s'agit bien de la même personne :</p>`
+          : `<p style="text-align:left">Cette personne existe déjà comme agent actif :</p>`)
+        + `<ul style="text-align:left;margin:8px 0 12px 18px;list-style:disc">${lignes}</ul>`
+        + `<p style="text-align:left;font-size:13px"><b>Cumuler</b> : l'agent garde son affectation actuelle et en reçoit une nouvelle dans ce ministère (unité différente).<br>`
+        + `<b>Mettre fin</b> : l'ancien compte est révoqué, puis l'agent est créé ici.</p>`,
+      icon: 'warning',
+      showDenyButton: true,
+      showCancelButton: true,
+      confirmButtonText: 'Cumuler',
+      denyButtonText: "Mettre fin à l'ancienne affectation",
+      cancelButtonText: 'Annuler',
+      confirmButtonColor: '#2563eb',
+      denyButtonColor: '#dc2626'
+    }).then(r => {
+      if (r.isConfirmed) {
+        this.creerAgent({ ...request, choixNpiExistant: 'CUMULER' });
+      } else if (r.isDenied) {
+        Swal.fire({
+          title: 'Confirmer la fin d\'affectation ?',
+          text: "L'ancien compte sera révoqué définitivement (il ne pourra plus se connecter ni être réactivé).",
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Oui, mettre fin et créer',
+          cancelButtonText: 'Annuler',
+          confirmButtonColor: '#dc2626'
+        }).then(c => {
+          if (c.isConfirmed) this.creerAgent({ ...request, choixNpiExistant: 'METTRE_FIN' });
+        });
+      }
+    });
   }
 
   // ================= HELPERS =================

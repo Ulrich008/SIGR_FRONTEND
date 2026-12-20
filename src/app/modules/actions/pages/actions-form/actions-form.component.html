@@ -58,17 +58,9 @@
               <!-- Risque -->
               <div class="md:col-span-2">
                 <label class="mb-2 block text-sm font-semibold text-slate-700">Risque associé <span *ngIf="isRequired('codeRisque')" class="text-red-500">*</span></label>
-                <select
-                  formControlName="codeRisque"
-                  (change)="onRisqueChange()"
-                  [disabled]="risquesDuPlan.length === 0"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
-                >
-                  <option value="">Sélectionner un risque</option>
-                  <option *ngFor="let risque of risquesDuPlan" [value]="risque.code">
-                    {{ risque.code }} - {{ risque.libelle }}
-                  </option>
-                </select>
+                <app-searchable-select formControlName="codeRisque" (valeurChoisie)="onRisqueChange()"
+                  [options]="risquesDuPlan | optionsRecherche:'code':'libelle':'code'" [disabled]="risquesDuPlan.length === 0"
+                  placeholder="Rechercher un risque par code ou libellé..."></app-searchable-select>
                 <p *ngIf="form.get('codeRisque')?.invalid && form.get('codeRisque')?.touched"
                    class="mt-1 text-xs text-red-600">
                   {{ getFieldError('codeRisque') }}
@@ -225,7 +217,7 @@
           <div *ngIf="currentStep === 2" class="space-y-4">
             <div>
               <h3 class="text-lg font-semibold text-slate-900">Budget</h3>
-              <p class="mt-0.5 text-xs text-slate-500">Coût, financement et inscription au Plan de Travail Annuel.</p>
+              <p class="mt-0.5 text-xs text-slate-500">Coût, financement et inscription au Plan de Travail Annuel Relatif aux Risques (PTAR).</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -247,7 +239,7 @@
                 <p class="mt-1 text-xs text-slate-500">Un coût supérieur à 0 fait de l'action une action à incidence financière.</p>
               </div>
 
-              <!-- Code budget (colonne « Code budgétaire » du PTA) -->
+              <!-- Code budget (colonne « Code budgétaire » du PTAR) -->
               <div>
                 <label for="code-budget" class="mb-2 block text-sm font-semibold text-slate-700">Code budget</label>
                 <input id="code-budget" formControlName="codeBudget" type="text" maxlength="100"
@@ -255,7 +247,7 @@
                   placeholder="Ex. : 029.001.002.1" />
                 <p *ngIf="form.get('codeBudget')?.invalid && form.get('codeBudget')?.touched"
                    class="mt-1 text-xs text-red-600">{{ getFieldError('codeBudget') }}</p>
-                <p class="mt-1 text-xs text-slate-500">Repris dans la colonne « Code budgétaire » du PTA.</p>
+                <p class="mt-1 text-xs text-slate-500">Repris dans la colonne « Code budgétaire » du PTAR.</p>
               </div>
 
               <!-- Rubrique « Coût » (INStaD n° 6) : financement de l'action -->
@@ -279,12 +271,12 @@
                 <p class="md:col-span-2 text-xs text-slate-500">Le responsable et l'échéance (date de fin) de l'action complètent la rubrique « Coût ».</p>
               </div>
 
-              <!-- Inscription au PTA (IGF 1.5) -->
+              <!-- Inscription au PTAR (IGF 1.5) -->
               <div *ngIf="form.get('coutEstimatif')?.value > 0" class="md:col-span-2 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <input id="inscritPta" type="checkbox" formControlName="inscritPta"
                   class="mt-0.5 h-4 w-4 rounded border-slate-300 text-green-600 focus:ring-green-500" />
                 <label for="inscritPta" class="text-sm text-amber-900">
-                  <span class="font-semibold">Budget inscrit au PTA</span><br />
+                  <span class="font-semibold">Budget inscrit au PTAR</span><br />
                   <span class="text-xs">Tant que cette case n'est pas cochée, une alerte est envoyée au responsable et aux managers des risques.</span>
                 </label>
               </div>
@@ -292,10 +284,10 @@
             </div>
           </div>
 
-          <!-- Étape 4 : programmation PTA (INStaD n° 7) -->
+          <!-- Étape 4 : programmation PTAR (INStaD n° 7) -->
           <div *ngIf="currentStep === 3" class="space-y-5">
             <div>
-              <h3 class="text-lg font-semibold text-slate-900">Programmation PTA</h3>
+              <h3 class="text-lg font-semibold text-slate-900">Programmation PTAR</h3>
               <p class="mt-0.5 text-xs text-slate-500">Ces informations alimentent le Plan de Travail Annuel relatif aux risques.</p>
             </div>
 

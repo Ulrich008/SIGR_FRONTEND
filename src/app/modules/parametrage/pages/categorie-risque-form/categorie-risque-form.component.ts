@@ -9,7 +9,7 @@ import { MenuItem } from '../../../../layout/sidebar/sidebar.component';
 import { MenuService } from '../../../../core/services/menu.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
-import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/searchable-select/searchable-select.component';
+import { OptionsRecherchePipe, SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/searchable-select/searchable-select.component';
 import { SigrSwal as Swal } from '../../../../core/utils/sigr-swal';
 import { CategorieRisqueService } from '../../../../core/services/categorie-risque.service';
 import { UniteAdministrativeService } from '../../../../core/services/unite-administrative.service';
@@ -22,7 +22,7 @@ import { ChargementComponent } from '../../../../shared/chargement/chargement.co
 @Component({
   standalone: true,
   selector: 'app-categorie-risque-form',
-  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, SearchableSelectComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, MainLayoutComponent, PageHeaderComponent, SearchableSelectComponent, OptionsRecherchePipe],
   templateUrl: './categorie-risque-form.component.html'
 })
 export class CategorieRisqueFormComponent implements OnInit {

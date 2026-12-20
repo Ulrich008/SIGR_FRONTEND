@@ -189,15 +189,12 @@
           Les campagnes du semestre en cours et du suivant ont déjà été lancées.
         </div>
 
-        <label *ngIf="estSuperAdmin" class="block">
+        <div *ngIf="estSuperAdmin">
           <span class="mb-1 block text-sm font-semibold text-slate-700">Ministère <span class="text-red-500">*</span></span>
-          <select [(ngModel)]="codeMinistere" class="w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm focus:outline-none"
-            [ngClass]="erreurs.ministere ? 'border-red-400' : 'border-slate-200 focus:border-green-400'">
-            <option value="">Sélectionner…</option>
-            <option *ngFor="let m of ministeres" [value]="m.code">{{ m.sigle || m.code }} — {{ m.nom }}</option>
-          </select>
+          <app-searchable-select [(ngModel)]="codeMinistere" [options]="ministeres | optionsRecherche:'code':'nom':'sigle'"
+            placeholder="Rechercher un ministère..."></app-searchable-select>
           <span *ngIf="erreurs.ministere" class="mt-1 block text-xs text-red-600">{{ erreurs.ministere }}</span>
-        </label>
+        </div>
 
         <div *ngIf="options.length">
           <span class="mb-1.5 block text-sm font-semibold text-slate-700">Semestre concerné <span class="text-red-500">*</span></span>

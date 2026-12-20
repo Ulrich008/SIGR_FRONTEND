@@ -46,7 +46,6 @@ export class CartographieRisquesListComponent implements OnInit {
   // Unités administratives pour la recherche dynamique
   unitesAdministratives: UniteAdministrativeResponse[] = [];
   filteredUnites: UniteAdministrativeResponse[] = [];
-  selectedUnite: UniteAdministrativeResponse | null = null;
 
   constructor(
     private risqueService: RisqueService,
@@ -233,10 +232,14 @@ export class CartographieRisquesListComponent implements OnInit {
     });
   }
 
-  /** Années disponibles (déduites des risques chargés), les plus récentes en premier. */
+  /**
+   * Années disponibles : celles des risques de la cartographie DÉFINITIVE
+   * (tous, pas seulement la page affichée).
+   */
   private getAnneesDisponibles(): number[] {
-    const annees = new Set<number>();
-    this.risques.forEach(r => {
+    // L'année en cours est toujours proposée, même sans risque identifié cette année
+    const annees = new Set<number>([new Date().getFullYear()]);
+    this.allRisques.forEach(r => {
       if (r.dateIdentification) {
         const annee = new Date(r.dateIdentification).getFullYear();
         if (!isNaN(annee)) annees.add(annee);
@@ -252,8 +255,9 @@ export class CartographieRisquesListComponent implements OnInit {
   }
 
   askCodeAndGenerate(): void {
+    const libelle = (u: UniteAdministrativeResponse) => `${u.code} - ${u.libelle}`.trim();
     const uniteOptions = this.unitesAdministratives.map(u =>
-      `<option value="${escapeHtml(u.code)}">${escapeHtml(u.code)} - ${escapeHtml(u.libelle)}</option>`
+      `<option value="${escapeHtml(libelle(u))}"></option>`
     ).join('');
     const anneeOptions = this.buildAnneeOptionsHtml();
 
@@ -261,10 +265,8 @@ export class CartographieRisquesListComponent implements OnInit {
       title: 'Filtrer la cartographie',
       html: `
         <label class="block text-left text-xs font-semibold text-gray-500 mb-1">Unité administrative</label>
-        <select id="unite-select" class="swal2-input" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 12px;">
-          <option value="">-- Sélectionner une unité administrative --</option>
-          ${uniteOptions}
-        </select>
+        <input id="unite-select" list="unite-options" autocomplete="off" placeholder="Rechercher une unité administrative..." class="swal2-input" style="width: 100%; margin: 0 0 12px; padding: 8px; font-size: 14px; border: 1px solid #d1d5db; border-radius: 8px;" />
+        <datalist id="unite-options">${uniteOptions}</datalist>
         <label class="block text-left text-xs font-semibold text-gray-500 mb-1">Année</label>
         <select id="annee-select" class="swal2-input" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px;">
           <option value="">Toutes les années</option>
@@ -274,23 +276,16 @@ export class CartographieRisquesListComponent implements OnInit {
       showCancelButton: true,
       confirmButtonText: 'Générer',
       cancelButtonText: 'Annuler',
-      didOpen: () => {
-        const select = document.getElementById('unite-select') as HTMLSelectElement;
-        if (select) {
-          select.addEventListener('change', () => {
-            this.selectedUnite = this.unitesAdministratives.find(u => u.code === select.value) || null;
-          });
-        }
-      },
       preConfirm: () => {
-        const select = document.getElementById('unite-select') as HTMLSelectElement;
+        const saisie = (document.getElementById('unite-select') as HTMLInputElement)?.value.trim();
+        const choisie = this.unitesAdministratives.find(u => libelle(u) === saisie);
         const anneeSelect = document.getElementById('annee-select') as HTMLSelectElement;
-        if (!select || !select.value) {
-          Swal.showValidationMessage('Veuillez sélectionner une unité administrative');
+        if (!choisie) {
+          Swal.showValidationMessage('Veuillez choisir une unité administrative dans la liste');
           return false;
         }
         return {
-          codeUnite: select.value,
+          codeUnite: choisie.code,
           annee: anneeSelect?.value ? Number(anneeSelect.value) : undefined
         };
       }

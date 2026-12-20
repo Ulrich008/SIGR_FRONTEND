@@ -21,6 +21,38 @@
         <!-- Contenu -->
         <div class="space-y-6 lg:col-span-2">
 
+          <!-- Historique : la dernière évaluation du risque en premier -->
+          <div *ngIf="evaluationAnterieure && derniereEvaluation" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <span>Cette évaluation n'est pas la plus récente de ce risque. Dernière évaluation : <b>{{ derniereEvaluation.code }}</b> ({{ formatDate(derniereEvaluation.dateFin || derniereEvaluation.dateDebut) }}).</span>
+            <a [routerLink]="['/evaluations', derniereEvaluation.code]" class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">Voir la dernière évaluation</a>
+          </div>
+
+          <app-detail-section titre="Historique des évaluations du risque" [compteur]="historique.length || null">
+            <p *ngIf="chargementHistorique" class="text-sm text-slate-500">Chargement…</p>
+            <p *ngIf="!chargementHistorique && historique.length <= 1" class="text-sm text-slate-500">C'est la seule évaluation de ce risque.</p>
+            <ol *ngIf="!chargementHistorique && historique.length > 1" class="divide-y divide-slate-100">
+              <li *ngFor="let e of historique; let i = index; let derniere = last">
+                <a [routerLink]="['/evaluations', e.code]"
+                   class="flex flex-wrap items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-50"
+                   [class.bg-blue-50]="e.code === evaluation.code" [class.ring-1]="e.code === evaluation.code" [class.ring-blue-200]="e.code === evaluation.code">
+                  <span class="w-28 font-semibold text-slate-900">{{ e.code }}</span>
+                  <span class="text-sm text-slate-600">{{ formatDate(e.dateDebut) }} – {{ formatDate(e.dateFin) }}</span>
+                  <span class="ml-auto flex items-center gap-2">
+                    <span *ngIf="i === 0" class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">Dernière</span>
+                    <span *ngIf="derniere" class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Première</span>
+                    <span *ngIf="e.code === evaluation.code" class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">Affichée</span>
+                    <span [class]="'rounded-full px-2.5 py-0.5 text-xs font-medium ' + getScoreBadgeClass(e.scoreResiduel)">Résiduel {{ e.scoreResiduel }}/25</span>
+                    <span class="text-xs font-semibold text-slate-500">Rang {{ e.rangPriorite }}</span>
+                    <span *ngIf="evolution(i) !== null" class="w-12 text-right text-xs font-bold"
+                      [class.text-red-600]="evolution(i)! > 0" [class.text-green-600]="evolution(i)! < 0" [class.text-slate-400]="evolution(i) === 0">
+                      {{ evolution(i)! > 0 ? '▲ +' + evolution(i) : evolution(i)! < 0 ? '▼ ' + evolution(i) : '=' }}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            </ol>
+          </app-detail-section>
+
           <!-- Synthèse des scores -->
           <app-detail-section titre="Synthèse des scores">
             <div class="grid gap-4 sm:grid-cols-3">
@@ -141,8 +173,8 @@
                 <div class="flex items-center gap-3">
                   <span class="text-2xl font-bold text-slate-900">{{ evaluation.rangPriorite }}/3</span>
                   <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
-                    <div class="h-full rounded-full" [class.bg-red-600]="evaluation.rangPriorite === 1" [class.bg-yellow-500]="evaluation.rangPriorite === 2"
-                      [class.bg-green-600]="evaluation.rangPriorite === 3" [style.width]="(evaluation.rangPriorite / 3) * 100 + '%'"></div>
+                    <div class="h-full rounded-full" [class.bg-green-600]="evaluation.rangPriorite === 1" [class.bg-yellow-500]="evaluation.rangPriorite === 2"
+                      [class.bg-red-600]="evaluation.rangPriorite === 3" [style.width]="(evaluation.rangPriorite / 3) * 100 + '%'"></div>
                   </div>
                 </div>
                 <p class="mt-1 text-xs text-slate-500">{{ evaluation.libellePriorite }}</p>
@@ -154,7 +186,7 @@
             </div>
           </app-detail-section>
 
-          <app-circuit-validation [compact]="true" type="EVALUATION" [code]="evaluation.code" [etat]="evaluation"
+          <app-circuit-validation [compact]="true" type="EVALUATION" [code]="evaluation.code" [etat]="evaluation" [risqueEtape]="evaluation.risqueEtapeValidation"
             (changed)="evaluation = $event"></app-circuit-validation>
 
           <app-detail-section *ngIf="evaluation.strategieRisque" titre="Stratégie de risque">

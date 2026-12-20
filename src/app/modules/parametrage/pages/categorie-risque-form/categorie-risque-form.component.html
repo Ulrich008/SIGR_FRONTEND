@@ -43,11 +43,9 @@
           </div>
           <div *ngIf="superAdmin">
             <label class="mb-2 block text-sm font-semibold text-slate-700">Portée</label>
-            <select [(ngModel)]="edition.codeMinistere"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-green-400 focus:outline-none">
-              <option [ngValue]="null">Commune à tous les ministères</option>
-              <option *ngFor="let m of ministeres" [ngValue]="m.code">{{ m.sigle || m.code }} - {{ m.nom }}</option>
-            </select>
+            <app-searchable-select [(ngModel)]="edition.codeMinistere" [options]="ministeres | optionsRecherche:'code':'nom':'sigle'"
+              placeholder="Commune à tous les ministères"></app-searchable-select>
+            <p class="mt-1 text-xs text-slate-500">Laissez vide pour une catégorie commune à tous les ministères.</p>
           </div>
           <div class="flex items-center gap-2">
             <input id="cat-actif" type="checkbox" [(ngModel)]="edition.actif" class="h-4 w-4 accent-emerald-600" />

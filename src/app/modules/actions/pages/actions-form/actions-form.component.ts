@@ -10,7 +10,7 @@ import { MainLayoutComponent } from '../../../../layout/main-layout/main-layout.
 import { MenuItem } from '../../../../layout/sidebar/sidebar.component';
 import { MenuService } from '../../../../core/services/menu.service';
 import { DatePickerComponent } from '../../../../shared/date-picker/date-picker.component';
-import { SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/searchable-select/searchable-select.component';
+import { OptionsRecherchePipe, SearchableSelectComponent, SearchableSelectOption } from '../../../../shared/searchable-select/searchable-select.component';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { FormStepDef, FormStepperComponent } from '../../../../shared/form-stepper/form-stepper.component';
 import { ActionService } from '../../../../core/services/action.service';
@@ -31,7 +31,7 @@ import { ChargementComponent } from '../../../../shared/chargement/chargement.co
 @Component({
   standalone: true,
   selector: 'app-actions-form',
-  imports: [ChargementComponent, CommonModule, FormsModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, PageHeaderComponent, FormStepperComponent],
+  imports: [ChargementComponent, CommonModule, FormsModule, ReactiveFormsModule, MainLayoutComponent, DatePickerComponent, SearchableSelectComponent, OptionsRecherchePipe, PageHeaderComponent, FormStepperComponent],
   templateUrl: './actions-form.component.html'
 })
 export class ActionsFormComponent implements OnInit {
@@ -87,7 +87,7 @@ export class ActionsFormComponent implements OnInit {
     { label: 'Risque et action' },
     { label: 'Calendrier' },
     { label: 'Budget' },
-    { label: 'Programmation PTA' }
+    { label: 'Programmation PTAR' }
   ];
   currentStep = 0;
   maxReachedStep = 0;
@@ -99,7 +99,7 @@ export class ActionsFormComponent implements OnInit {
     ['tauxPrevuT1', 'tauxPrevuT2', 'tauxPrevuT3', 'tauxPrevuT4', 'valeurRealisee', 'commentaireEcart']
   ];
 
-  // ---- Programmation PTA : pondération des actions du risque ----
+  // ---- Programmation PTAR : pondération des actions du risque ----
   modePoids: ModePoidsActions = 'LINEAIRE';
   poidsCourant: number | null = null;
   /** Autres actions non annulées du même risque, avec leur poids (modifiable en mode pondéré) */
@@ -331,7 +331,7 @@ export class ActionsFormComponent implements OnInit {
     });
   }
 
-  // ========== Programmation PTA ==========
+  // ========== Programmation PTAR ==========
 
   /** Mode et poids actuels des actions du risque choisi */
   chargerPonderation(codeRisque: string | null | undefined): void {
