@@ -75,7 +75,7 @@ export class CartographieRisquesService {
 
   exportExcel(annee?: number): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/export/excel`, {
-      params: annee ? { annee } : undefined,
+      params: typeof annee === 'number' && Number.isInteger(annee) ? { annee } : undefined,
       responseType: 'blob'
     }).pipe(
       catchError(error => this.handleBlobError(error))
@@ -83,8 +83,8 @@ export class CartographieRisquesService {
   }
 
   exportExcelByUnite(codeUnite: string, annee?: number): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/export/excel/unite/${codeUnite}`, {
-      params: annee ? { annee } : undefined,
+    return this.http.get(`${this.apiUrl}/export/excel/unite/${encodeURIComponent(codeUnite)}`, {
+      params: typeof annee === 'number' && Number.isInteger(annee) ? { annee } : undefined,
       responseType: 'blob'
     }).pipe(
       catchError(error => this.handleBlobError(error))

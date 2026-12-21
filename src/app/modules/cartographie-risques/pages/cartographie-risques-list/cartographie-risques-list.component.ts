@@ -255,20 +255,24 @@ export class CartographieRisquesListComponent implements OnInit {
   }
 
   askCodeAndGenerate(): void {
-    const libelle = (u: UniteAdministrativeResponse) => `${u.code} - ${u.libelle}`.trim();
-    const uniteOptions = this.unitesAdministratives.map(u =>
-      `<option value="${escapeHtml(libelle(u))}"></option>`
+    const libelle = (u: UniteAdministrativeResponse) => `${u.code} - ${u.libelle ?? ''}`.trim();
+    const unites = [...this.unitesAdministratives].sort((a, b) => libelle(a).localeCompare(libelle(b), 'fr'));
+    const uniteOptions = unites.map(u =>
+      `<option value="${escapeHtml(u.code)}">${escapeHtml(libelle(u))}</option>`
     ).join('');
     const anneeOptions = this.buildAnneeOptionsHtml();
+    const champ = 'width: 100%; margin: 0 0 8px; padding: 8px; font-size: 14px; border: 1px solid #d1d5db; border-radius: 8px;';
 
     Swal.fire({
       title: 'Filtrer la cartographie',
       html: `
         <label class="block text-left text-xs font-semibold text-gray-500 mb-1">Unité administrative</label>
-        <input id="unite-select" list="unite-options" autocomplete="off" placeholder="Rechercher une unité administrative..." class="swal2-input" style="width: 100%; margin: 0 0 12px; padding: 8px; font-size: 14px; border: 1px solid #d1d5db; border-radius: 8px;" />
-        <datalist id="unite-options">${uniteOptions}</datalist>
-        <label class="block text-left text-xs font-semibold text-gray-500 mb-1">Année</label>
-        <select id="annee-select" class="swal2-input" style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px;">
+        <input id="unite-recherche" type="text" autocomplete="off" placeholder="Rechercher une unité administrative..." style="${champ}" />
+        <select id="unite-select" size="6" style="${champ} margin-bottom: 4px; height: auto;">${uniteOptions}</select>
+        <p style="text-align:left; font-size:12px; color:#6b7280; margin:0 0 8px;">Les risques des sous-unités de l'unité choisie sont inclus.</p>
+        <p id="unite-aucune" style="display:none; text-align:left; font-size:12px; color:#b91c1c; margin:0 0 8px;">Aucune unité ne correspond à la recherche.</p>
+        <label class="block text-left text-xs font-semibold text-gray-500 mb-1" style="margin-top:8px">Année</label>
+        <select id="annee-select" style="${champ}">
           <option value="">Toutes les années</option>
           ${anneeOptions}
         </select>
@@ -276,11 +280,33 @@ export class CartographieRisquesListComponent implements OnInit {
       showCancelButton: true,
       confirmButtonText: 'Générer',
       cancelButtonText: 'Annuler',
+      didOpen: () => {
+        const recherche = document.getElementById('unite-recherche') as HTMLInputElement;
+        const select = document.getElementById('unite-select') as HTMLSelectElement;
+        const aucune = document.getElementById('unite-aucune') as HTMLElement;
+        const normaliser = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        // Filtre la liste à chaque frappe (sans accents ni casse) et garde une unité sélectionnée
+        recherche.addEventListener('input', () => {
+          const terme = normaliser(recherche.value.trim());
+          let premiere: HTMLOptionElement | null = null;
+          Array.from(select.options).forEach(o => {
+            const visible = !terme || normaliser(o.text).includes(terme);
+            o.hidden = !visible;
+            if (visible && !premiere) premiere = o;
+          });
+          const courante = select.selectedOptions[0];
+          if (!courante || courante.hidden) select.value = premiere ? (premiere as HTMLOptionElement).value : '';
+          aucune.style.display = premiere ? 'none' : 'block';
+        });
+        // Double-clic sur une unité = Générer
+        select.addEventListener('dblclick', () => Swal.clickConfirm());
+        recherche.focus();
+      },
       preConfirm: () => {
-        const saisie = (document.getElementById('unite-select') as HTMLInputElement)?.value.trim();
-        const choisie = this.unitesAdministratives.find(u => libelle(u) === saisie);
+        const select = document.getElementById('unite-select') as HTMLSelectElement;
         const anneeSelect = document.getElementById('annee-select') as HTMLSelectElement;
-        if (!choisie) {
+        const choisie = this.unitesAdministratives.find(u => u.code === select?.value);
+        if (!choisie || select.selectedOptions[0]?.hidden) {
           Swal.showValidationMessage('Veuillez choisir une unité administrative dans la liste');
           return false;
         }
@@ -310,13 +336,16 @@ export class CartographieRisquesListComponent implements OnInit {
       showCancelButton: true,
       confirmButtonText: 'Générer',
       cancelButtonText: 'Annuler',
+      // Toujours renvoyer un objet : si preConfirm renvoie undefined
+      // (« Toutes les années »), SweetAlert met result.value à true, envoyé
+      // ensuite comme annee=true au backend.
       preConfirm: () => {
         const select = document.getElementById('annee-select-global') as HTMLSelectElement;
-        return select?.value ? Number(select.value) : undefined;
+        return { annee: select?.value ? Number(select.value) : undefined };
       }
     }).then((result) => {
       if (result.isConfirmed) {
-        this.generateExcelGlobal(result.value);
+        this.generateExcelGlobal(result.value?.annee);
       }
     });
   }
