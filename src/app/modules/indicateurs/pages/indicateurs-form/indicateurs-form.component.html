@@ -103,28 +103,17 @@
                 </p>
               </div>
 
-              <!-- Plan de Mitigation -->
-              <div>
-                <label class="mb-2 block text-sm font-semibold text-slate-700">Plan de Mitigation</label>
-                <app-searchable-select formControlName="codePlanMitigation"
-                  [options]="planMitigationOptions"
-                  placeholder="Rechercher un plan par code ou libellé..."></app-searchable-select>
-                <p *ngIf="!loadingPlans && plansMitigation.length === 0 && form.get('codeRisque')?.value"
-                   class="mt-1 text-xs text-amber-600">
-                  Aucun plan de mitigation disponible pour ce risque
-                </p>
-              </div>
-
               <!-- Action -->
               <div>
                 <label class="mb-2 block text-sm font-semibold text-slate-700">Action</label>
                 <app-searchable-select formControlName="codeAction"
                   [options]="actionOptions"
                   placeholder="Rechercher une action par code ou libellé..."></app-searchable-select>
-                <p *ngIf="!loadingActions && actions.length === 0 && form.get('codePlanMitigation')?.value"
+                <p *ngIf="!loadingActions && actions.length === 0 && form.get('codeRisque')?.value"
                    class="mt-1 text-xs text-amber-600">
-                  Aucune action disponible pour ce plan de mitigation
+                  Aucune action disponible pour ce risque
                 </p>
+                <p class="mt-1 text-xs text-slate-500">Le rattachement au plan de mitigation se fait lors de la génération du plan.</p>
               </div>
 
               <!-- Unité de mesure -->

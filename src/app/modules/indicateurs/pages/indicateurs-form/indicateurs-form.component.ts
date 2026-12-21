@@ -17,13 +17,11 @@ import { IndicateurPerformanceService } from '../../../../core/services/indicate
 import { ProcessusService } from '../../../../core/services/processus.service';
 import { UniteMesureService } from '../../../../core/services/unite-mesure.service';
 import { RisqueService } from '../../../../core/services/risque.service';
-import { PlanMitigationService } from '../../../../core/services/plan-mitigation.service';
 import { ActionService } from '../../../../core/services/action.service';
 import { IndicateurPerformanceRequest, IndicateurPerformanceResponse, Frequence } from '../../../../core/models/indicateur-performance.model';
 import { ProcessusResponse } from '../../../../core/models/processus.model';
 import { UniteMesureResponse } from '../../../../core/models/unite-mesure.model';
 import { RisqueResponse } from '../../../../core/models/risque.model';
-import { PlanMitigationResponse } from '../../../../core/models/plan-mitigation.model';
 import { ActionResponse } from '../../../../core/models/action.model';
 import { AuthService } from '../../../../core/services/auth.service';
 import { indicateurBaseSchema, indicateurSchema } from './indicateurs-form.schema';
@@ -47,12 +45,12 @@ export class IndicateursFormComponent implements OnInit {
   processus: ProcessusResponse[] = [];
   unitesMesure: UniteMesureResponse[] = [];
   risques: RisqueResponse[] = [];
-  plansMitigation: PlanMitigationResponse[] = [];
   actions: ActionResponse[] = [];
   loadingProcessus = false;
   loadingUnitesMesure = false;
   loadingRisques = false;
-  loadingPlans = false;
+  /** Plan de mitigation auquel la génération a rattaché l'indicateur (édition) */
+  private codePlanExistant?: string;
   loadingActions = false;
 
   steps: FormStepDef[] = [
@@ -64,7 +62,7 @@ export class IndicateursFormComponent implements OnInit {
   maxReachedStep = 0;
 
   private stepFields: string[][] = [
-    ['libelle', 'frequence', 'codeProcessus', 'codeRisque', 'codePlanMitigation', 'codeAction', 'codeUniteMesure'],
+    ['libelle', 'frequence', 'codeProcessus', 'codeRisque', 'codeAction', 'codeUniteMesure'],
     ['dateDebut', 'dateFin', 'seuilAlerte'],
     ['valeurCible', 'valeurObtenue']
   ];
@@ -108,7 +106,6 @@ export class IndicateursFormComponent implements OnInit {
     private processusService: ProcessusService,
     private uniteMesureService: UniteMesureService,
     private risqueService: RisqueService,
-    private planMitigationService: PlanMitigationService,
     private actionService: ActionService,
     private router: Router,
     private route: ActivatedRoute,
@@ -129,7 +126,6 @@ export class IndicateursFormComponent implements OnInit {
       dateFin:       [''],
       codeProcessus: [''],
       codeRisque:    [''],
-      codePlanMitigation: [''],
       codeAction:    ['']
     });
 
@@ -143,7 +139,6 @@ export class IndicateursFormComponent implements OnInit {
     // conflit avec la directive formControlName (cf. avertissement Angular
     // "using the disabled attribute with a reactive form directive").
     this.form.get('codeRisque')?.disable();
-    this.form.get('codePlanMitigation')?.disable();
     this.form.get('codeAction')?.disable();
 
     // Les selects en cascade sont devenus des app-searchable-select (pas
@@ -151,7 +146,6 @@ export class IndicateursFormComponent implements OnInit {
     // changement de valeur du FormControl.
     this.form.get('codeProcessus')?.valueChanges.subscribe(v => this.onProcessusChange(v));
     this.form.get('codeRisque')?.valueChanges.subscribe(v => this.onRisqueChange(v));
-    this.form.get('codePlanMitigation')?.valueChanges.subscribe(v => this.onPlanMitigationChange(v));
     this.form.get('codeAction')?.valueChanges.subscribe(v => this.onActionChange(v));
   }
 
@@ -161,10 +155,6 @@ export class IndicateursFormComponent implements OnInit {
 
   get risqueOptions(): SearchableSelectOption[] {
     return this.risques.map(r => ({ value: r.code, label: `${r.code} - ${r.libelle}` }));
-  }
-
-  get planMitigationOptions(): SearchableSelectOption[] {
-    return this.plansMitigation.map(p => ({ value: p.code, label: `${p.code} - ${p.libelle}` }));
   }
 
   get actionOptions(): SearchableSelectOption[] {
@@ -207,15 +197,13 @@ export class IndicateursFormComponent implements OnInit {
             processus: this.processusService.getAll(),
             unitesMesure: this.uniteMesureService.getAll(),
             risques: this.risqueService.getAll(),
-            plansMitigation: this.planMitigationService.getAll(),
             actions: this.actionService.getAll()
           }).subscribe({
             next: (data) => {
               this.processus = data.processus;
               this.unitesMesure = data.unitesMesure;
               this.risques = data.risques.filter(r => r.codeProcessus === indicateur.codeProcessus);
-              this.plansMitigation = data.plansMitigation.filter(p => !!indicateur.codeRisque && p.codesRisques?.includes(indicateur.codeRisque));
-              this.actions = data.actions.filter(a => a.codePlan === indicateur.codePlanMitigation);
+              this.actions = data.actions.filter(a => !!indicateur.codeRisque && a.codeRisque === indicateur.codeRisque);
               this.patchForm(indicateur);
               this.loading = false;
               this.cdr.detectChanges();
@@ -259,12 +247,10 @@ export class IndicateursFormComponent implements OnInit {
   }
 
   onProcessusChange(codeProcessus: string): void {
-    this.form.patchValue({ codeRisque: null, codePlanMitigation: null, codeAction: null }, { emitEvent: false });
+    this.form.patchValue({ codeRisque: null, codeAction: null }, { emitEvent: false });
     this.risques = [];
-    this.plansMitigation = [];
     this.actions = [];
 
-    this.form.get('codePlanMitigation')?.disable({ emitEvent: false });
     this.form.get('codeAction')?.disable({ emitEvent: false });
 
     if (codeProcessus) {
@@ -290,52 +276,26 @@ export class IndicateursFormComponent implements OnInit {
     });
   }
 
+  /**
+   * Risque -> actions du risque. Le plan de mitigation n'est plus choisi
+   * ici : il est généré à partir des actions et indicateurs sélectionnés.
+   */
   onRisqueChange(codeRisque: string): void {
-    this.form.patchValue({ codePlanMitigation: null, codeAction: null }, { emitEvent: false });
-    this.plansMitigation = [];
-    this.actions = [];
-
-    this.form.get('codeAction')?.disable({ emitEvent: false });
-
-    if (codeRisque) {
-      this.form.get('codePlanMitigation')?.enable({ emitEvent: false });
-    } else {
-      this.form.get('codePlanMitigation')?.disable({ emitEvent: false });
-    }
-
-    if (!codeRisque) return;
-
-    this.loadingPlans = true;
-    this.planMitigationService.getAll().subscribe({
-      next: (plans) => {
-        this.plansMitigation = plans.filter(p => p.codesRisques?.includes(codeRisque));
-        this.loadingPlans = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        this.loadingPlans = false;
-        this.error = err?.message || 'Impossible de charger les plans de mitigation';
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  onPlanMitigationChange(codePlan: string): void {
     this.form.patchValue({ codeAction: null }, { emitEvent: false });
     this.actions = [];
 
-    if (codePlan) {
+    if (codeRisque) {
       this.form.get('codeAction')?.enable({ emitEvent: false });
     } else {
       this.form.get('codeAction')?.disable({ emitEvent: false });
     }
 
-    if (!codePlan) return;
+    if (!codeRisque) return;
 
     this.loadingActions = true;
     this.actionService.getAll().subscribe({
       next: (actions) => {
-        this.actions = actions.filter(a => a.codePlan === codePlan);
+        this.actions = actions.filter(a => a.codeRisque === codeRisque);
         this.loadingActions = false;
         this.cdr.detectChanges();
       },
@@ -395,12 +355,13 @@ export class IndicateursFormComponent implements OnInit {
       dateFin:       this.formatDateForInput(indicateur.dateFin),
       codeProcessus: indicateur.codeProcessus,
       codeRisque:    indicateur.codeRisque,
-      codePlanMitigation: indicateur.codePlanMitigation,
       codeAction:    indicateur.codeAction
     }, { emitEvent: false });
+    // Lien au plan posé par la génération du plan : conservé tel quel
+    this.codePlanExistant = indicateur.codePlanMitigation;
 
     // Tous les champs restent modifiables en édition. Les champs en
-    // cascade (codeRisque/codePlanMitigation/codeAction) partent
+    // cascade (codeRisque/codeAction) partent
     // désactivés par défaut (cf. constructeur) tant que leur "parent" est
     // vide : comme le patchValue ci-dessus n'a pas déclenché les
     // gestionnaires de cascade (emitEvent: false), on rétablit ici le bon
@@ -409,9 +370,6 @@ export class IndicateursFormComponent implements OnInit {
       this.form.get('codeRisque')?.enable({ emitEvent: false });
     }
     if (indicateur.codeRisque) {
-      this.form.get('codePlanMitigation')?.enable({ emitEvent: false });
-    }
-    if (indicateur.codePlanMitigation) {
       this.form.get('codeAction')?.enable({ emitEvent: false });
     }
   }
@@ -471,7 +429,9 @@ export class IndicateursFormComponent implements OnInit {
       dateFin:       raw.dateFin,
       codeProcessus: raw.codeProcessus,
       codeRisque:    raw.codeRisque,
-      codePlanMitigation: raw.codePlanMitigation,
+      // jamais saisi dans le formulaire : on renvoie le lien existant pour
+      // ne pas détacher l'indicateur du plan généré
+      codePlanMitigation: this.codePlanExistant,
       codeAction:    raw.codeAction
     };
 
