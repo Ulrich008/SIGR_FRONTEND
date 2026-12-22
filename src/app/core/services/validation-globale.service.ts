@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { AvisRisqueRequest } from '../models/risque.model';
+import { AvisRisqueRequest, RisqueResponse } from '../models/risque.model';
 import {
   EtatConsolidation,
   ValidationGlobaleRequest,
@@ -58,6 +58,13 @@ export class ValidationGlobaleService {
 
   rendreAvis(code: string, request: AvisRisqueRequest): Observable<ValidationGlobaleResponse> {
     return this.http.patch<ValidationGlobaleResponse>(`${this.apiUrl}/${code}/avis`, request, this.headers).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  /** Risques du bloc : entrés en cartographie définitive (bloc validé) ou à transmettre (bloc en cours) */
+  risques(code: string): Observable<RisqueResponse[]> {
+    return this.http.get<RisqueResponse[]>(`${this.apiUrl}/${encodeURIComponent(code)}/risques`, this.headers).pipe(
       catchError(error => this.handleError(error))
     );
   }

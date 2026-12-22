@@ -124,6 +124,7 @@
                 <p class="text-xs text-slate-500">Les indicateurs d'une action cochée sont ajoutés automatiquement.</p>
               </div>
             </header>
+            <p *ngIf="indicateursProposes.length" class="mb-3 text-xs text-slate-500">Cocher une action coche automatiquement ses indicateurs ; vous pouvez ensuite les décocher un par un.</p>
             <p *ngIf="processusChoisis.size > 0 && indicateursProposes.length === 0" class="rounded-xl bg-slate-50 p-4 text-sm italic text-slate-500">Aucun indicateur sur ces processus.</p>
             <div *ngIf="indicateursProposes.length" class="grid gap-2 sm:grid-cols-2">
               <label *ngFor="let x of indicateursProposes" class="flex items-start gap-3 rounded-xl border px-4 py-3 transition"
@@ -135,6 +136,7 @@
                   <span class="block text-sm font-medium text-slate-800">{{ x.indicateur.libelle }}</span>
                   <span class="block text-xs text-slate-500">
                     {{ x.indicateur.code }}<span *ngIf="x.indicateur.valeurCible"> · cible {{ x.indicateur.valeurCible }}</span>
+                    <span *ngIf="actionDeIndicateur(x.indicateur) as a"> · lié à l'action {{ a }}</span>
                     <span *ngIf="x.autrePlan"> · déjà dans {{ x.autrePlan }}</span>
                   </span>
                 </span>

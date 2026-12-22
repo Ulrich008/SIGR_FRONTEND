@@ -152,18 +152,34 @@ export class PlansMitigationFormComponent implements OnInit {
 
   basculerAction(code: string): void {
     const ajout = this.basculer(this.actionsChoisies, code);
-    // Les indicateurs rattachés à l'action la suivent
-    this.indicateursProposes
-      .filter(x => !x.autrePlan && x.indicateur.codeAction === code)
-      .forEach(x => ajout ? this.indicateursChoisis.add(x.indicateur.code) : this.indicateursChoisis.delete(x.indicateur.code));
+    this.suivreAction(code, ajout);
     this.recalculer();
   }
 
   toutesActions(): void {
     const libres = this.actionsProposees.filter(x => !x.autrePlan);
     const toutes = libres.every(x => this.actionsChoisies.has(x.action.code));
-    libres.forEach(x => toutes ? this.actionsChoisies.delete(x.action.code) : this.actionsChoisies.add(x.action.code));
+    libres.forEach(x => {
+      toutes ? this.actionsChoisies.delete(x.action.code) : this.actionsChoisies.add(x.action.code);
+      this.suivreAction(x.action.code, !toutes);
+    });
     this.recalculer();
+  }
+
+  /**
+   * Les indicateurs rattachés à une action la suivent : cochés avec elle,
+   * décochés avec elle. Ils restent ensuite modifiables un par un.
+   */
+  private suivreAction(codeAction: string, ajout: boolean): void {
+    this.indicateurs
+      .filter(i => i.codeAction === codeAction && !(i.codePlanMitigation && i.codePlanMitigation !== this.code))
+      .forEach(i => ajout ? this.indicateursChoisis.add(i.code) : this.indicateursChoisis.delete(i.code));
+  }
+
+  /** Libellé de l'action à laquelle l'indicateur est rattaché, si elle est proposée */
+  actionDeIndicateur(i: IndicateurPerformanceResponse): string | null {
+    if (!i.codeAction) return null;
+    return this.actionsProposees.some(x => x.action.code === i.codeAction) ? i.codeAction : null;
   }
 
   basculerIndicateur(code: string): void {
@@ -190,8 +206,11 @@ export class PlansMitigationFormComponent implements OnInit {
       .filter(x => !!x.risque && this.processusChoisis.has(x.risque.codeProcessus))
       .sort((a, b) => Number(!!a.autrePlan) - Number(!!b.autrePlan) || a.action.code.localeCompare(b.action.code));
 
+    // Indicateurs des processus choisis, ou rattachés à une action proposée
+    // (même si leur processus n'est pas renseigné)
+    const actionsProposees = new Set(this.actionsProposees.map(x => x.action.code));
     this.indicateursProposes = this.indicateurs
-      .filter(i => this.processusChoisis.has(i.codeProcessus))
+      .filter(i => this.processusChoisis.has(i.codeProcessus) || (!!i.codeAction && actionsProposees.has(i.codeAction)))
       .map(indicateur => ({ indicateur, autrePlan: autrePlan(indicateur.codePlanMitigation) }))
       .sort((a, b) => Number(!!a.autrePlan) - Number(!!b.autrePlan) || a.indicateur.code.localeCompare(b.indicateur.code));
 

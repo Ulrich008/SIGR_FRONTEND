@@ -15,6 +15,7 @@ import { IndicateurPerformanceResponse } from '../../../../core/models/indicateu
 import { PlanMitigationResponse } from '../../../../core/models/plan-mitigation.model';
 import { ActionResponse } from '../../../../core/models/action.model';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SigrSwal as Swal } from '../../../../core/utils/sigr-swal';
 
 import { ChargementComponent } from '../../../../shared/chargement/chargement.component';
 @Component({
@@ -114,6 +115,22 @@ export class PlansMitigationDetailComponent implements OnInit {
         this.loadingIndicateurs = false;
         console.error('Erreur chargement indicateurs:', err);
         this.cdr.detectChanges();
+      }
+    });
+  }
+
+  /** Format en cours de génération (désactive les deux boutons) */
+  exportEnCours: 'pdf' | 'excel' | null = null;
+
+  exporter(format: 'pdf' | 'excel'): void {
+    if (!this.plan || this.exportEnCours) return;
+    this.exportEnCours = format;
+    this.planMitigationService.exporter(this.plan.code, format).subscribe({
+      next: () => { this.exportEnCours = null; this.cdr.detectChanges(); },
+      error: (err) => {
+        this.exportEnCours = null;
+        this.cdr.detectChanges();
+        Swal.fire({ title: 'Export impossible', text: err?.message || 'Le fichier n\'a pas pu être généré.', icon: 'error' });
       }
     });
   }

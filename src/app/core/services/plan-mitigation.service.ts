@@ -1,8 +1,8 @@
 import { AvisRisqueRequest } from '../models/risque.model';
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { HttpClient, HttpResponse } from '@angular/common/http';
+import { Observable, from } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PlanMitigationRequest, GenerationPlanMitigationRequest, PlanMitigationResponse } from '../models/plan-mitigation.model';
@@ -28,6 +28,48 @@ export class PlanMitigationService {
   private handleError(error: any) {
     const message = this.errorHandler.handleError(error);
     return throwError(() => ({ message, status: error.status }));
+  }
+
+  /**
+   * Télécharge le plan au format PDF ou Excel. Le nom du fichier vient de
+   * l'en-tête Content-Disposition ; une erreur renvoyée sous forme de Blob
+   * est relue pour afficher le vrai message du backend.
+   */
+  exporter(code: string, format: 'pdf' | 'excel'): Observable<void> {
+    return this.http.get(`${this.apiUrl}/${encodeURIComponent(code)}/export/${format}`, {
+      ...this.headers, responseType: 'blob', observe: 'response'
+    }).pipe(
+      map((r: HttpResponse<Blob>) => {
+        const nom = this.nomFichier(r.headers.get('Content-Disposition'))
+          ?? `Plan_mitigation_${code}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+        const url = URL.createObjectURL(r.body as Blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nom;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }),
+      catchError(error => {
+        if (error?.error instanceof Blob) {
+          return from((error.error as Blob).text()).pipe(switchMap((texte: string) => {
+            let message: string | undefined;
+            try { message = JSON.parse(texte)?.message; } catch { /* corps non JSON */ }
+            return throwError(() => ({ message: message || this.errorHandler.handleError(error), status: error.status }));
+          }));
+        }
+        return this.handleError(error);
+      })
+    );
+  }
+
+  private nomFichier(disposition: string | null): string | null {
+    if (!disposition) return null;
+    const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    if (utf8) return decodeURIComponent(utf8[1]);
+    const simple = /filename="?([^";]+)"?/i.exec(disposition);
+    return simple ? simple[1] : null;
   }
 
   getAll(): Observable<PlanMitigationResponse[]> {

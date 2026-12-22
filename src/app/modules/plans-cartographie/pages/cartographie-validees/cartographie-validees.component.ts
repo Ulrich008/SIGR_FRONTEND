@@ -54,8 +54,10 @@ export class CartographieValideesComponent implements OnInit {
         // (CMMR) dans le bloc global. Une fois validés par le CMMR
         // (definitif), ils relèvent exclusivement de la Cartographie
         // définitive — exclus ici pour éviter le doublon.
+        // L'étape fait foi, pas l'avis : la pré-validation du CCI pose déjà
+        // avis = VALIDE alors que le risque attend encore le DG.
         this.risques = data.filter(
-          r => r.avis === AvisRisque.VALIDE && !r.definitif
+          r => r.etapeValidation === EtapeValidation.VALIDEE && !r.definitif
         );
         this.paginer();
         this.loading = false;

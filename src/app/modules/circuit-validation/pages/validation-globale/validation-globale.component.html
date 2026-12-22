@@ -25,6 +25,10 @@
             <p *ngIf="bloc.nomMinistere" class="text-sm text-slate-500">{{ bloc.nomMinistere }}</p>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button type="button" (click)="ouvrirDetail(bloc)"
+              class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              {{ blocSelectionne?.code === bloc.code ? 'Masquer les risques' : 'Voir les risques du bloc' }}
+            </button>
             <button *ngIf="estCci && bloc.etape === 'CONSOLIDATION'" type="button" (click)="transmettre(bloc)"
               [disabled]="enCours || !bloc.consolidation?.complet"
               [title]="bloc.consolidation?.complet ? '' : (bloc.consolidation?.elementsBloquants?.length || 0) + ' élément(s) restent à valider'"
@@ -133,13 +137,139 @@
 
       <!-- Historique -->
       <div *ngIf="!loading && blocsTermines.length > 0" class="rounded-3xl bg-white p-6 shadow-sm">
-        <h3 class="mb-3 text-base font-bold text-slate-900">Cartographies validées définitivement</h3>
+        <h3 class="mb-1 text-base font-bold text-slate-900">Cartographies validées définitivement</h3>
+        <p class="mb-3 text-xs text-slate-500">Cliquez sur une cartographie pour voir ses risques.</p>
         <ul class="divide-y divide-slate-100">
-          <li *ngFor="let b of blocsTermines" class="flex flex-wrap justify-between gap-2 py-2 text-sm">
-            <span>{{ b.libelle }} <span class="text-xs text-slate-500">({{ b.code }})</span></span>
-            <span class="text-slate-500">{{ b.dateDerniereEtape | date:'dd/MM/yyyy' }} — {{ b.nbRisques }} risques</span>
+          <li *ngFor="let b of blocsTermines">
+            <button type="button" (click)="ouvrirDetail(b)"
+              class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-sm transition hover:bg-slate-50"
+              [ngClass]="blocSelectionne?.code === b.code ? 'bg-emerald-50 ring-1 ring-emerald-200' : ''">
+              <span class="font-medium text-slate-800">{{ b.libelle }} <span class="text-xs font-normal text-slate-500">({{ b.code }})</span></span>
+              <span class="flex items-center gap-3 text-slate-500">
+                {{ b.dateDerniereEtape | date:'dd/MM/yyyy' }} — {{ b.nbRisques }} risques
+                <span class="text-emerald-700">{{ blocSelectionne?.code === b.code ? 'Masquer ▲' : 'Voir ▼' }}</span>
+              </span>
+            </button>
           </li>
         </ul>
+      </div>
+
+      <!-- Détail d'un bloc : ses risques -->
+      <div *ngIf="blocSelectionne as bs" id="detail-bloc" class="scroll-mt-6 rounded-3xl bg-white p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ bs.code }} · {{ libelleEtapeBloc(bs.etape) }}</p>
+            <h3 class="text-base font-bold text-slate-900">Risques — {{ bs.libelle }}</h3>
+            <p *ngIf="bs.nomMinistere" class="text-sm text-slate-500">{{ bs.nomMinistere }}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a *ngIf="blocSelectionneValide" routerLink="/cartographie-risques"
+              class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100">
+              Ouvrir la cartographie définitive
+            </a>
+            <button type="button" (click)="fermerDetail()"
+              class="rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200">Fermer</button>
+          </div>
+        </div>
+
+        <div *ngIf="chargementRisques" class="p-6 text-center"><app-chargement taille="moyen" libelle="Chargement des risques"></app-chargement></div>
+        <div *ngIf="erreurRisques" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ erreurRisques }}</div>
+
+        <ng-container *ngIf="!chargementRisques && !erreurRisques">
+          <!-- Résumé -->
+          <div class="grid gap-3 md:grid-cols-3">
+            <ng-container *ngIf="blocSelectionneValide; else resumeEnCours">
+              <div class="rounded-xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase text-slate-500">Validés le {{ bs.dateDerniereEtape | date:'dd/MM/yyyy' }}</p>
+                <p class="text-2xl font-bold text-slate-900">{{ risquesBloc.length }}</p>
+                <p class="text-xs text-slate-500">risques entrés dans la cartographie définitive</p>
+              </div>
+              <div class="rounded-xl bg-emerald-50 p-4">
+                <p class="text-xs font-semibold uppercase text-emerald-700">Toujours définitifs</p>
+                <p class="text-2xl font-bold text-emerald-800">{{ nbToujoursDefinitifs }}</p>
+                <p class="text-xs text-emerald-700">présents dans la cartographie définitive</p>
+              </div>
+              <div class="rounded-xl p-4" [ngClass]="nbSortis > 0 ? 'bg-amber-50' : 'bg-slate-50'">
+                <p class="text-xs font-semibold uppercase" [ngClass]="nbSortis > 0 ? 'text-amber-700' : 'text-slate-500'">Sortis depuis</p>
+                <p class="text-2xl font-bold" [ngClass]="nbSortis > 0 ? 'text-amber-800' : 'text-slate-900'">{{ nbSortis }}</p>
+                <p class="text-xs" [ngClass]="nbSortis > 0 ? 'text-amber-700' : 'text-slate-500'">modifiés, repassés dans le circuit</p>
+              </div>
+            </ng-container>
+            <ng-template #resumeEnCours>
+              <div class="rounded-xl bg-slate-50 p-4">
+                <p class="text-xs font-semibold uppercase text-slate-500">Risques du ministère</p>
+                <p class="text-2xl font-bold text-slate-900">{{ risquesBloc.length }}</p>
+                <p class="text-xs text-slate-500">concernés par ce bloc</p>
+              </div>
+              <div class="rounded-xl bg-emerald-50 p-4">
+                <p class="text-xs font-semibold uppercase text-emerald-700">Évalués</p>
+                <p class="text-2xl font-bold text-emerald-800">{{ risquesBloc.length - nbNonEvalues }}</p>
+                <p class="text-xs text-emerald-700">avec une dernière évaluation</p>
+              </div>
+              <div class="rounded-xl p-4" [ngClass]="nbNonEvalues > 0 ? 'bg-red-50' : 'bg-slate-50'">
+                <p class="text-xs font-semibold uppercase" [ngClass]="nbNonEvalues > 0 ? 'text-red-700' : 'text-slate-500'">Non évalués</p>
+                <p class="text-2xl font-bold" [ngClass]="nbNonEvalues > 0 ? 'text-red-800' : 'text-slate-900'">{{ nbNonEvalues }}</p>
+                <p class="text-xs" [ngClass]="nbNonEvalues > 0 ? 'text-red-700' : 'text-slate-500'">bloquent la validation finale</p>
+              </div>
+            </ng-template>
+          </div>
+
+          <p *ngIf="blocSelectionneValide && nbSortis > 0" class="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+            Les risques « sortis du définitif » ont été modifiés après la validation finale : ils ne figurent plus dans
+            la cartographie définitive tant qu'ils n'ont pas été revalidés dans un nouveau bloc.
+          </p>
+
+          <!-- Recherche -->
+          <input type="search" [value]="rechercheRisque" (input)="onRechercheRisque($any($event.target).value)"
+            placeholder="Rechercher un risque (code, libellé, processus)..."
+            class="w-full rounded-xl border border-slate-200 px-4 py-2 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100 md:max-w-md" />
+
+          <div *ngIf="risquesFiltres.length === 0" class="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">
+            {{ risquesBloc.length === 0 ? 'Aucun risque dans ce bloc.' : 'Aucun risque ne correspond à la recherche.' }}
+          </div>
+
+          <div *ngIf="risquesFiltres.length > 0" class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-sm">
+              <thead class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-left text-xs uppercase tracking-wide text-slate-200">
+                <tr>
+                  <th class="px-3 py-2">Code</th>
+                  <th class="px-3 py-2">Libellé</th>
+                  <th class="px-3 py-2">Processus</th>
+                  <th class="px-3 py-2 text-center">Score résiduel</th>
+                  <th class="px-3 py-2 text-center">Rang</th>
+                  <th class="px-3 py-2">État</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of risquesPage" [routerLink]="['/risques', r.code]"
+                  class="cursor-pointer border-t border-slate-200 hover:bg-slate-50">
+                  <td class="px-3 py-2 font-mono text-xs">{{ r.code }}</td>
+                  <td class="px-3 py-2">{{ r.libelle }}</td>
+                  <td class="px-3 py-2 text-slate-600">{{ r.nomProcessus || r.codeProcessus || '—' }}</td>
+                  <td class="px-3 py-2 text-center font-semibold">{{ r.scoreResiduel ?? '—' }}</td>
+                  <td class="px-3 py-2 text-center">
+                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold" [ngClass]="classeRang(r.rangPriorite)">
+                      {{ r.rangPriorite ?? '—' }}
+                    </span>
+                  </td>
+                  <td class="px-3 py-2">
+                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold" [ngClass]="etatRisque(r).classe">{{ etatRisque(r).libelle }}</span>
+                  </td>
+                  <td class="px-3 py-2 text-right text-emerald-700">Ouvrir →</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <app-pagination *ngIf="risquesFiltres.length > 0"
+            [currentPage]="pageRisques"
+            (currentPageChange)="pageRisques = $event"
+            [totalItems]="risquesFiltres.length"
+            [itemsPerPage]="risquesParPage"
+            (itemsPerPageChange)="risquesParPage = $event"
+            itemLabel="risques"
+          ></app-pagination>
+        </ng-container>
       </div>
     </div>
   </div>

@@ -10,7 +10,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { ValidationGlobaleService } from '../../../../core/services/validation-globale.service';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { SigrSwal as Swal, sigrSwalButtons } from '../../../../core/utils/sigr-swal';
-import { AvisRisque } from '../../../../core/models/risque.model';
+import { AvisRisque, RisqueResponse } from '../../../../core/models/risque.model';
 import {
   ElementBloquant,
   EtapeBloc,
@@ -144,6 +144,18 @@ export class ValidationGlobaleComponent implements OnInit {
       next: blocs => {
         this.blocs = blocs;
         this.loading = false;
+        if (this.blocSelectionne) {
+          const aJour = blocs.find(b => b.code === this.blocSelectionne?.code);
+          if (!aJour) {
+            this.fermerDetail();
+          } else if (aJour.etape !== this.blocSelectionne.etape) {
+            // L'étape a changé (ex. validation finale) : la liste des risques n'est plus la même
+            this.blocSelectionne = null;
+            this.ouvrirDetail(aJour);
+          } else {
+            this.blocSelectionne = aJour;
+          }
+        }
         if (!this.blocEnCours) {
           this.service.etatConsolidation().subscribe({
             next: etat => { this.consolidation = etat; this.cdr.detectChanges(); },
@@ -237,6 +249,117 @@ export class ValidationGlobaleComponent implements OnInit {
       ? 'Bloc renvoyé en consolidation chez le CCI.'
       : (dg ? 'Bloc validé et envoyé au SGM (CMMR).' : 'Validation finale enregistrée.');
     this.executer(this.service.rendreAvis(bloc.code, { avis, motif }), succes);
+  }
+
+  // ================= DÉTAIL D'UN BLOC (risques) =================
+
+  blocSelectionne: ValidationGlobaleResponse | null = null;
+  risquesBloc: RisqueResponse[] = [];
+  chargementRisques = false;
+  erreurRisques: string | null = null;
+  rechercheRisque = '';
+  pageRisques = 1;
+  risquesParPage = 10;
+
+  ouvrirDetail(bloc: ValidationGlobaleResponse): void {
+    if (this.blocSelectionne?.code === bloc.code) {
+      this.fermerDetail();
+      return;
+    }
+    this.blocSelectionne = bloc;
+    this.risquesBloc = [];
+    this.rechercheRisque = '';
+    this.pageRisques = 1;
+    this.erreurRisques = null;
+    this.chargementRisques = true;
+    this.cdr.detectChanges();
+    setTimeout(() => document.getElementById('detail-bloc')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+
+    this.service.risques(bloc.code).subscribe({
+      next: risques => {
+        if (this.blocSelectionne?.code !== bloc.code) return;
+        this.risquesBloc = risques;
+        this.chargementRisques = false;
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        if (this.blocSelectionne?.code !== bloc.code) return;
+        this.chargementRisques = false;
+        this.erreurRisques = err?.message || 'Impossible de charger les risques du bloc';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  fermerDetail(): void {
+    this.blocSelectionne = null;
+    this.risquesBloc = [];
+    this.cdr.detectChanges();
+  }
+
+  get blocSelectionneValide(): boolean {
+    return this.blocSelectionne?.etape === 'VALIDEE';
+  }
+
+  /** Bloc validé : risque encore dans la cartographie définitive */
+  estToujoursDefinitif(r: RisqueResponse): boolean {
+    return !!r.definitif && r.codeValidationGlobale === this.blocSelectionne?.code;
+  }
+
+  get nbToujoursDefinitifs(): number {
+    return this.risquesBloc.filter(r => this.estToujoursDefinitif(r)).length;
+  }
+
+  get nbSortis(): number {
+    return this.risquesBloc.length - this.nbToujoursDefinitifs;
+  }
+
+  get nbNonEvalues(): number {
+    return this.risquesBloc.filter(r => r.scoreResiduel == null).length;
+  }
+
+  get risquesFiltres(): RisqueResponse[] {
+    const q = this.normaliser(this.rechercheRisque);
+    if (!q) return this.risquesBloc;
+    return this.risquesBloc.filter(r =>
+      this.normaliser(`${r.code} ${r.libelle} ${r.nomProcessus ?? ''} ${r.codeProcessus ?? ''}`).includes(q));
+  }
+
+  get risquesPage(): RisqueResponse[] {
+    const liste = this.risquesFiltres;
+    const pages = Math.max(1, Math.ceil(liste.length / this.risquesParPage));
+    const page = Math.min(this.pageRisques, pages);
+    return liste.slice((page - 1) * this.risquesParPage, page * this.risquesParPage);
+  }
+
+  onRechercheRisque(valeur: string): void {
+    this.rechercheRisque = valeur;
+    this.pageRisques = 1;
+  }
+
+  etatRisque(r: RisqueResponse): { libelle: string; classe: string } {
+    if (this.blocSelectionneValide) {
+      return this.estToujoursDefinitif(r)
+        ? { libelle: 'Dans la cartographie définitive', classe: 'bg-emerald-100 text-emerald-700' }
+        : { libelle: 'Sorti du définitif (modifié)', classe: 'bg-amber-100 text-amber-700' };
+    }
+    if (r.scoreResiduel == null) return { libelle: 'Non évalué', classe: 'bg-red-100 text-red-700' };
+    return r.etapeValidation === 'VALIDEE'
+      ? { libelle: 'Validé', classe: 'bg-emerald-100 text-emerald-700' }
+      : { libelle: libelleEtapeValidation(r.etapeValidation, r.avis), classe: 'bg-amber-100 text-amber-700' };
+  }
+
+  classeRang(rang?: number): string {
+    switch (rang) {
+      case 1: return 'bg-emerald-100 text-emerald-700';
+      case 2: return 'bg-yellow-100 text-yellow-800';
+      case 3: return 'bg-red-100 text-red-700';
+      default: return 'bg-slate-100 text-slate-500';
+    }
+  }
+
+  private normaliser(v: string): string {
+    return (v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   }
 
   private executer(appel: Observable<any>, succes: string): void {
